@@ -1,6 +1,54 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { IndianRupee } from "lucide-react";
-import { PlaceholderPage } from "@/components/layout/PlaceholderPage";
+import { useQueryClient } from "@tanstack/react-query";
+import {
+  BadgeCheck,
+  CalendarClock,
+  ChevronLeft,
+  ChevronRight,
+  Copy,
+  IndianRupee,
+  Loader2,
+  MessageCircle,
+  Plus,
+  Sparkles,
+  TrendingUp,
+} from "lucide-react";
+import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from "react";
+import { useTranslation } from "react-i18next";
+import { toast } from "sonner";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Skeleton } from "@/components/ui/skeleton";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { Field, selectClass } from "@/components/owner/BookingDialogs";
+import { dialogClass } from "@/components/owner/BranchSettingsDialog";
+import { formatDate, todayIST } from "@/lib/admin-data";
+import { formatINR, toAmount, whatsappUrl } from "@/lib/booking-helpers";
+import { ADMIN_UPI } from "@/lib/home-helpers";
+import {
+  DURATION_PRESETS,
+  INCOME_PAGE_SIZE,
+  PLAN_HISTORY_MODES,
+  PLAN_HISTORY_TYPES,
+  activeSubscriptions,
+  monthRevenue,
+  revenueTotal,
+  subscriptionEnd,
+  subscriptionStart,
+  trialCount,
+  type PlanHistoryMode,
+  type PlanHistoryType,
+} from "@/lib/income-helpers";
+import { usePlanHistory, useIncomeStats, useSubscriptionOptions } from "@/lib/income-queries";
+import { getSupabase } from "@/lib/supabase";
+import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/admin/income")({
   head: () => ({
@@ -17,6 +65,552 @@ export const Route = createFileRoute("/admin/income")({
   component: Page,
 });
 
+function Metric({
+  icon: Icon,
+  label,
+  value,
+}: {
+  icon: typeof IndianRupee;
+  label: string;
+  value: ReactNode;
+}) {
+  return (
+    <div className="bg-card shadow-soft rounded-[20px] p-4">
+      <div className="text-muted-foreground flex items-center gap-2 text-xs font-medium">
+        <Icon className="size-4" strokeWidth={1.75} aria-hidden />
+        {label}
+      </div>
+      <p className="mt-2 text-2xl font-bold tracking-tight">{value}</p>
+    </div>
+  );
+}
+
 function Page() {
-  return <PlaceholderPage titleKey="nav.income" icon={IndianRupee} />;
+  const { t, i18n } = useTranslation();
+  const [page, setPage] = useState(0);
+  const [open, setOpen] = useState(false);
+  const stats = useIncomeStats();
+  const history = usePlanHistory(page);
+
+  const metrics = useMemo(() => {
+    const h = stats.data?.history ?? [];
+    const o = stats.data?.orgs ?? [];
+    return {
+      total: revenueTotal(h),
+      month: monthRevenue(h),
+      active: activeSubscriptions(o),
+      trial: trialCount(o, h),
+    };
+  }, [stats.data]);
+
+  const rows = history.data?.rows ?? [];
+  const total = history.data?.total ?? 0;
+  const pages = Math.max(1, Math.ceil(total / INCOME_PAGE_SIZE));
+
+  return (
+    <div className="space-y-6">
+      <div className="flex flex-wrap items-start justify-between gap-4">
+        <div className="min-w-0">
+          <h1 className="text-2xl font-bold tracking-tight">{t("nav.income")}</h1>
+          <p className="text-muted-foreground mt-2 text-sm">{t("income.subtitle")}</p>
+        </div>
+        <Button
+          onClick={() => setOpen(true)}
+          className="bg-brand-gradient text-brand-foreground shadow-glow min-h-11 rounded-full px-5"
+        >
+          <Plus strokeWidth={1.75} aria-hidden />
+          {t("income.record")}
+        </Button>
+      </div>
+
+      {stats.isError ? (
+        <div className="bg-card shadow-soft rounded-[20px] px-6 py-8 text-center">
+          <p className="text-destructive text-sm">{t("income.loadError")}</p>
+          <Button
+            variant="outline"
+            className="mt-4 min-h-11 rounded-full"
+            onClick={() => stats.refetch()}
+          >
+            {t("libraries.retry")}
+          </Button>
+        </div>
+      ) : (
+        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+          {stats.isLoading ? (
+            Array.from({ length: 4 }, (_, i) => (
+              <Skeleton key={i} className="h-24 rounded-[20px]" />
+            ))
+          ) : (
+            <>
+              <Metric
+                icon={IndianRupee}
+                label={t("income.total")}
+                value={formatINR(metrics.total)}
+              />
+              <Metric
+                icon={TrendingUp}
+                label={t("income.month")}
+                value={formatINR(metrics.month)}
+              />
+              <Metric icon={BadgeCheck} label={t("income.active")} value={metrics.active} />
+              <Metric icon={Sparkles} label={t("income.trial")} value={metrics.trial} />
+            </>
+          )}
+        </div>
+      )}
+
+      <ReceivingCard />
+
+      <section className="space-y-3" aria-labelledby="income-history">
+        <h2 id="income-history" className="text-lg font-semibold">
+          {t("income.history")}
+        </h2>
+        {history.isLoading ? (
+          <Skeleton className="h-48 rounded-[20px]" />
+        ) : history.isError ? (
+          <div className="bg-card shadow-soft rounded-[20px] px-6 py-8 text-center">
+            <p className="text-destructive text-sm">{t("income.loadError")}</p>
+            <Button
+              variant="outline"
+              className="mt-4 min-h-11 rounded-full"
+              onClick={() => history.refetch()}
+            >
+              {t("libraries.retry")}
+            </Button>
+          </div>
+        ) : total === 0 ? (
+          <div className="bg-card shadow-soft rounded-[20px] px-6 py-10 text-center">
+            <CalendarClock
+              className="text-muted-foreground mx-auto size-8"
+              strokeWidth={1.75}
+              aria-hidden
+            />
+            <p className="text-muted-foreground mt-3 text-sm">{t("income.empty")}</p>
+          </div>
+        ) : (
+          <div className="bg-card shadow-soft overflow-x-auto rounded-[20px]">
+            <table className="w-full min-w-[720px] text-left text-sm">
+              <thead className="text-muted-foreground text-xs">
+                <tr className="border-b">
+                  <th className="px-4 py-3 font-medium">{t("income.col.date")}</th>
+                  <th className="px-4 py-3 font-medium">{t("income.col.library")}</th>
+                  <th className="px-4 py-3 font-medium">{t("income.col.type")}</th>
+                  <th className="px-4 py-3 text-right font-medium">{t("income.col.amount")}</th>
+                  <th className="px-4 py-3 font-medium">{t("income.col.mode")}</th>
+                  <th className="px-4 py-3 font-medium">{t("income.col.validity")}</th>
+                  <th className="px-4 py-3 font-medium">{t("income.col.note")}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {rows.map((r) => (
+                  <tr key={r.id} className="border-b last:border-0">
+                    <td className="px-4 py-3 whitespace-nowrap">
+                      {formatDate(todayIST(new Date(r.created_at)), i18n.language)}
+                    </td>
+                    <td className="px-4 py-3">
+                      <p className="font-medium">{r.org?.name ?? "—"}</p>
+                      <p className="text-muted-foreground text-xs">{r.org?.owner_name}</p>
+                    </td>
+                    <td className="px-4 py-3">
+                      <span
+                        className={cn(
+                          "rounded-full px-2.5 py-1 text-xs font-semibold whitespace-nowrap",
+                          r.type === "paid" ? "bg-primary text-primary-foreground" : "bg-muted",
+                        )}
+                      >
+                        {t(`income.type.${r.type}`)}
+                      </span>
+                    </td>
+                    <td className="px-4 py-3 text-right font-semibold whitespace-nowrap">
+                      {formatINR(toAmount(r.amount))}
+                    </td>
+                    <td className="px-4 py-3">{t(`income.mode.${r.mode}`)}</td>
+                    <td className="px-4 py-3 whitespace-nowrap">
+                      {formatDate(r.start_date, i18n.language)} –{" "}
+                      {formatDate(r.end_date, i18n.language)}
+                      <p className="text-muted-foreground text-xs">
+                        {t("income.daysCount", { count: r.days })}
+                      </p>
+                    </td>
+                    <td className="text-muted-foreground max-w-[200px] truncate px-4 py-3">
+                      {r.note || "—"}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+        {pages > 1 && (
+          <nav
+            className="flex items-center justify-center gap-3"
+            aria-label={t("libraries.pagination")}
+          >
+            <Button
+              variant="outline"
+              className="min-h-11 rounded-full"
+              disabled={page === 0}
+              onClick={() => setPage((p) => p - 1)}
+            >
+              <ChevronLeft strokeWidth={1.75} aria-hidden />
+              {t("libraries.prev")}
+            </Button>
+            <span className="text-muted-foreground text-sm">
+              {t("libraries.pageOf", { page: page + 1, pages })}
+            </span>
+            <Button
+              variant="outline"
+              className="min-h-11 rounded-full"
+              disabled={page + 1 >= pages}
+              onClick={() => setPage((p) => p + 1)}
+            >
+              {t("libraries.next")}
+              <ChevronRight strokeWidth={1.75} aria-hidden />
+            </Button>
+          </nav>
+        )}
+      </section>
+
+      <RecordSubscriptionDialog open={open} onOpenChange={setOpen} />
+    </div>
+  );
+}
+
+function ReceivingCard() {
+  const { t } = useTranslation();
+  const copy = () => {
+    void navigator.clipboard?.writeText(ADMIN_UPI.upi).then(
+      () => toast.success(t("home.pay.copied")),
+      () => toast.error(t("income.copyFailed")),
+    );
+  };
+  const share = t("income.shareText", { name: ADMIN_UPI.name, upi: ADMIN_UPI.upi });
+  return (
+    <section className="bg-card shadow-soft rounded-[20px] p-5" aria-labelledby="receiving-title">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2 id="receiving-title" className="font-semibold">
+          {ADMIN_UPI.name}
+        </h2>
+        <span className="bg-brand-gradient text-brand-foreground inline-flex items-center gap-1 rounded-full px-3 py-1 text-xs font-semibold">
+          <BadgeCheck className="size-3.5" strokeWidth={1.75} aria-hidden />
+          {t("income.receivingBadge")}
+        </span>
+      </div>
+      <div className="bg-muted mt-4 flex items-center justify-between gap-2 rounded-xl p-3">
+        <div className="min-w-0">
+          <p className="text-muted-foreground text-xs">{t("home.pay.upi")}</p>
+          <p className="truncate font-semibold">{ADMIN_UPI.upi}</p>
+        </div>
+        <Button
+          type="button"
+          variant="outline"
+          size="icon"
+          className="size-11 shrink-0 rounded-full"
+          onClick={copy}
+          aria-label={t("home.pay.copy")}
+        >
+          <Copy strokeWidth={1.75} aria-hidden />
+        </Button>
+      </div>
+      <Button asChild variant="outline" className="mt-3 min-h-11 rounded-full">
+        <a href={whatsappUrl(null, share)} target="_blank" rel="noreferrer">
+          <MessageCircle strokeWidth={1.75} aria-hidden />
+          {t("income.share")}
+        </a>
+      </Button>
+    </section>
+  );
+}
+
+function RecordSubscriptionDialog({
+  open,
+  onOpenChange,
+}: {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+}) {
+  const { t, i18n } = useTranslation();
+  const queryClient = useQueryClient();
+  const options = useSubscriptionOptions(open);
+  const orgs = options.data?.orgs ?? [];
+  const plans = options.data?.plans ?? [];
+
+  const [orgId, setOrgId] = useState("");
+  const [planId, setPlanId] = useState("");
+  const [type, setType] = useState<PlanHistoryType>("paid");
+  const [mode, setMode] = useState<PlanHistoryMode>("upi");
+  const [amount, setAmount] = useState("");
+  const [days, setDays] = useState("30");
+  const [start, setStart] = useState(todayIST());
+  const [end, setEnd] = useState(subscriptionEnd(todayIST(), 30));
+  const [note, setNote] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    setOrgId("");
+    setPlanId("");
+    setType("paid");
+    setMode("upi");
+    setAmount("");
+    setDays("30");
+    setStart(todayIST());
+    setEnd(subscriptionEnd(todayIST(), 30));
+    setNote("");
+    setError(null);
+  }, [open]);
+
+  const org = orgs.find((o) => o.id === orgId);
+
+  const pickOrg = (id: string) => {
+    setOrgId(id);
+    const o = orgs.find((x) => x.id === id);
+    if (!o) return;
+    if (o.plan_id) setPlanId(o.plan_id);
+    const s = subscriptionStart(o.plan_expiry);
+    setStart(s);
+    setEnd(subscriptionEnd(s, Number(days) || 30));
+    const p = plans.find((x) => x.id === o.plan_id);
+    if (p && mode !== "free" && !amount) setAmount(String(p.price));
+  };
+  const pickPlan = (id: string) => {
+    setPlanId(id);
+    const p = plans.find((x) => x.id === id);
+    if (p && mode !== "free") setAmount(String(p.price));
+  };
+  const pickDays = (v: string) => {
+    setDays(v);
+    const n = Number(v);
+    if (n > 0 && start) setEnd(subscriptionEnd(start, n));
+  };
+  const pickStart = (v: string) => {
+    setStart(v);
+    const n = Number(days);
+    if (v && n > 0) setEnd(subscriptionEnd(v, n));
+  };
+  const pickMode = (m: PlanHistoryMode) => {
+    setMode(m);
+    if (m === "free") setAmount("0");
+  };
+
+  const save = async (e: FormEvent) => {
+    e.preventDefault();
+    const n = Math.round(Number(days));
+    const amt = mode === "free" ? 0 : Number(amount);
+    if (!orgId) return setError(t("income.errOrg"));
+    if (!planId) return setError(t("income.errPlan"));
+    if (!(n > 0)) return setError(t("income.errDays"));
+    if (!start || !end || end < start) return setError(t("income.errDates"));
+    if (!Number.isFinite(amt) || amt < 0 || (mode !== "free" && amt <= 0))
+      return setError(t("income.errAmount"));
+    const supabase = getSupabase();
+    if (!supabase) return setError(t("income.saveFailed"));
+    setBusy(true);
+    setError(null);
+    try {
+      const { error: insErr } = await supabase.from("plan_history").insert({
+        org_id: orgId,
+        type,
+        mode,
+        amount: amt,
+        days: n,
+        start_date: start,
+        end_date: end,
+        note: note.trim() || null,
+      });
+      if (insErr) throw insErr;
+      const { error: updErr } = await supabase
+        .from("organizations")
+        .update({ plan_expiry: end, plan_id: planId })
+        .eq("id", orgId);
+      if (updErr) throw updErr;
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["income"] }),
+        queryClient.invalidateQueries({ queryKey: ["libraries"] }),
+      ]);
+      toast.success(
+        t("income.saved", { name: org?.name ?? "", date: formatDate(end, i18n.language) }),
+      );
+      onOpenChange(false);
+    } catch {
+      setError(t("income.saveFailed"));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <Dialog open={open} onOpenChange={(o) => !busy && onOpenChange(o)}>
+      <DialogContent closeLabel={t("libraries.close")} className={dialogClass}>
+        <DialogHeader className="pr-6 text-left">
+          <DialogTitle>{t("income.recordTitle")}</DialogTitle>
+          <DialogDescription>
+            {org
+              ? t("libraries.currentExpiry", {
+                  name: org.name,
+                  date: formatDate(org.plan_expiry, i18n.language),
+                })
+              : t("income.recordHelp")}
+          </DialogDescription>
+        </DialogHeader>
+        <form onSubmit={save} className="grid gap-4">
+          <Field id="sub-org" label={t("income.library")}>
+            <select
+              id="sub-org"
+              className={selectClass}
+              value={orgId}
+              onChange={(e) => pickOrg(e.target.value)}
+            >
+              <option value="">
+                {options.isLoading ? t("auth.loading") : t("income.pickLibrary")}
+              </option>
+              {orgs.map((o) => (
+                <option key={o.id} value={o.id}>
+                  {o.name} · {o.owner_name}
+                </option>
+              ))}
+            </select>
+          </Field>
+          <div className="grid grid-cols-2 gap-3">
+            <Field id="sub-plan" label={t("libraries.plan")}>
+              <select
+                id="sub-plan"
+                className={selectClass}
+                value={planId}
+                onChange={(e) => pickPlan(e.target.value)}
+              >
+                <option value="">{t("income.pickPlan")}</option>
+                {plans.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.name} · ₹{p.price}
+                  </option>
+                ))}
+              </select>
+            </Field>
+            <Field id="sub-type" label={t("income.planType")}>
+              <select
+                id="sub-type"
+                className={selectClass}
+                value={type}
+                onChange={(e) => setType(e.target.value as PlanHistoryType)}
+              >
+                {PLAN_HISTORY_TYPES.map((x) => (
+                  <option key={x} value={x}>
+                    {t(`income.type.${x}`)}
+                  </option>
+                ))}
+              </select>
+            </Field>
+          </div>
+          <div className="space-y-1.5">
+            <p className="text-sm font-medium">{t("income.col.mode")}</p>
+            <div className="flex gap-2" role="radiogroup" aria-label={t("income.col.mode")}>
+              {PLAN_HISTORY_MODES.map((m) => (
+                <Button
+                  key={m}
+                  type="button"
+                  role="radio"
+                  aria-checked={mode === m}
+                  variant={mode === m ? "default" : "outline"}
+                  className="min-h-11 flex-1 rounded-full"
+                  onClick={() => pickMode(m)}
+                >
+                  {t(`income.mode.${m}`)}
+                </Button>
+              ))}
+            </div>
+          </div>
+          <div className="grid grid-cols-2 gap-3">
+            <Field id="sub-amount" label={t("income.amount")}>
+              <Input
+                id="sub-amount"
+                inputMode="decimal"
+                type="number"
+                min={0}
+                step="0.01"
+                disabled={mode === "free"}
+                value={amount}
+                onChange={(e) => setAmount(e.target.value)}
+                className="min-h-11 rounded-xl"
+              />
+            </Field>
+            <Field id="sub-days" label={t("income.days")}>
+              <Input
+                id="sub-days"
+                inputMode="numeric"
+                type="number"
+                min={1}
+                value={days}
+                onChange={(e) => pickDays(e.target.value)}
+                className="min-h-11 rounded-xl"
+              />
+            </Field>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            {DURATION_PRESETS.map((d) => (
+              <Button
+                key={d}
+                type="button"
+                variant={Number(days) === d ? "default" : "outline"}
+                className="min-h-11 rounded-full"
+                onClick={() => pickDays(String(d))}
+              >
+                {t("income.daysCount", { count: d })}
+              </Button>
+            ))}
+          </div>
+          <div className="grid grid-cols-2 gap-3">
+            <Field id="sub-start" label={t("income.start")}>
+              <Input
+                id="sub-start"
+                type="date"
+                value={start}
+                onChange={(e) => pickStart(e.target.value)}
+                className="min-h-11 rounded-xl"
+              />
+            </Field>
+            <Field id="sub-end" label={t("income.end")}>
+              <Input
+                id="sub-end"
+                type="date"
+                value={end}
+                onChange={(e) => setEnd(e.target.value)}
+                className="min-h-11 rounded-xl"
+              />
+            </Field>
+          </div>
+          <Field id="sub-note" label={t("income.note")}>
+            <Input
+              id="sub-note"
+              maxLength={200}
+              value={note}
+              onChange={(e) => setNote(e.target.value)}
+              placeholder={t("income.notePlaceholder")}
+              className="min-h-11 rounded-xl"
+            />
+          </Field>
+          {error && (
+            <p role="alert" className="text-destructive text-sm">
+              {error}
+            </p>
+          )}
+          <DialogFooter className="gap-2">
+            <Button
+              type="button"
+              variant="outline"
+              className="min-h-11 rounded-full"
+              onClick={() => onOpenChange(false)}
+            >
+              {t("libraries.cancel")}
+            </Button>
+            <Button type="submit" disabled={busy} className="min-h-11 rounded-full">
+              {busy && <Loader2 className="animate-spin" strokeWidth={1.75} aria-hidden />}
+              {t("income.save")}
+            </Button>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
+  );
 }

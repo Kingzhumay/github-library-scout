@@ -1,0 +1,158 @@
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import { getSupabase } from "@/lib/supabase";
+import {
+  INCOME_PAGE_SIZE,
+  type AnnouncementTarget,
+  type OrgExpiry,
+  type PlanHistoryMode,
+  type PlanHistoryType,
+  type RevenueRow,
+} from "@/lib/income-helpers";
+
+const STALE = 5 * 60 * 1000;
+
+/** Rows for the metric cards. Small table (one row per subscription payment). */
+export function useIncomeStats() {
+  return useQuery({
+    queryKey: ["income", "stats"],
+    staleTime: STALE,
+    queryFn: async () => {
+      const supabase = getSupabase();
+      if (!supabase) return { history: [] as RevenueRow[], orgs: [] as OrgExpiry[] };
+      const [h, o] = await Promise.all([
+        supabase.from("plan_history").select("org_id, type, mode, amount, start_date, created_at"),
+        supabase.from("organizations").select("id, plan_expiry"),
+      ]);
+      if (h.error) throw h.error;
+      if (o.error) throw o.error;
+      return { history: (h.data ?? []) as RevenueRow[], orgs: (o.data ?? []) as OrgExpiry[] };
+    },
+  });
+}
+
+export type PlanHistoryRow = {
+  id: string;
+  type: PlanHistoryType;
+  mode: PlanHistoryMode;
+  days: number;
+  amount: number | string;
+  note: string | null;
+  start_date: string;
+  end_date: string;
+  created_at: string;
+  org: { name: string; owner_name: string } | null;
+};
+
+export function usePlanHistory(page: number) {
+  return useQuery({
+    queryKey: ["income", "history", page],
+    staleTime: STALE,
+    placeholderData: keepPreviousData,
+    queryFn: async () => {
+      const supabase = getSupabase();
+      if (!supabase) return { rows: [] as PlanHistoryRow[], total: 0 };
+      const from = page * INCOME_PAGE_SIZE;
+      const { data, error, count } = await supabase
+        .from("plan_history")
+        .select(
+          "id, type, mode, days, amount, note, start_date, end_date, created_at, org:organizations(name, owner_name)",
+          { count: "exact" },
+        )
+        .order("created_at", { ascending: false })
+        .range(from, from + INCOME_PAGE_SIZE - 1);
+      if (error) throw error;
+      return { rows: (data ?? []) as unknown as PlanHistoryRow[], total: count ?? 0 };
+    },
+  });
+}
+
+export type OrgOption = {
+  id: string;
+  name: string;
+  owner_name: string;
+  plan_id: string | null;
+  plan_expiry: string | null;
+};
+export type PlanOption = { id: string; name: string; price: number };
+
+export function useSubscriptionOptions(enabled: boolean) {
+  return useQuery({
+    queryKey: ["income", "options"],
+    enabled,
+    staleTime: STALE,
+    queryFn: async () => {
+      const supabase = getSupabase();
+      if (!supabase) return { orgs: [] as OrgOption[], plans: [] as PlanOption[] };
+      const [o, p] = await Promise.all([
+        supabase
+          .from("organizations")
+          .select("id, name, owner_name, plan_id, plan_expiry")
+          .order("name"),
+        supabase.from("plans").select("id, name, price").eq("active", true).order("price"),
+      ]);
+      if (o.error) throw o.error;
+      if (p.error) throw p.error;
+      return { orgs: (o.data ?? []) as OrgOption[], plans: (p.data ?? []) as PlanOption[] };
+    },
+  });
+}
+
+export type AnnouncementRow = {
+  id: string;
+  title: string;
+  message: string;
+  target: AnnouncementTarget | "selected";
+  pinned: boolean;
+  expires_at: string | null;
+  created_at: string;
+};
+
+export const ANNOUNCEMENT_FIELDS = "id, title, message, target, pinned, expires_at, created_at";
+
+/** Super admin: every announcement, newest first. */
+export function useAllAnnouncements() {
+  return useQuery({
+    queryKey: ["announcements", "admin"],
+    staleTime: STALE,
+    queryFn: async () => {
+      const supabase = getSupabase();
+      if (!supabase) return [] as AnnouncementRow[];
+      const { data, error } = await supabase
+        .from("announcements")
+        .select(ANNOUNCEMENT_FIELDS)
+        .order("created_at", { ascending: false })
+        .limit(100);
+      if (error) throw error;
+      return (data ?? []) as AnnouncementRow[];
+    },
+  });
+}
+
+/** Owner/staff: active announcements RLS lets this org see, plus which ones it has read. */
+export function useMyAnnouncements(orgId: string | undefined) {
+  return useQuery({
+    queryKey: ["announcements", "mine", orgId],
+    enabled: !!orgId,
+    staleTime: STALE,
+    queryFn: async () => {
+      const supabase = getSupabase();
+      if (!supabase) return { rows: [] as AnnouncementRow[], read: new Set<string>() };
+      const nowIso = new Date().toISOString();
+      const [a, r] = await Promise.all([
+        supabase
+          .from("announcements")
+          .select(ANNOUNCEMENT_FIELDS)
+          .or(`expires_at.is.null,expires_at.gt.${nowIso}`)
+          .order("created_at", { ascending: false })
+          .limit(50),
+        supabase.from("announcement_reads").select("announcement_id").eq("org_id", orgId!),
+      ]);
+      if (a.error) throw a.error;
+      if (r.error) throw r.error;
+      return {
+        rows: (a.data ?? []) as AnnouncementRow[],
+        read: new Set((r.data ?? []).map((x: { announcement_id: string }) => x.announcement_id)),
+      };
+    },
+  });
+}

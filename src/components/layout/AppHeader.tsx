@@ -34,9 +34,7 @@ import { isDark, setDark } from "@/lib/theme";
 import { signOut } from "@/lib/auth";
 import { useBranch } from "@/lib/branch-context";
 import { Logo } from "./Logo";
-
-// Placeholder until announcements are loaded from real data.
-const UNREAD_PLACEHOLDER = 2;
+import { AnnouncementsSheet, useUnreadAnnouncements } from "./AnnouncementsSheet";
 
 const MENU = [
   { key: "menu.analytics", icon: BarChart3 },
@@ -58,6 +56,11 @@ export function AppHeader({ role }: { role: Role }) {
 
   const soon = (label: string) => toast(label, { description: t("common.comingSoon") });
   const branchName = branch?.name ?? t("auth.loading");
+  const orgId = role === "owner" ? branch?.org_id : undefined;
+  const { unread } = useUnreadAnnouncements(orgId);
+  const [feedOpen, setFeedOpen] = useState(false);
+  const openFeed = () =>
+    role === "admin" ? void navigate({ to: "/admin/announce" }) : setFeedOpen(true);
 
   return (
     <header className="bg-background/80 sticky top-0 z-30 backdrop-blur-xl">
@@ -110,14 +113,16 @@ export function AppHeader({ role }: { role: Role }) {
 
         <button
           type="button"
-          aria-label={t("header.notifications", { count: UNREAD_PLACEHOLDER })}
-          onClick={() => soon(t("menu.announcements"))}
+          aria-label={t("header.notifications", { count: unread })}
+          onClick={openFeed}
           className="bg-card shadow-soft relative flex size-11 shrink-0 items-center justify-center rounded-full"
         >
           <Bell className="size-5" strokeWidth={1.75} aria-hidden />
-          <span className="bg-destructive text-destructive-foreground absolute -top-0.5 -right-0.5 flex h-[18px] min-w-[18px] items-center justify-center rounded-full px-1 text-[10px] leading-none font-bold">
-            {UNREAD_PLACEHOLDER}
-          </span>
+          {unread > 0 && (
+            <span className="bg-destructive text-destructive-foreground absolute -top-0.5 -right-0.5 flex h-[18px] min-w-[18px] items-center justify-center rounded-full px-1 text-[10px] leading-none font-bold">
+              {unread > 9 ? "9+" : unread}
+            </span>
+          )}
         </button>
 
         <DropdownMenu>
@@ -140,6 +145,7 @@ export function AppHeader({ role }: { role: Role }) {
                   if (role === "owner" && m.key === "menu.settings") setSettingsOpen(true);
                   else if (role === "owner" && m.key === "menu.expenses")
                     void navigate({ to: "/app/expenses" });
+                  else if (m.key === "menu.announcements") openFeed();
                   else soon(t(m.key));
                 }}
               >
@@ -196,6 +202,9 @@ export function AppHeader({ role }: { role: Role }) {
           </DropdownMenuContent>
         </DropdownMenu>
       </div>
+      {role === "owner" && (
+        <AnnouncementsSheet orgId={orgId} open={feedOpen} onOpenChange={setFeedOpen} />
+      )}
     </header>
   );
 }

@@ -67,3 +67,10 @@ Existing commits: frontend foundation `4e826dd`, active-tab fix `56aef20`, libra
 ## Update 25 Dec 2026 — Step 9 Home dashboard + Expenses
 Home (`src/routes/app.index.tsx`) placeholder se live dashboard bana: metric cards (occupancy current shift ke hisaab se, IST time; active students; is mahine collection; pending ₹ + count), quick actions, 3 din due list + WhatsApp, aaj ke payments, plan expiry banner + Super Admin UPI dialog (`src/components/owner/HomeDialogs.tsx`). `/app/expenses` (`src/routes/app.expenses.tsx`) naya: summary, category breakdown, chips filter, add/delete, date-grouped 30 per page; plan mein `expenses` feature na ho to upgrade card. Avatar menu Expenses ab is screen par jata hai. `branch-context` ab `plan_expiry` aur `expenses` flag bhi deta hai. Typecheck, build, vitest 36/36 pass. Koi migration nahi. **Live Supabase click-through baaki.** RLS: owner ko `has_flag` hamesha true; staff ko `can_view_expenses` chahiye.
 
+
+## Update 25 Dec 2026 — Step 10 Super Admin Income + Announcements
+- `/admin/income`: revenue cards, receiving UPI card, Record Subscription / Extend Plan dialog (`plan_history` insert + organization `plan_expiry`/`plan_id` update), 30-row payment history.
+- `/admin/announce`: create (title, message, all/trial/expired, pinned, optional expiry) and delete announcements.
+- Header bell for owner/staff shows real unread count and opens an announcements sheet; opening it marks all shown items read. Super admin bell opens `/admin/announce`.
+- Typecheck, build, 43/43 tests pass. No migration. Not yet checked with a live login.
+- Known gap: the two writes in Record Subscription are separate calls; if the second fails, the history row exists but expiry is unchanged (re-save via Libraries → Extend).
