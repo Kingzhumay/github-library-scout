@@ -2,6 +2,10 @@
 
 This project was built with [Lovable](https://lovable.dev).
 
+## LibraryPro handoff — pehle yeh padhein
+
+[Goal, current status, remaining work, decisions, original spec, chats aur design screenshots](handoff/README.md). App abhi frontend preview hai; real login/data connection nahi. Lovable Cloud enable na karein; owner apna Supabase connect karega.
+
 ## Build with Lovable
 
 Open your project in the [Lovable editor](https://lovable.dev) and keep building.

@@ -1,0 +1,157 @@
+import { useEffect, useState } from "react";
+import { Loader2 } from "lucide-react";
+import { useTranslation } from "react-i18next";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { extendFrom, formatDate, libraryStatus, type LibraryRow } from "@/lib/admin-data";
+import { StatusBadge } from "@/components/admin/StatusBadge";
+
+const dialogClass =
+  "bg-card z-[70] max-h-[90dvh] w-[calc(100%-2rem)] overflow-y-auto rounded-lg border-0 shadow-pill";
+
+export function LibraryDetailsDialog({
+  library,
+  onOpenChange,
+}: {
+  library: LibraryRow | null;
+  onOpenChange: (open: boolean) => void;
+}) {
+  const { t, i18n } = useTranslation();
+  const rows: [string, string][] = library
+    ? [
+        ["libraries.name", library.name],
+        ["libraries.city", library.city || "—"],
+        ["libraries.owner", library.owner_name],
+        ["libraries.phone", library.phone],
+        ["libraries.plan", library.plan ? `${library.plan.name} · ₹${library.plan.price}` : "—"],
+        ["libraries.expiry", formatDate(library.plan_expiry, i18n.language)],
+        ["libraries.createdOn", formatDate(library.created_at.slice(0, 10), i18n.language)],
+      ]
+    : [];
+  return (
+    <Dialog open={!!library} onOpenChange={onOpenChange}>
+      <DialogContent closeLabel={t("libraries.close")} className={dialogClass}>
+        <DialogHeader className="pr-6 text-left">
+          <DialogTitle>{library?.name}</DialogTitle>
+          <DialogDescription>
+            {library && <StatusBadge status={libraryStatus(library)} />}
+          </DialogDescription>
+        </DialogHeader>
+        <dl className="bg-muted grid gap-3 rounded-xl p-4">
+          {rows.map(([label, value]) => (
+            <div key={label}>
+              <dt className="text-muted-foreground text-xs">{t(label)}</dt>
+              <dd className="font-medium break-words">{value}</dd>
+            </div>
+          ))}
+        </dl>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+export function ExtendExpiryDialog({
+  library,
+  onOpenChange,
+  onSave,
+}: {
+  library: LibraryRow | null;
+  onOpenChange: (open: boolean) => void;
+  onSave: (library: LibraryRow, expiry: string) => Promise<void>;
+}) {
+  const { t, i18n } = useTranslation();
+  const [date, setDate] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (library) {
+      setDate(extendFrom(library.plan_expiry, 30));
+      setError(null);
+    }
+  }, [library]);
+
+  const save = async () => {
+    if (!library) return;
+    if (!date) return setError(t("libraries.errExpiry"));
+    setBusy(true);
+    setError(null);
+    try {
+      await onSave(library, date);
+      onOpenChange(false);
+    } catch {
+      setError(t("libraries.saveFailed"));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <Dialog open={!!library} onOpenChange={(o) => !busy && onOpenChange(o)}>
+      <DialogContent closeLabel={t("libraries.close")} className={dialogClass}>
+        <DialogHeader className="pr-6 text-left">
+          <DialogTitle>{t("libraries.extendTitle")}</DialogTitle>
+          <DialogDescription>
+            {library &&
+              t("libraries.currentExpiry", {
+                name: library.name,
+                date: formatDate(library.plan_expiry, i18n.language),
+              })}
+          </DialogDescription>
+        </DialogHeader>
+        <div className="flex flex-wrap gap-2">
+          {[30, 90, 180, 365].map((days) => (
+            <Button
+              key={days}
+              type="button"
+              variant="outline"
+              className="min-h-11 rounded-full"
+              onClick={() => library && setDate(extendFrom(library.plan_expiry, days))}
+            >
+              {t("libraries.plusDays", { days })}
+            </Button>
+          ))}
+        </div>
+        <div className="grid gap-2">
+          <label htmlFor="extend-date" className="text-sm font-medium">
+            {t("libraries.newExpiry")}
+          </label>
+          <Input
+            id="extend-date"
+            type="date"
+            value={date}
+            onChange={(e) => setDate(e.target.value)}
+            className="min-h-11 rounded-xl"
+          />
+        </div>
+        {error && (
+          <p role="alert" className="text-destructive text-sm">
+            {error}
+          </p>
+        )}
+        <DialogFooter className="gap-2">
+          <Button
+            type="button"
+            variant="outline"
+            className="min-h-11 rounded-full"
+            onClick={() => onOpenChange(false)}
+          >
+            {t("libraries.cancel")}
+          </Button>
+          <Button onClick={save} disabled={busy} className="min-h-11 rounded-full">
+            {busy && <Loader2 className="animate-spin" strokeWidth={1.75} aria-hidden />}
+            {t("libraries.saveExpiry")}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}

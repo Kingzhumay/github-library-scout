@@ -1,0 +1,200 @@
+import { useEffect, useState } from "react";
+import { useNavigate } from "@tanstack/react-router";
+import { useTranslation } from "react-i18next";
+import { toast } from "sonner";
+import {
+  Archive,
+  BarChart3,
+  Bell,
+  ChevronDown,
+  Languages,
+  LogOut,
+  Megaphone,
+  Moon,
+  Receipt,
+  Settings,
+  Sun,
+  User,
+} from "lucide-react";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+  DropdownMenuSeparator,
+  DropdownMenuSub,
+  DropdownMenuSubContent,
+  DropdownMenuSubTrigger,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { LANGUAGES, setLanguage, type LanguageCode } from "@/lib/i18n";
+import type { Role } from "@/lib/nav";
+import { isDark, setDark } from "@/lib/theme";
+import { signOut } from "@/lib/auth";
+import { useBranch } from "@/lib/branch-context";
+import { Logo } from "./Logo";
+
+// Placeholder until announcements are loaded from real data.
+const UNREAD_PLACEHOLDER = 2;
+
+const MENU = [
+  { key: "menu.analytics", icon: BarChart3 },
+  { key: "menu.expenses", icon: Receipt },
+  { key: "menu.announcements", icon: Megaphone },
+  { key: "menu.backup", icon: Archive },
+  { key: "menu.settings", icon: Settings },
+] as const;
+
+const itemClass = "min-h-11 gap-3 rounded-xl px-3 text-[15px]";
+
+export function AppHeader({ role }: { role: Role }) {
+  const { t, i18n } = useTranslation();
+  const navigate = useNavigate();
+  const [dark, setDarkState] = useState(false);
+  useEffect(() => setDarkState(isDark()), []);
+
+  const { branches, branch, setBranchId, setSettingsOpen } = useBranch();
+
+  const soon = (label: string) => toast(label, { description: t("common.comingSoon") });
+  const branchName = branch?.name ?? t("auth.loading");
+
+  return (
+    <header className="bg-background/80 sticky top-0 z-30 backdrop-blur-xl">
+      <div className="mx-auto flex h-16 max-w-3xl items-center gap-2 px-4 pt-[env(safe-area-inset-top)]">
+        <div className="flex min-w-0 flex-1 items-center gap-2">
+          <Logo showName={false} className={role === "admin" ? "lg:hidden" : undefined} />
+          {role === "owner" ? (
+            branches.length > 1 ? (
+              <DropdownMenu>
+                <DropdownMenuTrigger
+                  aria-label={t("header.switchBranch")}
+                  className="bg-card shadow-soft flex min-h-11 min-w-0 items-center gap-1.5 rounded-full pr-3 pl-4 text-sm font-semibold outline-hidden focus-visible:ring-3 focus-visible:ring-ring"
+                >
+                  <span className="truncate">{branchName}</span>
+                  <ChevronDown
+                    className="text-muted-foreground size-4 shrink-0"
+                    strokeWidth={1.75}
+                    aria-hidden
+                  />
+                </DropdownMenuTrigger>
+                <DropdownMenuContent
+                  align="start"
+                  sideOffset={8}
+                  className="shadow-pill w-60 rounded-lg border-0 p-2"
+                >
+                  <DropdownMenuRadioGroup value={branch?.id ?? ""} onValueChange={setBranchId}>
+                    {branches.map((b) => (
+                      <DropdownMenuRadioItem
+                        key={b.id}
+                        value={b.id}
+                        className="min-h-11 rounded-xl text-[15px]"
+                      >
+                        {b.name}
+                      </DropdownMenuRadioItem>
+                    ))}
+                  </DropdownMenuRadioGroup>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            ) : (
+              <span className="bg-card shadow-soft flex min-h-11 min-w-0 items-center rounded-full px-4 text-sm font-semibold">
+                <span className="truncate">{branchName}</span>
+              </span>
+            )
+          ) : (
+            <span className="truncate text-base font-bold tracking-tight">
+              {t("header.superAdmin")}
+            </span>
+          )}
+        </div>
+
+        <button
+          type="button"
+          aria-label={t("header.notifications", { count: UNREAD_PLACEHOLDER })}
+          onClick={() => soon(t("menu.announcements"))}
+          className="bg-card shadow-soft relative flex size-11 shrink-0 items-center justify-center rounded-full"
+        >
+          <Bell className="size-5" strokeWidth={1.75} aria-hidden />
+          <span className="bg-destructive text-destructive-foreground absolute -top-0.5 -right-0.5 flex h-[18px] min-w-[18px] items-center justify-center rounded-full px-1 text-[10px] leading-none font-bold">
+            {UNREAD_PLACEHOLDER}
+          </span>
+        </button>
+
+        <DropdownMenu>
+          <DropdownMenuTrigger
+            aria-label={t("menu.open")}
+            className="bg-primary text-primary-foreground flex size-11 shrink-0 items-center justify-center rounded-full outline-hidden focus-visible:ring-3 focus-visible:ring-ring"
+          >
+            <User className="size-5" strokeWidth={1.75} aria-hidden />
+          </DropdownMenuTrigger>
+          <DropdownMenuContent
+            align="end"
+            sideOffset={8}
+            className="shadow-pill w-60 rounded-lg border-0 p-2"
+          >
+            {MENU.map((m) => (
+              <DropdownMenuItem
+                key={m.key}
+                className={itemClass}
+                onSelect={() =>
+                  role === "owner" && m.key === "menu.settings"
+                    ? setSettingsOpen(true)
+                    : soon(t(m.key))
+                }
+              >
+                <m.icon className="size-5" strokeWidth={1.75} aria-hidden />
+                {t(m.key)}
+              </DropdownMenuItem>
+            ))}
+            <DropdownMenuSub>
+              <DropdownMenuSubTrigger className={itemClass}>
+                <Languages className="size-5" strokeWidth={1.75} aria-hidden />
+                {t("menu.language")}
+              </DropdownMenuSubTrigger>
+              <DropdownMenuSubContent className="shadow-pill rounded-lg border-0 p-2">
+                <DropdownMenuRadioGroup
+                  value={i18n.language}
+                  onValueChange={(v) => setLanguage(v as LanguageCode)}
+                >
+                  {LANGUAGES.map((l) => (
+                    <DropdownMenuRadioItem
+                      key={l.code}
+                      value={l.code}
+                      className="min-h-11 rounded-xl text-[15px]"
+                    >
+                      {l.label}
+                    </DropdownMenuRadioItem>
+                  ))}
+                </DropdownMenuRadioGroup>
+              </DropdownMenuSubContent>
+            </DropdownMenuSub>
+            <DropdownMenuItem
+              className={itemClass}
+              onSelect={() => {
+                setDark(!dark);
+                setDarkState(!dark);
+              }}
+            >
+              {dark ? (
+                <Sun className="size-5" strokeWidth={1.75} aria-hidden />
+              ) : (
+                <Moon className="size-5" strokeWidth={1.75} aria-hidden />
+              )}
+              {dark ? t("menu.lightMode") : t("menu.darkMode")}
+            </DropdownMenuItem>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem
+              className={`${itemClass} text-destructive focus:text-destructive`}
+              onSelect={() => {
+                void signOut().then(() => navigate({ to: "/login", replace: true }));
+              }}
+            >
+              <LogOut className="size-5" strokeWidth={1.75} aria-hidden />
+              {t("menu.logout")}
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+      </div>
+    </header>
+  );
+}

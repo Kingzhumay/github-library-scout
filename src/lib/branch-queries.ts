@@ -1,0 +1,83 @@
+import { useQuery } from "@tanstack/react-query";
+import { todayIST } from "@/lib/admin-data";
+import { getSupabase } from "@/lib/supabase";
+import type { BookingRow, SeatRow, ShiftRow } from "@/lib/seat-helpers";
+import { compareSeatNo } from "@/lib/seat-helpers";
+
+const STALE = 5 * 60 * 1000;
+
+export function useShifts(branchId: string | undefined) {
+  return useQuery({
+    queryKey: ["shifts", branchId],
+    enabled: !!branchId,
+    staleTime: STALE,
+    queryFn: async (): Promise<ShiftRow[]> => {
+      const supabase = getSupabase();
+      if (!supabase) return [];
+      const { data, error } = await supabase
+        .from("shifts")
+        .select("id, branch_id, name, start_time, end_time, bit")
+        .eq("branch_id", branchId!)
+        .order("start_time");
+      if (error) throw error;
+      return (data ?? []) as ShiftRow[];
+    },
+  });
+}
+
+export function useSeats(branchId: string | undefined) {
+  return useQuery({
+    queryKey: ["seats", branchId],
+    enabled: !!branchId,
+    staleTime: STALE,
+    queryFn: async (): Promise<SeatRow[]> => {
+      const supabase = getSupabase();
+      if (!supabase) return [];
+      const { data, error } = await supabase
+        .from("seats")
+        .select("id, seat_no")
+        .eq("branch_id", branchId!)
+        .limit(2000);
+      if (error) throw error;
+      return ((data ?? []) as SeatRow[]).sort((a, b) => compareSeatNo(a.seat_no, b.seat_no));
+    },
+  });
+}
+
+/** Active bookings that have not ended yet (read-only here; created in Step 8). */
+export function useActiveBookings(branchId: string | undefined) {
+  return useQuery({
+    queryKey: ["bookings", "active", branchId],
+    enabled: !!branchId,
+    staleTime: STALE,
+    queryFn: async (): Promise<BookingRow[]> => {
+      const supabase = getSupabase();
+      if (!supabase) return [];
+      const { data, error } = await supabase
+        .from("bookings")
+        .select("id, seat_id, slot_mask, start_date, end_date, student:students(name)")
+        .eq("branch_id", branchId!)
+        .eq("status", "active")
+        .gte("end_date", todayIST())
+        .limit(3000);
+      if (error) throw error;
+      return (data ?? []) as unknown as BookingRow[];
+    },
+  });
+}
+
+/** Keeps branches.total_seats equal to the number of seat rows. */
+export async function syncTotalSeats(branchId: string): Promise<void> {
+  const supabase = getSupabase();
+  if (!supabase) return;
+  const { count, error } = await supabase
+    .from("seats")
+    .select("id", { count: "exact", head: true })
+    .eq("branch_id", branchId);
+  if (error) throw error;
+  const { error: upErr } = await supabase
+    .from("branches")
+    .update({ total_seats: count ?? 0 })
+    .eq("id", branchId);
+  if (upErr) throw upErr;
+}

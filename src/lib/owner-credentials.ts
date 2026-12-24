@@ -1,0 +1,40 @@
+import { z } from "zod";
+
+/** Indian mobile numbers, same rule as the login screen. */
+export const MOBILE_RE = /^[6-9]\d{9}$/;
+
+export const createOwnerInput = z.object({
+  accessToken: z.string().min(1),
+  libraryName: z.string().trim().min(2).max(120),
+  ownerName: z.string().trim().min(2).max(120),
+  mobile: z.string().regex(MOBILE_RE),
+  city: z.string().trim().max(80).optional().default(""),
+  planId: z.uuid(),
+  planExpiry: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+});
+export type CreateOwnerInput = z.input<typeof createOwnerInput>;
+
+export type OwnerCredentials = { mobile: string; password: string; libraryName: string };
+
+/** Error codes thrown by the server function; the UI maps them to translated messages. */
+export const OWNER_ERRORS = [
+  "LP_NOT_CONFIGURED",
+  "LP_UNAUTHORIZED",
+  "LP_FORBIDDEN",
+  "LP_INVALID_PLAN",
+  "LP_DUPLICATE_MOBILE",
+  "LP_FAILED",
+] as const;
+export type OwnerErrorCode = (typeof OWNER_ERRORS)[number];
+
+export function ownerErrorCode(err: unknown): OwnerErrorCode {
+  const msg = err instanceof Error ? err.message : String(err ?? "");
+  return OWNER_ERRORS.find((c) => msg.includes(c)) ?? "LP_FAILED";
+}
+
+/** Temporary password like Lib@482173, from a cryptographic random source. */
+export function generateTempPassword(): string {
+  const buf = new Uint32Array(1);
+  crypto.getRandomValues(buf);
+  return `Lib@${(100000 + (buf[0]! % 900000)).toString()}`;
+}

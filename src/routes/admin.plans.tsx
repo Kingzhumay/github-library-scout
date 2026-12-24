@@ -1,0 +1,258 @@
+import { createFileRoute } from "@tanstack/react-router";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { Layers, Loader2, Pencil } from "lucide-react";
+import { useEffect, useState, type FormEvent } from "react";
+import { useTranslation } from "react-i18next";
+import { toast } from "sonner";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Skeleton } from "@/components/ui/skeleton";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { planInput, type PlanRow } from "@/lib/admin-data";
+import { getSupabase } from "@/lib/supabase";
+
+export const Route = createFileRoute("/admin/plans")({
+  head: () => ({
+    meta: [
+      { title: "Plans | LibraryPro" },
+      { name: "description", content: "Plans, prices and limits offered to libraries." },
+      { property: "og:title", content: "Plans | LibraryPro" },
+      { property: "og:description", content: "Plans, prices and limits offered to libraries." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
+      { name: "robots", content: "noindex" },
+    ],
+  }),
+  component: Page,
+});
+
+const inr = (n: number) => `₹${Number(n).toLocaleString("en-IN")}`;
+
+function Page() {
+  const { t } = useTranslation();
+  const [editing, setEditing] = useState<PlanRow | null>(null);
+
+  const plans = useQuery({
+    queryKey: ["plans", "all"],
+    staleTime: 5 * 60 * 1000,
+    queryFn: async (): Promise<PlanRow[]> => {
+      const supabase = getSupabase();
+      if (!supabase) return [];
+      const { data, error } = await supabase
+        .from("plans")
+        .select("id, name, price, max_seats, max_branches, max_shifts, active")
+        .order("price");
+      if (error) throw error;
+      return (data ?? []) as PlanRow[];
+    },
+  });
+
+  return (
+    <div className="space-y-6">
+      <div>
+        <h1 className="text-2xl font-bold tracking-tight">{t("nav.plans")}</h1>
+        <p className="text-muted-foreground mt-2 text-sm">{t("plans.subtitle")}</p>
+      </div>
+      {plans.isLoading ? (
+        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3" aria-busy="true">
+          {Array.from({ length: 3 }, (_, i) => (
+            <Skeleton key={i} className="h-56 rounded-lg" />
+          ))}
+        </div>
+      ) : plans.isError ? (
+        <div className="bg-card shadow-soft rounded-lg px-6 py-10 text-center">
+          <p className="text-destructive text-sm">{t("plans.loadError")}</p>
+          <Button
+            variant="outline"
+            className="mt-4 min-h-11 rounded-full"
+            onClick={() => plans.refetch()}
+          >
+            {t("libraries.retry")}
+          </Button>
+        </div>
+      ) : (plans.data ?? []).length === 0 ? (
+        <section className="bg-card shadow-soft flex flex-col items-center rounded-lg px-6 py-16 text-center">
+          <div className="bg-muted mb-5 flex size-16 items-center justify-center rounded-full">
+            <Layers className="size-7" strokeWidth={1.75} aria-hidden />
+          </div>
+          <h2 className="text-lg font-semibold">{t("plans.empty")}</h2>
+        </section>
+      ) : (
+        <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+          {plans.data!.map((plan) => (
+            <li key={plan.id} className="bg-card shadow-soft flex flex-col gap-4 rounded-lg p-5">
+              <div className="flex items-start justify-between gap-3">
+                <h2 className="font-semibold">{plan.name}</h2>
+                {!plan.active && (
+                  <span className="bg-muted text-muted-foreground rounded-full px-2.5 py-0.5 text-xs font-semibold">
+                    {t("plans.inactive")}
+                  </span>
+                )}
+              </div>
+              <p>
+                <span className="text-3xl font-bold tracking-tight">{inr(plan.price)}</span>
+                <span className="text-muted-foreground text-sm"> {t("plans.perMonth")}</span>
+              </p>
+              <dl className="grid grid-cols-3 gap-2 text-center">
+                {(
+                  [
+                    ["plans.seats", plan.max_seats],
+                    ["plans.branches", plan.max_branches],
+                    ["plans.shifts", plan.max_shifts],
+                  ] as const
+                ).map(([label, value]) => (
+                  <div key={label} className="bg-muted rounded-xl px-2 py-3">
+                    <dd className="text-lg font-semibold">{value}</dd>
+                    <dt className="text-muted-foreground text-xs">{t(label)}</dt>
+                  </div>
+                ))}
+              </dl>
+              <Button
+                variant="outline"
+                className="mt-auto min-h-11 rounded-full"
+                onClick={() => setEditing(plan)}
+              >
+                <Pencil strokeWidth={1.75} aria-hidden />
+                {t("plans.edit")}
+              </Button>
+            </li>
+          ))}
+        </ul>
+      )}
+      <EditPlanDialog plan={editing} onClose={() => setEditing(null)} />
+    </div>
+  );
+}
+
+const numberFields = [
+  ["price", "plans.price"],
+  ["max_seats", "plans.maxSeats"],
+  ["max_branches", "plans.maxBranches"],
+  ["max_shifts", "plans.maxShifts"],
+] as const;
+
+function EditPlanDialog({ plan, onClose }: { plan: PlanRow | null; onClose: () => void }) {
+  const { t } = useTranslation();
+  const queryClient = useQueryClient();
+  const [form, setForm] = useState<Record<string, string>>({});
+  const [active, setActive] = useState(true);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!plan) return;
+    setForm({
+      name: plan.name,
+      price: String(plan.price),
+      max_seats: String(plan.max_seats),
+      max_branches: String(plan.max_branches),
+      max_shifts: String(plan.max_shifts),
+    });
+    setActive(plan.active);
+    setError(null);
+  }, [plan]);
+
+  const onSubmit = async (e: FormEvent) => {
+    e.preventDefault();
+    if (!plan) return;
+    const parsed = planInput.safeParse(form);
+    if (!parsed.success) return setError(t("plans.invalid"));
+    const supabase = getSupabase();
+    if (!supabase) return setError(t("auth.notConfigured"));
+    setBusy(true);
+    setError(null);
+    const { error: err } = await supabase
+      .from("plans")
+      .update({ ...parsed.data, active })
+      .eq("id", plan.id);
+    setBusy(false);
+    if (err) return setError(t("libraries.saveFailed"));
+    await queryClient.invalidateQueries({ queryKey: ["plans"] });
+    void queryClient.invalidateQueries({ queryKey: ["libraries"] });
+    toast(t("plans.saved"));
+    onClose();
+  };
+
+  return (
+    <Dialog open={!!plan} onOpenChange={(o) => !o && !busy && onClose()}>
+      <DialogContent
+        closeLabel={t("libraries.close")}
+        className="bg-card z-[70] max-h-[90dvh] w-[calc(100%-2rem)] overflow-y-auto rounded-lg border-0 shadow-pill"
+      >
+        <form onSubmit={onSubmit} className="grid gap-4" noValidate>
+          <DialogHeader className="pr-6 text-left">
+            <DialogTitle>{t("plans.editTitle")}</DialogTitle>
+            <DialogDescription>{t("plans.editHelp")}</DialogDescription>
+          </DialogHeader>
+          <div className="grid gap-2">
+            <label htmlFor="plan-name" className="text-sm font-medium">
+              {t("plans.name")}
+            </label>
+            <Input
+              id="plan-name"
+              maxLength={60}
+              value={form["name"] ?? ""}
+              onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))}
+              className="min-h-11 rounded-xl"
+            />
+          </div>
+          <div className="grid grid-cols-2 gap-4">
+            {numberFields.map(([key, label]) => (
+              <div key={key} className="grid gap-2">
+                <label htmlFor={`plan-${key}`} className="text-sm font-medium">
+                  {t(label)}
+                </label>
+                <Input
+                  id={`plan-${key}`}
+                  type="number"
+                  inputMode={key === "price" ? "decimal" : "numeric"}
+                  min={0}
+                  max={key === "max_shifts" ? 4 : undefined}
+                  step={key === "price" ? "0.01" : "1"}
+                  value={form[key] ?? ""}
+                  onChange={(e) => setForm((f) => ({ ...f, [key]: e.target.value }))}
+                  className="min-h-11 rounded-xl"
+                />
+              </div>
+            ))}
+          </div>
+          <label className="flex min-h-11 items-center gap-3 text-sm font-medium">
+            <input
+              type="checkbox"
+              className="size-5 accent-current"
+              checked={active}
+              onChange={(e) => setActive(e.target.checked)}
+            />
+            {t("plans.activeLabel")}
+          </label>
+          {error && (
+            <p role="alert" className="text-destructive text-sm">
+              {error}
+            </p>
+          )}
+          <DialogFooter className="gap-2">
+            <Button
+              type="button"
+              variant="outline"
+              className="min-h-11 rounded-full"
+              onClick={onClose}
+            >
+              {t("libraries.cancel")}
+            </Button>
+            <Button type="submit" disabled={busy} className="min-h-11 rounded-full">
+              {busy && <Loader2 className="animate-spin" strokeWidth={1.75} aria-hidden />}
+              {t("plans.save")}
+            </Button>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
+  );
+}

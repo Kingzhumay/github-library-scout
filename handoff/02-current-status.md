@@ -1,0 +1,58 @@
+# Verified current status
+
+24 December 2026 ko code inspect hua. Fresh browser capture mein eight views, language change, quick sheet, menu, dark/light mode aur library dialog exercise hue; page/console errors collect nahi hue. Screenshots demo UI hain, real accounts/data nahi.
+
+## Bana hua
+- React 19 + TypeScript + Vite + **TanStack Start/Router** + Tailwind 4 + shadcn/ui. Plain Vite SPA nahi.
+- Design tokens, orange gradient, Plus Jakarta Sans, soft surfaces, dark mode, logo/icons.
+- `/` → `/login`; mobile/password UI, password visibility, basic validation, WhatsApp contact link.
+- `/app` owner shell; Home, Seats, Students, Fees tabs **placeholder pages**.
+- `/admin` shell; Libraries page with empty state and preview notice. Plans, Announce, Income **placeholder pages**.
+- Floating pill, raised orange plus, quick-actions sheet, admin sidebar at 1024px, header, avatar menu, languages.
+- Library form: name, owner, mobile, city; plan/save disabled. Mobile page button, admin sidebar button aur admin quick action form open karte hain.
+- PWA manifest, PNG/maskable icons, generated service worker config; preview/dev mein registration disabled.
+
+## Update 24 Dec 2026 — database foundation
+`supabase/migrations/20261224130000_librarypro_foundation.sql` mein poora schema, RLS, plan lock/limits, booking/freeze/invoice triggers aur views likhe gaye; `supabase/tests/foundation_rules.test.sql` local Postgres par pass. **Kisi Supabase par apply nahi hua, app abhi bhi database se connected nahi.** Detail: `05-database-foundation.md`. Agla step: `NEXT_PROMPT.md`.
+
+## Update 24 Dec 2026 — Supabase live
+Owner ka Supabase project `librarypro` (ref `zufwmnloxndgwajazpct`, region ap-south-1 Mumbai, Free) 24 Dec 2026 ko bana. SQL editor mein migration chala (Success), `foundation_rules.test.sql` → **ALL TESTS PASSED**, super_admin seed hua aur verify hua (1 profile, role super_admin, admin_contact_number set). Supabase GitHub integration is repo se linked hai — naya migration file push karne se woh production par auto-apply ho sakta hai, isliye migration hamesha naya file, test karke push karo. **App code abhi bhi Supabase se connected nahi** (env vars Cloudflare mein daalna + Step 2 baaki).
+
+## Update 24 Dec 2026 — Cloudflare + login
+Cloudflare Worker `librarypro-foundation` (librarypro-foundation.fm69375.workers.dev) GitHub `main` se auto-deploy hota hai; build `bun run build`, deploy `npx wrangler deploy`, root `wrangler.jsonc` ka name Worker se match karna chahiye. Supabase public values Cloudflare **build variables** mein (Vite build time par bake hote hain). Login/session/role routing/forced password change/logout code ho gaya (NEXT_PROMPT Step 2). Neeche ki list mein login wali purani baatein ab outdated hain.
+
+## Update 24 Dec 2026 — Step 4 create-owner
+Super admin ka Add Library form ab asli hai. Server function `src/lib/create-owner.functions.ts` (Cloudflare Worker secret `SUPABASE_SERVICE_ROLE_KEY`, kabhi browser mein nahi) caller ka Supabase session verify karta hai, sirf `super_admin` ko allow karta hai, phir owner ka auth user (`<mobile>@librarypro.app`, temporary password jaise `Lib@482173`), `organizations` row (plan + expiry), `profiles` (role owner, `must_change_password = true`), pehli branch "Main Branch" aur audit_log banata hai. Kisi step mein error ho to org aur auth user delete ho jaate hain. Form plans DB se padhta hai; success par credentials ek baar dikhte hain (Copy / WhatsApp). Teeno languages mein text. Typecheck, build, vitest pass; **live end-to-end test owner ko karna hai.** Schema mein profile par naam/mobile/primary_branch column nahi hain, isliye naam aur mobile `organizations` aur auth `user_metadata` mein rakhe; naya migration nahi bana. Libraries list abhi empty-state hai (Step 5).
+
+## Update 24 Dec 2026 — Step 5 Admin Libraries + Plans
+`/admin` (`src/routes/admin.index.tsx`) ab asli libraries list dikhata hai: `organizations` join `plans(name, price)`, newest pehle, 30 per page (Previous/Next), naam, city, owner naam + mobile (tap to call), plan, status badge (Suspended > Expired agar expiry nahi/beet gayi IST > Active), expiry. Empty state sirf 0 libraries par. Actions: View details dialog, Suspend/Activate (suspend par confirm), Extend expiry dialog (`src/components/admin/LibraryDialogs.tsx`). `/admin/plans` (`src/routes/admin.plans.tsx`) DB se saare plans (inactive bhi, "Hidden" badge), Edit dialog se naam/price/seat/branch/shift limits/active update; prices code mein hardcode nahi. Writes RLS `super_admin_all` se; audit_log best effort. Helpers `src/lib/admin-data.ts`, tests `src/test/admin-data.test.ts`. Teeno languages. Typecheck, lint, build, vitest (8/8) pass. **Live Supabase par click-through owner ko karna hai.** Koi migration nahi.
+
+## Update 24 Dec 2026 — Step 6 Owner setup
+`/app` ab `BranchProvider` (`src/lib/branch-context.tsx`) mein hai: branches RLS se (owner ki saari, staff ki assigned), active branch localStorage mein, plan limits aur writable (suspended/expiry) `organizations` + `plans` se. Header: ek branch → naam, kai → switcher. Avatar menu Settings → `src/components/owner/BranchSettingsDialog.tsx` (branch fields + Shifts). `/app/seats` (`src/routes/app.seats.tsx`) live grid, shift filter, summary, `src/components/owner/SeatDialogs.tsx` (add single/bulk, seat details, delete). Bookings sirf padhe jaate hain (Step 8 mein banenge). Staff ke liye settings read-only. Typecheck, lint, build, vitest (17/17) pass. **Live Supabase par owner se click-through baaki.** Koi migration nahi.
+
+## Jo complete nahi maana ja sakta
+No real login/session/accounts/role authorization, database connection/schema/RLS, saved libraries/students/bookings/payments, uploads, backups, invoices or live counts. `Role = owner | admin` UI type actual backend `super_admin | owner | staff` role system nahi.
+
+Sign-in valid fields par not-connected toast deta hai. Login preview links dono panels khol dete hain. Logout sirf login navigation hai, authenticated signout nahi. Header branch switch is preview, conditional multi-branch logic nahi. Menu items/owner quick actions mostly coming-soon toast hain.
+
+**Made-up placeholders:** Main Branch, Fees badge 3, unread bell 2. WhatsApp URL mein admin phone number nahi. Library list ka empty state connected DB result nahi. PWA production install/offline behavior publish ke baad test karna bacha hai; preview checks installation prove nahi karte.
+
+## Code map
+| Area | Files |
+|---|---|
+| Shared layout | `src/components/layout/AppShell.tsx`, `AppHeader.tsx`, `PillNav.tsx`, `QuickActionsSheet.tsx` |
+| Library form | `src/components/layout/LibraryDialog.tsx`, `src/routes/admin.index.tsx` |
+| Owner branch/shifts/seats | `src/lib/branch-context.tsx`, `src/lib/branch-queries.ts`, `src/lib/seat-helpers.ts`, `src/components/owner/`, `src/routes/app.seats.tsx` |
+| Admin libraries/plans | `src/routes/admin.index.tsx`, `src/routes/admin.plans.tsx`, `src/components/admin/`, `src/lib/admin-data.ts` |
+| Navigation definitions | `src/lib/nav.ts` |
+| Routes | `src/routes/app*.tsx`, `admin*.tsx`, `login.tsx`, `index.tsx`, `__root.tsx` |
+| Design | `src/styles.css`, `src/components/ui/`, `Logo.tsx` |
+| Language | `src/lib/i18n.ts`, `src/locales/en.ts`, `hi.ts`, `hinglish.ts` |
+| Theme | `src/lib/theme.ts` |
+| PWA | `vite.config.ts`, `src/lib/register-sw.ts`, `public/manifest.webmanifest`, `public/icons/` |
+| Existing test | `src/test/app-routing.test.tsx` (root route match, not full feature coverage) |
+
+## Development
+`bun install`, `bun run dev`, `bun run test --maxWorkers=2`. Preview dev server: http://localhost:8080. App is not published. Typechecking in this workspace uses platform build entries or `oj typecheck -b --noEmit`, not a manually substituted framework.
+
+Existing commits: frontend foundation `4e826dd`, active-tab fix `56aef20`, library preview `ea900b9`, initial three handoff screenshots `b6d7b29`. This step adds documentation and fresh screenshots only.

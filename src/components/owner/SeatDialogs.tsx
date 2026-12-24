@@ -1,0 +1,349 @@
+import { useEffect, useState, type FormEvent } from "react";
+import { useQueryClient } from "@tanstack/react-query";
+import { CalendarPlus, Loader2, Trash2 } from "lucide-react";
+import { useTranslation } from "react-i18next";
+import { toast } from "sonner";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { formatDate } from "@/lib/admin-data";
+import { syncTotalSeats } from "@/lib/branch-queries";
+import {
+  bitsInMask,
+  bulkSeatNos,
+  daysLeft,
+  hhmm,
+  setupErrorCode,
+  type SeatRow,
+  type SeatState,
+  type ShiftRow,
+} from "@/lib/seat-helpers";
+import { getSupabase } from "@/lib/supabase";
+import { dialogClass } from "./BranchSettingsDialog";
+
+const MAX_BULK = 500;
+
+export function AddSeatsDialog({
+  open,
+  onOpenChange,
+  branchId,
+  seats,
+  maxSeats,
+}: {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  branchId: string;
+  seats: SeatRow[];
+  maxSeats: number | null;
+}) {
+  const { t } = useTranslation();
+  const queryClient = useQueryClient();
+  const [mode, setMode] = useState<"single" | "bulk">("bulk");
+  const [seatNo, setSeatNo] = useState("");
+  const [prefix, setPrefix] = useState("");
+  const [from, setFrom] = useState("1");
+  const [to, setTo] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (open) {
+      setError(null);
+      setSeatNo("");
+    }
+  }, [open]);
+
+  const onSubmit = async (e: FormEvent) => {
+    e.preventDefault();
+    let nos: string[];
+    if (mode === "single") {
+      const no = seatNo.trim();
+      if (!no) return setError(t("seats.errSeatNo"));
+      if (seats.some((s) => s.seat_no.toLowerCase() === no.toLowerCase()))
+        return setError(t("setup.err.DUPLICATE"));
+      nos = [no];
+    } else {
+      const a = Number(from);
+      const b = Number(to);
+      if (!Number.isInteger(a) || !Number.isInteger(b) || a < 0 || b < a)
+        return setError(t("seats.errRange"));
+      if (b - a + 1 > MAX_BULK) return setError(t("seats.errTooMany", { max: MAX_BULK }));
+      nos = bulkSeatNos(
+        prefix,
+        a,
+        b,
+        seats.map((s) => s.seat_no),
+      );
+      if (nos.length === 0) return setError(t("seats.allExist"));
+    }
+    const supabase = getSupabase();
+    if (!supabase) return setError(t("auth.notConfigured"));
+    setBusy(true);
+    setError(null);
+    let added = 0;
+    let failure: string | null = null;
+    // Insert in small batches so the plan-limit trigger stops cleanly at the limit.
+    for (let i = 0; i < nos.length; i += 50) {
+      const chunk = nos.slice(i, i + 50).map((seat_no) => ({ branch_id: branchId, seat_no }));
+      const { error: err } = await supabase.from("seats").insert(chunk);
+      if (err) {
+        failure = setupErrorCode(err);
+        break;
+      }
+      added += chunk.length;
+    }
+    try {
+      await syncTotalSeats(branchId);
+    } catch {
+      // total_seats refreshes on the next change; the seats themselves are saved.
+    }
+    await Promise.all([
+      queryClient.invalidateQueries({ queryKey: ["seats", branchId] }),
+      queryClient.invalidateQueries({ queryKey: ["branches"] }),
+    ]);
+    setBusy(false);
+    if (added > 0) toast(t("seats.added", { count: added }));
+    if (failure) return setError(t(`setup.err.${failure}`));
+    onOpenChange(false);
+  };
+
+  const tab = (m: "single" | "bulk", label: string) => (
+    <Button
+      type="button"
+      variant={mode === m ? "default" : "outline"}
+      aria-pressed={mode === m}
+      className="min-h-11 flex-1 rounded-full"
+      onClick={() => {
+        setMode(m);
+        setError(null);
+      }}
+    >
+      {t(label)}
+    </Button>
+  );
+
+  return (
+    <Dialog open={open} onOpenChange={(o) => !busy && onOpenChange(o)}>
+      <DialogContent closeLabel={t("libraries.close")} className={dialogClass}>
+        <form onSubmit={onSubmit} className="grid gap-4" noValidate>
+          <DialogHeader className="pr-6 text-left">
+            <DialogTitle>{t("seats.addTitle")}</DialogTitle>
+            <DialogDescription>
+              {maxSeats != null ? t("seats.limitInfo", { max: maxSeats }) : t("seats.addHelp")}
+            </DialogDescription>
+          </DialogHeader>
+          <div className="flex gap-2">
+            {tab("bulk", "seats.bulk")}
+            {tab("single", "seats.single")}
+          </div>
+          {mode === "single" ? (
+            <div className="grid gap-2">
+              <label htmlFor="seat-no" className="text-sm font-medium">
+                {t("seats.seatNo")}
+              </label>
+              <Input
+                id="seat-no"
+                maxLength={20}
+                placeholder="A1"
+                value={seatNo}
+                onChange={(e) => setSeatNo(e.target.value)}
+                className="min-h-11 rounded-xl"
+              />
+            </div>
+          ) : (
+            <>
+              <div className="grid gap-2">
+                <label htmlFor="seat-prefix" className="text-sm font-medium">
+                  {t("seats.prefix")}
+                </label>
+                <Input
+                  id="seat-prefix"
+                  maxLength={10}
+                  placeholder={t("seats.prefixPlaceholder")}
+                  value={prefix}
+                  onChange={(e) => setPrefix(e.target.value)}
+                  className="min-h-11 rounded-xl"
+                />
+              </div>
+              <div className="grid grid-cols-2 gap-4">
+                <div className="grid gap-2">
+                  <label htmlFor="seat-from" className="text-sm font-medium">
+                    {t("seats.from")}
+                  </label>
+                  <Input
+                    id="seat-from"
+                    type="number"
+                    inputMode="numeric"
+                    min={0}
+                    value={from}
+                    onChange={(e) => setFrom(e.target.value)}
+                    className="min-h-11 rounded-xl"
+                  />
+                </div>
+                <div className="grid gap-2">
+                  <label htmlFor="seat-to" className="text-sm font-medium">
+                    {t("seats.to")}
+                  </label>
+                  <Input
+                    id="seat-to"
+                    type="number"
+                    inputMode="numeric"
+                    min={0}
+                    placeholder="50"
+                    value={to}
+                    onChange={(e) => setTo(e.target.value)}
+                    className="min-h-11 rounded-xl"
+                  />
+                </div>
+              </div>
+              <p className="text-muted-foreground text-xs">{t("seats.bulkHelp")}</p>
+            </>
+          )}
+          {error && (
+            <p role="alert" className="text-destructive text-sm">
+              {error}
+            </p>
+          )}
+          <DialogFooter className="gap-2">
+            <Button
+              type="button"
+              variant="outline"
+              className="min-h-11 rounded-full"
+              onClick={() => onOpenChange(false)}
+            >
+              {t("libraries.cancel")}
+            </Button>
+            <Button type="submit" disabled={busy} className="min-h-11 rounded-full">
+              {busy && <Loader2 className="animate-spin" strokeWidth={1.75} aria-hidden />}
+              {t("seats.addSave")}
+            </Button>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+export function SeatDetailsDialog({
+  seat,
+  state,
+  shifts,
+  today,
+  canEdit,
+  branchId,
+  onClose,
+}: {
+  seat: SeatRow | null;
+  state: SeatState | null;
+  shifts: ShiftRow[];
+  today: string;
+  canEdit: boolean;
+  branchId: string;
+  onClose: () => void;
+}) {
+  const { t, i18n } = useTranslation();
+  const queryClient = useQueryClient();
+  const [busy, setBusy] = useState(false);
+  const booked = state?.kind === "booked";
+
+  const shiftText = (mask: number) => {
+    const names = bitsInMask(mask).map((b) => {
+      const s = shifts.find((x) => x.bit === b);
+      return s
+        ? `${s.name} ${hhmm(s.start_time)}–${hhmm(s.end_time)}`
+        : t("shifts.slot", { bit: b });
+    });
+    return names.join(", ");
+  };
+
+  const remove = async () => {
+    if (!seat || !window.confirm(t("seats.deleteConfirm", { seat: seat.seat_no }))) return;
+    const supabase = getSupabase();
+    if (!supabase) return;
+    setBusy(true);
+    try {
+      const { count, error } = await supabase
+        .from("bookings")
+        .select("id", { count: "exact", head: true })
+        .eq("seat_id", seat.id)
+        .eq("status", "active");
+      if (error) throw error;
+      if ((count ?? 0) > 0) {
+        toast(t("seats.inUse"));
+        return;
+      }
+      const { error: delErr } = await supabase.from("seats").delete().eq("id", seat.id);
+      if (delErr) throw delErr;
+      await syncTotalSeats(branchId).catch(() => {});
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["seats", branchId] }),
+        queryClient.invalidateQueries({ queryKey: ["branches"] }),
+      ]);
+      toast(t("seats.deleted"));
+      onClose();
+    } catch (err) {
+      const code = setupErrorCode(err);
+      toast(code === "IN_USE" ? t("seats.hasHistory") : t(`setup.err.${code}`));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <Dialog open={!!seat} onOpenChange={(o) => !o && !busy && onClose()}>
+      <DialogContent closeLabel={t("libraries.close")} className={dialogClass}>
+        <DialogHeader className="pr-6 text-left">
+          <DialogTitle>{t("seats.seatTitle", { seat: seat?.seat_no ?? "" })}</DialogTitle>
+          <DialogDescription>{booked ? t("seats.booked") : t("seats.vacant")}</DialogDescription>
+        </DialogHeader>
+        {state?.kind === "booked" ? (
+          <ul className="grid gap-3">
+            {state.bookings.map((b) => (
+              <li key={b.id} className="bg-muted grid gap-1 rounded-xl p-4">
+                <p className="font-semibold">{b.student?.name ?? "—"}</p>
+                <p className="text-muted-foreground text-sm">{shiftText(b.slot_mask)}</p>
+                <p className="text-sm">
+                  {t("seats.until", { date: formatDate(b.end_date, i18n.language) })} ·{" "}
+                  {t("seats.daysLeft", { days: daysLeft(b.end_date, today) })}
+                </p>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <Button
+            variant="outline"
+            className="min-h-11 rounded-full"
+            onClick={() => toast(t("actions.newBooking"), { description: t("seats.bookingLater") })}
+          >
+            <CalendarPlus strokeWidth={1.75} aria-hidden />
+            {t("actions.newBooking")}
+          </Button>
+        )}
+        {canEdit && !booked && (
+          <DialogFooter>
+            <Button
+              variant="ghost"
+              className="text-destructive min-h-11 rounded-full"
+              disabled={busy}
+              onClick={remove}
+            >
+              {busy ? (
+                <Loader2 className="animate-spin" aria-hidden />
+              ) : (
+                <Trash2 strokeWidth={1.75} aria-hidden />
+              )}
+              {t("seats.delete")}
+            </Button>
+          </DialogFooter>
+        )}
+      </DialogContent>
+    </Dialog>
+  );
+}

@@ -1,0 +1,58 @@
+Build "LibraryPro", a multi-tenant Progressive Web App for study libraries and reading rooms in India.
+
+ROLES
+super_admin = me, the platform owner. owner = a library owner (one owner account can have several branches). staff = an employee of an owner (screens come in a later prompt, but create the role and the database rules now). Students never log in. Owners use the app on a phone installed to the home screen. I use the Super Admin panel mostly on a laptop.
+
+STACK
+React + Vite + TypeScript + Tailwind + shadcn/ui, TanStack Query, Supabase (Auth, Postgres, Edge Functions). Installable PWA: manifest, icons, service worker, display standalone, theme colour matching the background. Languages: English, Hindi and Hinglish (Hindi written in Roman letters) with a language toggle (react-i18next). No online payment gateway anywhere: money is collected by the owner in cash or UPI and only recorded in the app.
+
+AUTH
+Login with mobile number + password. Internally create the Supabase user as <mobile>@librarypro.app but show only the mobile number. No public sign-up. Only super_admin creates owner accounts through an Edge Function create-owner that checks the caller is super_admin and uses the service_role key (never in the browser). It generates a random password like Lib@48217, returns it once and sets must_change_password = true. First login forces a change-password screen. Keep the session so reopening the home-screen icon goes straight to the right panel: super_admin goes to /admin, owner and staff go to /app.
+
+DESIGN SYSTEM
+Calm, light, soft, premium. Background #F2F2F0, surface white, ink #111111, muted text #6B6B6B (keep 4.5:1 contrast). One accent: orange gradient #FFB05A to #F58A1F. Font Plus Jakarta Sans. Cards radius 20px, very soft shadows, generous spacing, no heavy borders, no emoji, lucide outline icons (stroke 1.75). Every tap target at least 44px. Support dark mode.
+
+NAVIGATION
+Floating pill bottom navigation on mobile:
+- White pill (85% opacity, backdrop blur), fully rounded, 72px high, 16px from left, right and bottom (respect safe area), 1px white border, shadow 0 12px 32px rgba(0,0,0,0.12). It floats above the content.
+- Five slots: four tabs and one centre action. Each tab: 24px icon over an 11px label. Inactive: grey outline icon and label. Active: solid filled black icon, black semibold label, 200ms transition, no background shape.
+- Centre slot: 64px orange gradient circle with a white plus, raised about 16px above the pill, orange glow shadow (0 10px 28px rgba(245,138,31,0.45)). Tapping opens a bottom sheet of quick actions (Add student, Collect fee, Send WhatsApp reminders, New seat booking) and the plus rotates 45 degrees while open.
+- Owner tabs: Home, Seats, [centre], Students, Fees. The Fees tab shows a small red badge with the count of overdue students.
+- Super admin tabs on mobile: Libraries, Plans, [centre: Add library], Announce, Income. From 1024px up, replace the pill with a left sidebar with the same items.
+- Top header: branch switcher (only if the owner has more than one branch), announcements bell with unread count, avatar menu (Analytics, Expenses, Announcements, Backup, Settings, Language, Log out).
+- Page content gets 120px bottom padding. Hide the pill on full-screen forms and when the keyboard is open.
+
+DATABASE (Supabase migration, Row Level Security on every table)
+- profiles(user_id pk, role super_admin|owner|staff, org_id, must_change_password, language, last_seen_at)
+- plans(id, name, price numeric, max_seats int, max_branches int, max_shifts int, features jsonb, active bool). Feature keys: staff, expenses, id_cards, waitlist, backup_restore. Seed Basic, Standard, Pro with sample limits and prices I can edit later. Price is never hard-coded anywhere.
+- organizations(id, name, owner_name, phone, city, plan_id, plan_expiry date, max_branches, suspended bool, created_at)
+- branches(id, org_id, name, address, total_seats, general_seats int default 0, default_fee, upi_id, wifi_text, rules_text, reminder_days int default 5, seat_colors jsonb)
+- shifts(id, branch_id, name, start_time, end_time, bit smallint) bit is 1, 2, 4, 8
+- seats(id, branch_id, seat_no) unique per branch
+- students(id, branch_id, name, phone, address, target_exam, photo_path, thumb_path, joined_on, status active|left, deleted_at)
+- bookings(id, branch_id, student_id, seat_id nullable, kind regular|general|trial, slot_mask int, start_date, end_date, fee, locker_fee, discount, token_amount, status, last_reminded_on)
+- booking_freezes(id, booking_id, from_date, to_date, days, reason)
+- payments(id, branch_id, student_id, booking_id, amount, mode cash|upi, paid_on, period_from, period_to, invoice_no)
+- expenses(id, branch_id, category, amount, mode, spent_on, note)
+- waitlist(id, branch_id, name, phone, shift_mask, note, status waiting|notified|joined|removed, created_at)
+- staff_permissions(user_id, org_id, branch_ids uuid[], can_view_seats, can_add_students, can_collect_fees, can_view_analytics, can_view_expenses)
+- plan_history(id, org_id, type free_trial|paid_trial|paid, days, amount, mode upi|cash|free, note, start_date, end_date, created_at)
+- announcements(id, title, message, target all|trial|expired|selected, org_ids uuid[], pinned, expires_at, created_at); announcement_reads(announcement_id, org_id, read_at)
+- audit_log(id, org_id, user_id, action, entity, entity_id, created_at) with a scheduled job that deletes rows older than 90 days
+- platform_settings(key, value): default monthly price, my contact number, public app URL, WhatsApp templates for credentials in English, Hindi and Hinglish
+
+Security rules:
+1. Helpers is_super_admin(), my_org_id(). super_admin reads and writes everything. An owner touches only rows whose branch belongs to their organization. Staff are limited to their assigned branches and their permission flags, enforced in RLS, not only in the UI.
+2. Plan lock in the database: INSERT, UPDATE, DELETE on students, bookings, payments, seats, expenses and waitlist are allowed only if the organization is not suspended and plan_expiry is today or later. Reads stay allowed so an expired owner sees a lock screen with my contact number.
+3. Plan limits in the database: triggers reject adding seats, branches or shifts beyond the organization's plan limits, with a clear error message.
+4. Shift overlap trigger on bookings: reject a seat booking if another active booking on the same seat has overlapping dates and (slot_mask & other.slot_mask) <> 0. Morning (1) plus Evening (4) on one seat is a valid double shift. Full day is the OR of all shift bits. General bookings (no seat) are limited by branches.general_seats per overlapping shift. Trial bookings follow the same rules.
+5. Days left is never stored; compute end_date minus today in a view. Balance due is computed in a view as fee + locker_fee - discount - payments received.
+6. A freeze adds its days to the booking's end_date.
+
+PHOTO STORAGE: Cloudflare R2, not Supabase Storage
+Photos go through an Edge Function that returns presigned upload and read URLs. R2 keys exist only in Edge Function secrets. The bucket is private. Before signing, the function checks the caller's org and that plan_expiry has not passed. Path: <org_id>/<branch_id>/<student_id>.webp plus a thumbnail. Permanently deleting a student deletes the R2 objects through the same function. If an image fails to load show an initials placeholder. Compress in the browser with browser-image-compression: 480px WebP under 40 KB, thumbnail 96px under 8 KB. Lists show only thumbnails.
+
+FREE-TIER RULES (follow throughout)
+Select only needed columns, never select *. Paginate lists at 30 rows. Dashboard counts use count queries with head: true. No polling, no realtime. TanStack Query with 5 minute staleTime and pull-to-refresh.
+
+Build only this foundation now: auth, role routing, layout with the pill navigation, empty placeholder pages for each tab, the database, RLS, triggers and the R2 Edge Function. Do not build the full screens yet.

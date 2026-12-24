@@ -1,0 +1,130 @@
+export const SHIFT_BITS = [1, 2, 4, 8] as const;
+export type ShiftBit = (typeof SHIFT_BITS)[number];
+
+export type ShiftRow = {
+  id: string;
+  branch_id: string;
+  name: string;
+  start_time: string;
+  end_time: string;
+  bit: ShiftBit;
+};
+
+export type SeatRow = { id: string; seat_no: string };
+
+export type BookingRow = {
+  id: string;
+  seat_id: string | null;
+  slot_mask: number;
+  start_date: string;
+  end_date: string;
+  student: { name: string } | null;
+};
+
+/** Which shift bits a booking mask covers, e.g. 5 -> [1, 4]. */
+export function bitsInMask(mask: number): ShiftBit[] {
+  return SHIFT_BITS.filter((b) => (mask & b) !== 0);
+}
+
+/** OR of all configured shift bits (the "full day" mask for this branch). */
+export function fullMask(shifts: Pick<ShiftRow, "bit">[]): number {
+  return shifts.reduce((m, s) => m | s.bit, 0);
+}
+
+/** Bits not yet used by another shift; keeps `current` selectable when editing. */
+export function freeBits(shifts: Pick<ShiftRow, "bit">[], current?: number): ShiftBit[] {
+  const used = new Set(shifts.map((s) => s.bit).filter((b) => b !== current));
+  return SHIFT_BITS.filter((b) => !used.has(b));
+}
+
+/** "07:00:00" -> "07:00" */
+export const hhmm = (t: string) => t.slice(0, 5);
+
+/** Booking is running on `today` (inclusive dates). */
+export function isCurrent(b: Pick<BookingRow, "start_date" | "end_date">, today: string): boolean {
+  return b.start_date <= today && b.end_date >= today;
+}
+
+export type SeatState =
+  { kind: "free" } | { kind: "booked"; bookings: BookingRow[]; partial: boolean };
+
+/**
+ * Seat status for the grid. `filter` is a shift bit, or "all" for the whole day.
+ * In "all", a seat booked for only some shifts is `partial`.
+ */
+export function seatState(
+  seatId: string,
+  bookings: BookingRow[],
+  filter: ShiftBit | "all",
+  dayMask: number,
+  today: string,
+): SeatState {
+  const mine = bookings.filter((b) => b.seat_id === seatId && isCurrent(b, today));
+  const hits = filter === "all" ? mine : mine.filter((b) => (b.slot_mask & filter) !== 0);
+  if (hits.length === 0) return { kind: "free" };
+  const covered = hits.reduce((m, b) => m | b.slot_mask, 0);
+  const partial = filter === "all" && dayMask > 0 && (covered & dayMask) !== dayMask;
+  return { kind: "booked", bookings: hits, partial };
+}
+
+/** Days from today to end date, inclusive of today = 0 left on the last day. */
+export function daysLeft(endDate: string, today: string): number {
+  const ms = Date.parse(`${endDate}T00:00:00Z`) - Date.parse(`${today}T00:00:00Z`);
+  return Math.round(ms / 86400000);
+}
+
+/** Natural order: 2 before 10, A2 before A10. */
+export function compareSeatNo(a: string, b: string): number {
+  return a.localeCompare(b, "en", { numeric: true, sensitivity: "base" });
+}
+
+/** Seat numbers prefix+from..prefix+to, skipping ones that already exist (case-insensitive). */
+export function bulkSeatNos(
+  prefix: string,
+  from: number,
+  to: number,
+  existing: string[],
+): string[] {
+  const have = new Set(existing.map((s) => s.trim().toLowerCase()));
+  const out: string[] = [];
+  for (let n = from; n <= to; n++) {
+    const no = `${prefix.trim()}${n}`;
+    if (!have.has(no.toLowerCase())) out.push(no);
+  }
+  return out;
+}
+
+/** Initials for a seat tile, e.g. "Ravi Kumar" -> "RK". */
+export function initials(name: string): string {
+  return name
+    .trim()
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((p) => p[0]?.toUpperCase() ?? "")
+    .join("");
+}
+
+/** WiFi is one text column; we keep network on line 1 and password on line 2. */
+export function splitWifi(text: string | null): { network: string; password: string } {
+  const [network = "", ...rest] = (text ?? "").split("\n");
+  return { network, password: rest.join("\n") };
+}
+export function joinWifi(network: string, password: string): string | null {
+  const n = network.trim();
+  const p = password.trim();
+  if (!n && !p) return null;
+  return p ? `${n}\n${p}` : n;
+}
+
+/** Maps a Supabase/Postgres error to a translation key under `setup.err`. */
+export function setupErrorCode(err: unknown): string {
+  const e = (err ?? {}) as { message?: string; code?: string };
+  const msg = e.message ?? "";
+  if (msg.includes("LP_LIMIT_SEATS")) return "LP_LIMIT_SEATS";
+  if (msg.includes("LP_LIMIT_SHIFTS")) return "LP_LIMIT_SHIFTS";
+  if (msg.includes("LP_NO_PLAN")) return "LP_NO_PLAN";
+  if (e.code === "23505") return "DUPLICATE";
+  if (e.code === "23503") return "IN_USE";
+  if (e.code === "42501" || msg.includes("row-level security")) return "LOCKED";
+  return "FAILED";
+}

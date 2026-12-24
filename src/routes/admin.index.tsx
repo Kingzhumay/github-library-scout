@@ -1,0 +1,301 @@
+import { createFileRoute } from "@tanstack/react-router";
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  Building2,
+  CalendarPlus,
+  ChevronLeft,
+  ChevronRight,
+  Eye,
+  Loader2,
+  Plus,
+  Power,
+} from "lucide-react";
+import { useContext, useState } from "react";
+import { useTranslation } from "react-i18next";
+import { toast } from "sonner";
+import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
+import { LibraryFormContext } from "@/components/layout/LibraryDialog";
+import { ExtendExpiryDialog, LibraryDetailsDialog } from "@/components/admin/LibraryDialogs";
+import { StatusBadge } from "@/components/admin/StatusBadge";
+import { LIBRARIES_PAGE_SIZE, formatDate, libraryStatus, type LibraryRow } from "@/lib/admin-data";
+import { getSupabase } from "@/lib/supabase";
+
+export const Route = createFileRoute("/admin/")({
+  head: () => ({
+    meta: [
+      { title: "Libraries | LibraryPro" },
+      { name: "description", content: "All libraries on LibraryPro and their plan status." },
+      { property: "og:title", content: "Libraries | LibraryPro" },
+      { property: "og:description", content: "All libraries on LibraryPro and their plan status." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
+      { name: "robots", content: "noindex" },
+    ],
+  }),
+  component: Page,
+});
+
+const SELECT =
+  "id, name, owner_name, phone, city, plan_id, plan_expiry, suspended, created_at, plan:plans(name, price)";
+
+async function audit(action: string, orgId: string) {
+  const supabase = getSupabase();
+  if (!supabase) return;
+  const { data } = await supabase.auth.getUser();
+  // Best effort: the change itself already succeeded.
+  await supabase.from("audit_log").insert({
+    org_id: orgId,
+    user_id: data.user?.id ?? null,
+    action,
+    entity: "organization",
+    entity_id: orgId,
+  });
+}
+
+function Page() {
+  const { t, i18n } = useTranslation();
+  const openForm = useContext(LibraryFormContext);
+  const queryClient = useQueryClient();
+  const [page, setPage] = useState(0);
+  const [details, setDetails] = useState<LibraryRow | null>(null);
+  const [extending, setExtending] = useState<LibraryRow | null>(null);
+
+  const list = useQuery({
+    queryKey: ["libraries", page],
+    placeholderData: keepPreviousData,
+    staleTime: 5 * 60 * 1000,
+    queryFn: async () => {
+      const supabase = getSupabase();
+      if (!supabase) return { rows: [] as LibraryRow[], total: 0 };
+      const from = page * LIBRARIES_PAGE_SIZE;
+      const { data, error, count } = await supabase
+        .from("organizations")
+        .select(SELECT, { count: "exact" })
+        .order("created_at", { ascending: false })
+        .range(from, from + LIBRARIES_PAGE_SIZE - 1);
+      if (error) throw error;
+      return { rows: (data ?? []) as unknown as LibraryRow[], total: count ?? 0 };
+    },
+  });
+
+  const update = async (
+    org: LibraryRow,
+    patch: Partial<Pick<LibraryRow, "suspended" | "plan_expiry">>,
+  ) => {
+    const supabase = getSupabase();
+    if (!supabase) throw new Error("not configured");
+    const { error } = await supabase.from("organizations").update(patch).eq("id", org.id);
+    if (error) throw error;
+    await queryClient.invalidateQueries({ queryKey: ["libraries"] });
+  };
+
+  const toggle = useMutation({
+    mutationFn: async (org: LibraryRow) => {
+      await update(org, { suspended: !org.suspended });
+      await audit(org.suspended ? "library_activated" : "library_suspended", org.id).catch(
+        () => {},
+      );
+      return org;
+    },
+    onSuccess: (org) =>
+      toast(t(org.suspended ? "libraries.activated" : "libraries.suspendedToast")),
+    onError: () => toast(t("libraries.saveFailed")),
+  });
+
+  const saveExpiry = async (org: LibraryRow, expiry: string) => {
+    await update(org, { plan_expiry: expiry });
+    await audit("library_expiry_extended", org.id).catch(() => {});
+    toast(t("libraries.expirySaved"));
+  };
+
+  const rows = list.data?.rows ?? [];
+  const total = list.data?.total ?? 0;
+  const pages = Math.max(1, Math.ceil(total / LIBRARIES_PAGE_SIZE));
+
+  return (
+    <div className="space-y-6">
+      <div className="flex flex-wrap items-start justify-between gap-4">
+        <div className="min-w-0">
+          <h1 className="text-2xl font-bold tracking-tight">{t("nav.libraries")}</h1>
+          <p className="text-muted-foreground mt-2 text-sm">
+            {list.isSuccess && total > 0
+              ? t("libraries.count", { count: total })
+              : t("libraries.subtitle")}
+          </p>
+        </div>
+        <Button
+          onClick={openForm}
+          className="bg-brand-gradient text-brand-foreground shadow-glow min-h-11 rounded-full px-5 lg:hidden"
+        >
+          <Plus strokeWidth={1.75} aria-hidden />
+          {t("actions.addLibrary")}
+        </Button>
+      </div>
+
+      {list.isLoading ? (
+        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3" aria-busy="true">
+          {Array.from({ length: 6 }, (_, i) => (
+            <Skeleton key={i} className="h-48 rounded-lg" />
+          ))}
+        </div>
+      ) : list.isError ? (
+        <div className="bg-card shadow-soft rounded-lg px-6 py-10 text-center">
+          <p className="text-destructive text-sm">{t("libraries.loadError")}</p>
+          <Button
+            variant="outline"
+            className="mt-4 min-h-11 rounded-full"
+            onClick={() => list.refetch()}
+          >
+            {t("libraries.retry")}
+          </Button>
+        </div>
+      ) : total === 0 ? (
+        <section
+          className="bg-card shadow-soft flex flex-col items-center rounded-lg px-6 py-16 text-center"
+          aria-labelledby="libraries-empty"
+        >
+          <div className="bg-muted mb-5 flex size-16 items-center justify-center rounded-full">
+            <Building2 className="size-7" strokeWidth={1.75} aria-hidden />
+          </div>
+          <h2 id="libraries-empty" className="text-lg font-semibold">
+            {t("libraries.empty")}
+          </h2>
+          <p className="text-muted-foreground mt-2 max-w-sm text-sm leading-relaxed">
+            {t("libraries.emptyHelp")}
+          </p>
+          <Button onClick={openForm} className="mt-6 min-h-11 rounded-full px-5">
+            <Plus strokeWidth={1.75} aria-hidden />
+            {t("actions.addLibrary")}
+          </Button>
+        </section>
+      ) : (
+        <>
+          <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+            {rows.map((org) => {
+              const status = libraryStatus(org);
+              const busy = toggle.isPending && toggle.variables?.id === org.id;
+              return (
+                <li key={org.id} className="bg-card shadow-soft flex flex-col gap-4 rounded-lg p-5">
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="min-w-0">
+                      <h2 className="truncate font-semibold">{org.name}</h2>
+                      <p className="text-muted-foreground truncate text-sm">{org.city || "—"}</p>
+                    </div>
+                    <StatusBadge status={status} />
+                  </div>
+                  <dl className="grid grid-cols-2 gap-x-4 gap-y-2 text-sm">
+                    <div className="min-w-0">
+                      <dt className="text-muted-foreground text-xs">{t("libraries.ownerShort")}</dt>
+                      <dd className="truncate">{org.owner_name}</dd>
+                    </div>
+                    <div className="min-w-0">
+                      <dt className="text-muted-foreground text-xs">
+                        {t("libraries.mobileShort")}
+                      </dt>
+                      <dd>
+                        <a
+                          href={`tel:+91${org.phone}`}
+                          className="underline-offset-2 hover:underline"
+                        >
+                          {org.phone}
+                        </a>
+                      </dd>
+                    </div>
+                    <div className="min-w-0">
+                      <dt className="text-muted-foreground text-xs">{t("libraries.plan")}</dt>
+                      <dd className="truncate">{org.plan?.name ?? "—"}</dd>
+                    </div>
+                    <div className="min-w-0">
+                      <dt className="text-muted-foreground text-xs">{t("libraries.expiresOn")}</dt>
+                      <dd>{formatDate(org.plan_expiry, i18n.language)}</dd>
+                    </div>
+                  </dl>
+                  <div className="mt-auto flex flex-wrap gap-2">
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      className="min-h-10 rounded-full"
+                      onClick={() => setDetails(org)}
+                    >
+                      <Eye strokeWidth={1.75} aria-hidden />
+                      {t("libraries.view")}
+                    </Button>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      className="min-h-10 rounded-full"
+                      onClick={() => setExtending(org)}
+                    >
+                      <CalendarPlus strokeWidth={1.75} aria-hidden />
+                      {t("libraries.extend")}
+                    </Button>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      disabled={busy}
+                      className={
+                        org.suspended
+                          ? "min-h-10 rounded-full"
+                          : "text-destructive min-h-10 rounded-full"
+                      }
+                      onClick={() => {
+                        if (
+                          org.suspended ||
+                          window.confirm(t("libraries.suspendConfirm", { name: org.name }))
+                        )
+                          toggle.mutate(org);
+                      }}
+                    >
+                      {busy ? (
+                        <Loader2 className="animate-spin" strokeWidth={1.75} aria-hidden />
+                      ) : (
+                        <Power strokeWidth={1.75} aria-hidden />
+                      )}
+                      {t(org.suspended ? "libraries.activate" : "libraries.suspend")}
+                    </Button>
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+          {pages > 1 && (
+            <nav
+              className="flex items-center justify-center gap-3"
+              aria-label={t("libraries.pagination")}
+            >
+              <Button
+                variant="outline"
+                className="min-h-11 rounded-full"
+                disabled={page === 0}
+                onClick={() => setPage((p) => p - 1)}
+              >
+                <ChevronLeft strokeWidth={1.75} aria-hidden />
+                {t("libraries.prev")}
+              </Button>
+              <span className="text-muted-foreground text-sm">
+                {t("libraries.pageOf", { page: page + 1, pages })}
+              </span>
+              <Button
+                variant="outline"
+                className="min-h-11 rounded-full"
+                disabled={page + 1 >= pages}
+                onClick={() => setPage((p) => p + 1)}
+              >
+                {t("libraries.next")}
+                <ChevronRight strokeWidth={1.75} aria-hidden />
+              </Button>
+            </nav>
+          )}
+        </>
+      )}
+
+      <LibraryDetailsDialog library={details} onOpenChange={(o) => !o && setDetails(null)} />
+      <ExtendExpiryDialog
+        library={extending}
+        onOpenChange={(o) => !o && setExtending(null)}
+        onSave={saveExpiry}
+      />
+    </div>
+  );
+}

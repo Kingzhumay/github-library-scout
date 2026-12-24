@@ -1,0 +1,123 @@
+import { createServerFn } from "@tanstack/react-start";
+import { createClient } from "@supabase/supabase-js";
+import {
+  createOwnerInput,
+  generateTempPassword,
+  type OwnerCredentials,
+} from "@/lib/owner-credentials";
+
+/**
+ * Server-only secret. Cloudflare Worker secret SUPABASE_SERVICE_ROLE_KEY; never in Git or the browser.
+ * Read from process.env, falling back to the Worker env binding.
+ */
+async function serverEnv(name: string): Promise<string | undefined> {
+  const fromProcess = typeof process !== "undefined" ? process.env?.[name] : undefined;
+  if (fromProcess) return fromProcess;
+  try {
+    const mod = "cloudflare:workers";
+    const cf = (await import(/* @vite-ignore */ mod)) as { env?: Record<string, unknown> };
+    const v = cf.env?.[name];
+    return typeof v === "string" ? v : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+/** Super admin creates a library (organization), its owner login and first branch. */
+export const createOwner = createServerFn({ method: "POST" })
+  .validator((input: unknown) => createOwnerInput.parse(input))
+  .handler(async ({ data }): Promise<OwnerCredentials> => {
+    const url =
+      (import.meta.env["VITE_SUPABASE_URL"] as string | undefined) ??
+      (await serverEnv("VITE_SUPABASE_URL"));
+    const serviceKey = await serverEnv("SUPABASE_SERVICE_ROLE_KEY");
+    if (!url || !serviceKey) throw new Error("LP_NOT_CONFIGURED");
+
+    const admin = createClient(url, serviceKey, {
+      auth: { persistSession: false, autoRefreshToken: false },
+    });
+
+    // 1. Caller must be a signed-in super_admin.
+    const { data: caller, error: callerError } = await admin.auth.getUser(data.accessToken);
+    if (callerError || !caller.user) throw new Error("LP_UNAUTHORIZED");
+    const { data: callerProfile } = await admin
+      .from("profiles")
+      .select("role")
+      .eq("user_id", caller.user.id)
+      .maybeSingle();
+    if (callerProfile?.role !== "super_admin") throw new Error("LP_FORBIDDEN");
+
+    // 2. Plan must exist and be active.
+    const { data: plan } = await admin
+      .from("plans")
+      .select("id")
+      .eq("id", data.planId)
+      .eq("active", true)
+      .maybeSingle();
+    if (!plan) throw new Error("LP_INVALID_PLAN");
+
+    // 3. Auth user for the owner.
+    const password = generateTempPassword();
+    const { data: created, error: userError } = await admin.auth.admin.createUser({
+      email: `${data.mobile}@librarypro.app`,
+      password,
+      email_confirm: true,
+      user_metadata: { full_name: data.ownerName, mobile: data.mobile },
+      app_metadata: { role: "owner" },
+    });
+    if (userError || !created.user) {
+      const dup =
+        userError?.code === "email_exists" ||
+        /already|registered|exists/i.test(userError?.message ?? "");
+      throw new Error(dup ? "LP_DUPLICATE_MOBILE" : "LP_FAILED");
+    }
+    const userId = created.user.id;
+
+    // 4. Organization → profile → first branch, undoing earlier steps on failure.
+    let orgId: string | null = null;
+    try {
+      const { data: org, error: orgError } = await admin
+        .from("organizations")
+        .insert({
+          name: data.libraryName,
+          owner_name: data.ownerName,
+          phone: data.mobile,
+          city: data.city || null,
+          plan_id: data.planId,
+          plan_expiry: data.planExpiry,
+          suspended: false,
+        })
+        .select("id")
+        .single();
+      if (orgError || !org) throw orgError ?? new Error("org");
+      orgId = org.id as string;
+
+      const { error: profileError } = await admin.from("profiles").insert({
+        user_id: userId,
+        role: "owner",
+        org_id: orgId,
+        must_change_password: true,
+      });
+      if (profileError) throw profileError;
+
+      const { error: branchError } = await admin
+        .from("branches")
+        .insert({ org_id: orgId, name: "Main Branch", address: data.city || null });
+      if (branchError) throw branchError;
+
+      await admin.from("audit_log").insert({
+        org_id: orgId,
+        user_id: caller.user.id,
+        action: "create_owner",
+        entity: "organizations",
+        entity_id: orgId,
+      });
+    } catch (err) {
+      console.error("create-owner failed", err);
+      if (orgId) await admin.from("organizations").delete().eq("id", orgId); // cascades profile + branch
+      await admin.auth.admin.deleteUser(userId);
+      throw new Error("LP_FAILED");
+    }
+
+    return { mobile: data.mobile, password, libraryName: data.libraryName };
+  });

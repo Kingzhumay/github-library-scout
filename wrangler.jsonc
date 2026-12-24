@@ -1,0 +1,6 @@
+{
+  // Cloudflare Worker name (must match the Worker in the Cloudflare dashboard). Build (bun run build) generates dist/server/wrangler.json from this;
+  // `npx wrangler deploy` follows .wrangler/deploy/config.json to it.
+  "name": "librarypro-foundation",
+  "compatibility_date": "2026-12-01"
+}

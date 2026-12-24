@@ -1,0 +1,113 @@
+import { useState, type ReactNode } from "react";
+import { Link, useLocation } from "@tanstack/react-router";
+import { Plus } from "lucide-react";
+import { useTranslation } from "react-i18next";
+import {
+  ADMIN_ACTIONS,
+  ADMIN_TABS,
+  OWNER_ACTIONS,
+  OWNER_TABS,
+  isActivePath,
+  type Role,
+} from "@/lib/nav";
+import { cn } from "@/lib/utils";
+import { AppHeader } from "./AppHeader";
+import { Logo } from "./Logo";
+import { PillNav } from "./PillNav";
+import { QuickActionsSheet } from "./QuickActionsSheet";
+import { LibraryDialog, LibraryFormContext } from "./LibraryDialog";
+import { BranchProvider } from "@/lib/branch-context";
+import { BranchSettingsDialog } from "@/components/owner/BranchSettingsDialog";
+
+export function AppShell({ role, children }: { role: Role; children: ReactNode }) {
+  if (role === "admin") return <Shell role={role}>{children}</Shell>;
+  return (
+    <BranchProvider>
+      <Shell role={role}>{children}</Shell>
+      <BranchSettingsDialog />
+    </BranchProvider>
+  );
+}
+
+function Shell({ role, children }: { role: Role; children: ReactNode }) {
+  const { t } = useTranslation();
+  const [open, setOpen] = useState(false);
+  const [libraryOpen, setLibraryOpen] = useState(false);
+  const pathname = useLocation({ select: (l) => l.pathname });
+  const admin = role === "admin";
+  const tabs = admin ? ADMIN_TABS : OWNER_TABS;
+  const actions = admin ? ADMIN_ACTIONS : OWNER_ACTIONS;
+
+  return (
+    <LibraryFormContext.Provider value={() => setLibraryOpen(true)}>
+      <div className="bg-background min-h-dvh">
+        {admin ? (
+          <aside className="bg-sidebar text-sidebar-foreground shadow-soft fixed inset-y-0 left-0 z-40 hidden w-64 flex-col gap-6 p-5 lg:flex">
+            <Logo />
+            <button
+              type="button"
+              onClick={() => setLibraryOpen(true)}
+              className="bg-brand-gradient text-brand-foreground shadow-glow flex min-h-12 items-center justify-center gap-2 rounded-full text-[15px] font-semibold"
+            >
+              <Plus className="size-5" strokeWidth={2.25} aria-hidden />
+              {t("actions.addLibrary")}
+            </button>
+            <nav aria-label="Sidebar" className="grid gap-1">
+              {tabs.map((item) => {
+                const active = isActivePath(pathname, item.to);
+                return (
+                  <Link
+                    key={item.to}
+                    to={item.to}
+                    activeOptions={{ exact: true }}
+                    className={cn(
+                      "flex min-h-11 items-center gap-3 rounded-full px-4 text-[15px] transition-colors duration-200",
+                      active
+                        ? "bg-sidebar-accent text-foreground font-semibold"
+                        : "text-muted-foreground hover:text-foreground font-medium",
+                    )}
+                  >
+                    <item.icon
+                      className="size-5"
+                      strokeWidth={1.75}
+                      fill={active ? "currentColor" : "none"}
+                      aria-hidden
+                    />
+                    {t(item.labelKey)}
+                  </Link>
+                );
+              })}
+            </nav>
+          </aside>
+        ) : null}
+
+        <div className={admin ? "lg:pl-64" : undefined}>
+          <AppHeader role={role} />
+          <main className={cn("mx-auto max-w-3xl px-4 pt-4 pb-[120px]", admin && "lg:pb-10")}>
+            {children}
+          </main>
+        </div>
+
+        <PillNav
+          items={tabs}
+          open={open}
+          onToggle={() => setOpen((v) => !v)}
+          className={admin ? "lg:hidden" : undefined}
+        />
+        <QuickActionsSheet
+          open={open}
+          onOpenChange={setOpen}
+          actions={actions}
+          onAction={(key) => {
+            if (admin && key === "actions.addLibrary") {
+              setLibraryOpen(true);
+              return true;
+            }
+            return false;
+          }}
+        />
+        {admin && <LibraryDialog open={libraryOpen} onOpenChange={setLibraryOpen} />}
+      </div>
+    </LibraryFormContext.Provider>
+  );
+}
