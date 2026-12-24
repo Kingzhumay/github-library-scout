@@ -22,3 +22,5 @@ Updated: 24 December 2026. Yeh folder doosre Lovable/agent ko context dene ke li
 Files repository mein commit ki jaati hain. Connected Git sync unhe GitHub bhejta hai; agent GitHub connection/sync status inspect nahi kar sakta. Owner Project settings → Git mein delivery check kare. Private repo ki privacy preserve karein; chats/screenshots public publish karne ki permission is request se nahi milti.
 
 Doosre Lovable ko repo padhne ka access chahiye. Naya project existing repo se direct Git sync link nahi kar sakta. Supported import menu available ho toh repository ZIP import kiya ja sakta hai; migration ke dauran apna Supabase/no-Cloud constraint dobara explicitly batayein. Yeh handoff auto-import ya same-repo reconnection ka promise nahi karta.
+
+- `06-r2-photos.md` — R2 student photos setup (bucket, token, Worker secrets, CORS).

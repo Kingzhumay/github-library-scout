@@ -316,9 +316,22 @@ export const hinglish: Translation = {
     binConfirm: "{{name}} recycle bin mein jayenge. 30 din ke andar wapas la sakte hain.",
     foreverTitle: "Hamesha ke liye hatayein?",
     foreverHelp:
-      "{{name}} aur unki saari bookings aur payments hamesha ke liye hat jayengi. Yeh wapas nahi hoga.",
-    photoBlock:
-      "Is student ki photo hai. Photo hatane ka kaam agle step mein aayega, isliye abhi hamesha ke liye nahi hata sakte.",
+      "{{name}}, unki photo aur saari bookings aur payments hamesha ke liye hat jayengi. Yeh wapas nahi hoga.",
+    photo: {
+      camera: "Camera",
+      gallery: "Gallery",
+      clear: "Chuni hui photo hatao",
+      notImage: "Photo wali file chuno.",
+      compressFailed: "Yeh photo chhoti nahi ho payi. Doosri photo try karo.",
+    },
+    photoErr: {
+      LP_NOT_CONFIGURED: "Photo storage abhi set nahi hai. Student bina photo ke save hua.",
+      LP_UNAUTHORIZED: "Session khatam ho gaya. Dobara login karo.",
+      LP_FORBIDDEN: "Is student ke liye aapko permission nahi hai.",
+      LP_LOCKED: "Plan expired ya suspended hai. Photo badalne ke liye renew karo.",
+      LP_NOT_FOUND: "Student nahi mila.",
+      LP_FAILED: "Photo ka kaam nahi hua. Dobara try karo.",
+    },
     binned: "Recycle bin mein daala",
     restored: "Student wapas aa gaya",
     deleted: "Student hamesha ke liye hata diya",

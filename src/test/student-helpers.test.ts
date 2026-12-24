@@ -48,19 +48,41 @@ describe("student helpers", () => {
     const now = new Date("2026-12-24T00:00:00Z");
     expect(purgeDaysLeft("2026-12-24T00:00:00Z", now)).toBe(30);
     expect(purgeDaysLeft("2026-11-01T00:00:00Z", now)).toBe(0);
-    expect(
-      canPermanentlyDeleteStudent({ deleted_at: null, photo_path: null, thumb_path: null }),
-    ).toBe(false);
-    expect(
-      canPermanentlyDeleteStudent({ deleted_at: "x", photo_path: null, thumb_path: null }),
-    ).toBe(true);
-    expect(
-      canPermanentlyDeleteStudent({ deleted_at: "x", photo_path: "a.webp", thumb_path: null }),
-    ).toBe(false);
+    expect(canPermanentlyDeleteStudent({ deleted_at: null })).toBe(false);
+    expect(canPermanentlyDeleteStudent({ deleted_at: "x" })).toBe(true);
+    expect(canPermanentlyDeleteStudent({ deleted_at: "x" })).toBe(true);
   });
 
   it("makes a safe search pattern", () => {
     expect(searchPattern("  ")).toBeNull();
     expect(searchPattern("ravi,(x)")).toBe("%ravi x%");
+  });
+});
+
+import { isOwnPhotoKey, isUuid, photoErrorCode, photoKeys, r2ObjectUrl } from "@/lib/photo-helpers";
+
+describe("student photo keys", () => {
+  const org = "11111111-1111-1111-1111-111111111111";
+  const br = "22222222-2222-2222-2222-222222222222";
+  const st = "33333333-3333-3333-3333-333333333333";
+  it("builds org/branch/student paths", () => {
+    expect(photoKeys(org, br, st)).toEqual({
+      photo: `${org}/${br}/${st}.webp`,
+      thumb: `${org}/${br}/${st}_thumb.webp`,
+    });
+  });
+  it("only trusts keys in the student's own folder", () => {
+    expect(isOwnPhotoKey(`${org}/${br}/${st}_thumb.webp`, org, br, st)).toBe(true);
+    expect(isOwnPhotoKey(`other/${br}/${st}.webp`, org, br, st)).toBe(false);
+    expect(isOwnPhotoKey(null, org, br, st)).toBe(false);
+  });
+  it("makes the R2 object URL and maps errors", () => {
+    expect(r2ObjectUrl("acc", "photos", "a/b.webp")).toBe(
+      "https://acc.r2.cloudflarestorage.com/photos/a/b.webp",
+    );
+    expect(isUuid(st)).toBe(true);
+    expect(isUuid("x")).toBe(false);
+    expect(photoErrorCode(new Error("LP_LOCKED"))).toBe("LP_LOCKED");
+    expect(photoErrorCode("boom")).toBe("LP_FAILED");
   });
 });

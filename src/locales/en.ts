@@ -310,9 +310,22 @@ export const en = {
     binConfirm: "{{name}} will move to the recycle bin. You can restore them within 30 days.",
     foreverTitle: "Delete forever?",
     foreverHelp:
-      "{{name}} and all their bookings and payments will be deleted for good. This can't be undone.",
-    photoBlock:
-      "This student has a photo. Photo cleanup comes in a later step, so they can't be deleted forever yet.",
+      "{{name}}, their photo, and all their bookings and payments will be deleted for good. This can't be undone.",
+    photo: {
+      camera: "Camera",
+      gallery: "Gallery",
+      clear: "Remove chosen photo",
+      notImage: "Please choose an image file.",
+      compressFailed: "Could not shrink this photo. Try another one.",
+    },
+    photoErr: {
+      LP_NOT_CONFIGURED: "Photo storage isn't set up yet. Student saved without photo.",
+      LP_UNAUTHORIZED: "Session expired. Please log in again.",
+      LP_FORBIDDEN: "You don't have permission for this student.",
+      LP_LOCKED: "Plan expired or suspended. Renew to change photos.",
+      LP_NOT_FOUND: "Student not found.",
+      LP_FAILED: "Photo action failed. Please try again.",
+    },
     binned: "Moved to recycle bin",
     restored: "Student restored",
     deleted: "Student deleted forever",

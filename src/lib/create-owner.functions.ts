@@ -5,23 +5,7 @@ import {
   generateTempPassword,
   type OwnerCredentials,
 } from "@/lib/owner-credentials";
-
-/**
- * Server-only secret. Cloudflare Worker secret SUPABASE_SERVICE_ROLE_KEY; never in Git or the browser.
- * Read from process.env, falling back to the Worker env binding.
- */
-async function serverEnv(name: string): Promise<string | undefined> {
-  const fromProcess = typeof process !== "undefined" ? process.env?.[name] : undefined;
-  if (fromProcess) return fromProcess;
-  try {
-    const mod = "cloudflare:workers";
-    const cf = (await import(/* @vite-ignore */ mod)) as { env?: Record<string, unknown> };
-    const v = cf.env?.[name];
-    return typeof v === "string" ? v : undefined;
-  } catch {
-    return undefined;
-  }
-}
+import { serverEnv } from "@/lib/server-env";
 
 /** Super admin creates a library (organization), its owner login and first branch. */
 export const createOwner = createServerFn({ method: "POST" })

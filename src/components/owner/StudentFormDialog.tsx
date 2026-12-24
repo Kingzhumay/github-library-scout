@@ -1,6 +1,6 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { Loader2 } from "lucide-react";
+import { Camera, ImagePlus, Loader2, X } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -25,7 +25,14 @@ import {
 } from "@/lib/student-helpers";
 import { getSupabase } from "@/lib/supabase";
 import { cn } from "@/lib/utils";
+import {
+  compressStudentPhoto,
+  uploadStudentPhoto,
+  useStudentPhotoUrls,
+} from "@/lib/student-photos";
+import { photoErrorCode } from "@/lib/photo-helpers";
 import { dialogClass } from "./BranchSettingsDialog";
+import { StudentAvatar } from "./StudentAvatar";
 
 const blank = (): StudentInput => ({
   name: "",
@@ -53,10 +60,23 @@ export function StudentFormDialog({
   const [status, setStatus] = useState<StudentStatus>("active");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [picked, setPicked] = useState<{ photo: Blob; thumb: Blob } | null>(null);
+  const [preview, setPreview] = useState<string | null>(null);
+  const [compressing, setCompressing] = useState(false);
+  const cameraRef = useRef<HTMLInputElement>(null);
+  const galleryRef = useRef<HTMLInputElement>(null);
+  const current = useStudentPhotoUrls(open && student ? [student] : [], "full");
+
+  useEffect(() => {
+    if (!preview) return;
+    return () => URL.revokeObjectURL(preview);
+  }, [preview]);
 
   useEffect(() => {
     if (!open) return;
     setError(null);
+    setPicked(null);
+    setPreview(null);
     setStatus(student?.status ?? "active");
     setForm(
       student
@@ -74,6 +94,24 @@ export function StudentFormDialog({
   const set = (key: keyof StudentInput) => (e: { target: { value: string } }) =>
     setForm((f) => ({ ...f, [key]: e.target.value }));
 
+  const onPick = async (e: ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+    if (!file.type.startsWith("image/")) return setError(t("students.photo.notImage"));
+    setCompressing(true);
+    setError(null);
+    try {
+      const out = await compressStudentPhoto(file);
+      setPicked(out);
+      setPreview(URL.createObjectURL(out.photo));
+    } catch {
+      setError(t("students.photo.compressFailed"));
+    } finally {
+      setCompressing(false);
+    }
+  };
+
   const onSubmit = async (e: FormEvent) => {
     e.preventDefault();
     const invalid = validateStudent(form);
@@ -83,16 +121,44 @@ export function StudentFormDialog({
     setBusy(true);
     setError(null);
     const payload = studentPayload(form);
-    const { error: err } = student
-      ? await supabase
-          .from("students")
-          .update({ ...payload, status })
-          .eq("id", student.id)
-      : await supabase.from("students").insert({ ...payload, branch_id: branchId });
+    let studentId = student?.id ?? null;
+    if (student) {
+      const { error: err } = await supabase
+        .from("students")
+        .update({ ...payload, status })
+        .eq("id", student.id);
+      if (err) {
+        setBusy(false);
+        return setError(t(`setup.err.${setupErrorCode(err)}`));
+      }
+    } else {
+      const { data, error: err } = await supabase
+        .from("students")
+        .insert({ ...payload, branch_id: branchId })
+        .select("id")
+        .single();
+      if (err || !data) {
+        setBusy(false);
+        return setError(t(`setup.err.${setupErrorCode(err)}`));
+      }
+      studentId = (data as { id: string }).id;
+    }
+    let photoFailed = false;
+    if (picked && studentId) {
+      try {
+        await uploadStudentPhoto(studentId, picked);
+      } catch (err) {
+        photoFailed = true;
+        toast.error(t(`students.photoErr.${photoErrorCode(err)}`));
+      }
+    }
     setBusy(false);
-    if (err) return setError(t(`setup.err.${setupErrorCode(err)}`));
-    toast.success(student ? t("students.updated") : t("students.added"));
-    await queryClient.invalidateQueries({ queryKey: ["students", branchId] });
+    if (!photoFailed) toast.success(student ? t("students.updated") : t("students.added"));
+    else toast(student ? t("students.updated") : t("students.added"));
+    await Promise.all([
+      queryClient.invalidateQueries({ queryKey: ["students", branchId] }),
+      queryClient.invalidateQueries({ queryKey: ["student-photos"] }),
+    ]);
     onOpenChange(false);
   };
 
@@ -117,6 +183,72 @@ export function StudentFormDialog({
           <DialogDescription>{t("students.formHelp")}</DialogDescription>
         </DialogHeader>
         <form onSubmit={onSubmit} className="space-y-4" noValidate>
+          <div className="flex items-center gap-4">
+            <div className="relative">
+              <StudentAvatar
+                name={form.name}
+                url={preview ?? current.data?.[student?.id ?? ""]}
+                className="size-20 text-xl"
+              />
+              {compressing && (
+                <span className="bg-background/70 absolute inset-0 flex items-center justify-center rounded-full">
+                  <Loader2 className="size-5 animate-spin" strokeWidth={1.75} aria-hidden />
+                </span>
+              )}
+            </div>
+            <div className="flex flex-wrap gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                className="min-h-11 rounded-full"
+                disabled={compressing || busy}
+                onClick={() => cameraRef.current?.click()}
+              >
+                <Camera strokeWidth={1.75} aria-hidden />
+                {t("students.photo.camera")}
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                className="min-h-11 rounded-full"
+                disabled={compressing || busy}
+                onClick={() => galleryRef.current?.click()}
+              >
+                <ImagePlus strokeWidth={1.75} aria-hidden />
+                {t("students.photo.gallery")}
+              </Button>
+              {picked && (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon"
+                  className="size-11 rounded-full"
+                  aria-label={t("students.photo.clear")}
+                  onClick={() => {
+                    setPicked(null);
+                    setPreview(null);
+                  }}
+                >
+                  <X strokeWidth={1.75} aria-hidden />
+                </Button>
+              )}
+            </div>
+            <input
+              ref={cameraRef}
+              type="file"
+              accept="image/*"
+              capture="environment"
+              className="hidden"
+              onChange={onPick}
+            />
+            <input
+              ref={galleryRef}
+              type="file"
+              accept="image/*"
+              className="hidden"
+              onChange={onPick}
+            />
+          </div>
           {field("name", t("students.name"), { autoComplete: "off", required: true })}
           {field("phone", t("students.phone"), { inputMode: "tel", autoComplete: "off" })}
           {field("target_exam", t("students.exam"), { placeholder: t("students.examHint") })}
@@ -150,7 +282,11 @@ export function StudentFormDialog({
             </p>
           )}
           <DialogFooter>
-            <Button type="submit" className="min-h-11 rounded-full px-6" disabled={busy}>
+            <Button
+              type="submit"
+              className="min-h-11 rounded-full px-6"
+              disabled={busy || compressing}
+            >
               {busy && <Loader2 className="animate-spin" aria-hidden />}
               {t("students.save")}
             </Button>

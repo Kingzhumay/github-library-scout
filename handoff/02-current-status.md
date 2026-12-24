@@ -74,3 +74,12 @@ Home (`src/routes/app.index.tsx`) placeholder se live dashboard bana: metric car
 - Header bell for owner/staff shows real unread count and opens an announcements sheet; opening it marks all shown items read. Super admin bell opens `/admin/announce`.
 - Typecheck, build, 43/43 tests pass. No migration. Not yet checked with a live login.
 - Known gap: the two writes in Record Subscription are separate calls; if the second fails, the history row exists but expiry is unchanged (re-save via Libraries → Extend).
+
+## Update 25 Dec 2026 — Step 7b R2 student photos
+- Student form: Camera / Gallery photo, browser mein 480px WebP < 40 KB + 96px thumb < 8 KB.
+- Server functions (`src/lib/student-photo.functions.ts`): signed upload/read URLs aur delete; caller ka session + RLS + plan lock check. Bucket private.
+- Student list mein thumbnail, load na ho to initials.
+- Recycle bin "Delete forever" ab photo wale students ke liye bhi chalta hai (pehle R2 objects, phir row).
+- Owner ko karna hai: R2 bucket, API token, 4 Worker secrets, CORS rule — `handoff/06-r2-photos.md`.
+- Typecheck, build, 46/46 tests pass. Koi migration nahi. Live R2 ke saath test nahi hua.
+- Agla: owner ne "Step 8" kaha, par Step 8 (Bookings + Fees) pehle ho chuka — owner se confirm karna hai.

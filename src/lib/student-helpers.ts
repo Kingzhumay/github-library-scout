@@ -64,13 +64,11 @@ export function purgeDaysLeft(deletedAt: string, now: Date = new Date()): number
 }
 
 /**
- * Permanent delete is allowed only from the recycle bin, and only when no photo
- * is stored (R2 photo cleanup arrives in Step 7b).
+ * Permanent delete is allowed only from the recycle bin. Photos no longer block it:
+ * the deleteStudentForever server function removes the R2 objects before the row.
  */
-export function canPermanentlyDeleteStudent(
-  s: Pick<StudentRow, "deleted_at" | "photo_path" | "thumb_path">,
-): boolean {
-  return !!s.deleted_at && !s.photo_path && !s.thumb_path;
+export function canPermanentlyDeleteStudent(s: Pick<StudentRow, "deleted_at">): boolean {
+  return !!s.deleted_at;
 }
 
 /** Escapes characters that have meaning inside a PostgREST ilike/or filter. */

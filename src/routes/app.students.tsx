@@ -19,7 +19,10 @@ import { dialogClass } from "@/components/owner/BranchSettingsDialog";
 import { StudentFormDialog } from "@/components/owner/StudentFormDialog";
 import { formatDate } from "@/lib/admin-data";
 import { useBranch } from "@/lib/branch-context";
-import { initials, setupErrorCode } from "@/lib/seat-helpers";
+import { setupErrorCode } from "@/lib/seat-helpers";
+import { photoErrorCode } from "@/lib/photo-helpers";
+import { removeStudentForever, useStudentPhotoUrls } from "@/lib/student-photos";
+import { StudentAvatar } from "@/components/owner/StudentAvatar";
 import {
   STUDENTS_PAGE_SIZE,
   canPermanentlyDeleteStudent,
@@ -61,6 +64,7 @@ function Page() {
   const [busy, setBusy] = useState(false);
   const students = useStudents(branch?.id, view, search, page);
   const canEdit = limits.writable;
+  const photos = useStudentPhotoUrls(students.data?.rows ?? [], "thumb");
 
   useEffect(() => {
     const id = setTimeout(() => {
@@ -103,12 +107,20 @@ function Page() {
       (db) => db.from("students").update({ deleted_at: null }).eq("id", s.id),
       "students.restored",
     );
-  const deleteForever = (s: StudentRow) => {
-    if (!canPermanentlyDeleteStudent(s)) {
-      toast.error(t("students.photoBlock"));
-      return;
+  const deleteForever = async (s: StudentRow) => {
+    if (!canPermanentlyDeleteStudent(s)) return;
+    // Photos live in R2, so the server deletes them first, then the row.
+    setBusy(true);
+    try {
+      await removeStudentForever(s.id);
+      toast.success(t("students.deleted"));
+      setConfirm(null);
+      await refresh();
+    } catch (err) {
+      toast.error(t(`students.photoErr.${photoErrorCode(err)}`));
+    } finally {
+      setBusy(false);
     }
-    return run((db) => db.from("students").delete().eq("id", s.id), "students.deleted");
   };
 
   if (isLoading) {
@@ -233,9 +245,7 @@ function Page() {
               key={s.id}
               className="bg-card shadow-soft flex items-center gap-3 rounded-[20px] px-4 py-3"
             >
-              <div className="bg-brand-gradient text-brand-foreground flex size-11 shrink-0 items-center justify-center rounded-full text-sm font-bold">
-                {initials(s.name) || "•"}
-              </div>
+              <StudentAvatar name={s.name} url={photos.data?.[s.id]} />
               <div className="min-w-0 flex-1">
                 <p className="truncate font-semibold">{s.name}</p>
                 <p className="text-muted-foreground truncate text-xs">
