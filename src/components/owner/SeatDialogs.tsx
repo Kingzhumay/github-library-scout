@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { CalendarPlus, Loader2, Trash2 } from "lucide-react";
+import { CalendarPlus, LogOut, Loader2, Snowflake, Square, Trash2, Wallet } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -27,6 +27,7 @@ import {
 } from "@/lib/seat-helpers";
 import { getSupabase } from "@/lib/supabase";
 import { dialogClass } from "./BranchSettingsDialog";
+import { useOwnerActions } from "./BookingDialogs";
 
 const MAX_BULK = 500;
 
@@ -251,7 +252,17 @@ export function SeatDetailsDialog({
   const { t, i18n } = useTranslation();
   const queryClient = useQueryClient();
   const [busy, setBusy] = useState(false);
+  const owner = useOwnerActions();
   const booked = state?.kind === "booked";
+
+  const changeStatus = async (id: string, status: "ended" | "left", name: string) => {
+    const key = status === "left" ? "fees.leftConfirm" : "fees.endConfirm";
+    if (!window.confirm(t(key, { name }))) return;
+    setBusy(true);
+    const ok = await owner.setBookingStatus(id, status);
+    setBusy(false);
+    if (ok) onClose();
+  };
 
   const shiftText = (mask: number) => {
     const names = bitsInMask(mask).map((b) => {
@@ -313,6 +324,65 @@ export function SeatDetailsDialog({
                   {t("seats.until", { date: formatDate(b.end_date, i18n.language) })} ·{" "}
                   {t("seats.daysLeft", { days: daysLeft(b.end_date, today) })}
                 </p>
+                {canEdit && (
+                  <div className="mt-2 grid grid-cols-2 gap-2">
+                    <Button
+                      size="sm"
+                      className="min-h-11 rounded-full"
+                      disabled={busy || !b.student_id}
+                      onClick={() => {
+                        onClose();
+                        owner.openPayment({
+                          student: {
+                            id: b.student_id!,
+                            name: b.student?.name ?? "",
+                            phone: b.student?.phone ?? null,
+                          },
+                          bookingId: b.id,
+                        });
+                      }}
+                    >
+                      <Wallet strokeWidth={1.75} aria-hidden />
+                      {t("actions.collectFee")}
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      className="min-h-11 rounded-full"
+                      disabled={busy}
+                      onClick={() => {
+                        onClose();
+                        owner.openFreeze({
+                          bookingId: b.id,
+                          label: `${b.student?.name ?? ""} · ${seat?.seat_no ?? ""}`,
+                        });
+                      }}
+                    >
+                      <Snowflake strokeWidth={1.75} aria-hidden />
+                      {t("fees.freeze")}
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      className="min-h-11 rounded-full"
+                      disabled={busy}
+                      onClick={() => changeStatus(b.id, "ended", b.student?.name ?? "")}
+                    >
+                      <Square strokeWidth={1.75} aria-hidden />
+                      {t("fees.endBooking")}
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      className="text-destructive min-h-11 rounded-full"
+                      disabled={busy}
+                      onClick={() => changeStatus(b.id, "left", b.student?.name ?? "")}
+                    >
+                      <LogOut strokeWidth={1.75} aria-hidden />
+                      {t("fees.markLeft")}
+                    </Button>
+                  </div>
+                )}
               </li>
             ))}
           </ul>
@@ -320,7 +390,12 @@ export function SeatDetailsDialog({
           <Button
             variant="outline"
             className="min-h-11 rounded-full"
-            onClick={() => toast(t("actions.newBooking"), { description: t("seats.bookingLater") })}
+            disabled={!canEdit}
+            onClick={() => {
+              const id = seat?.id;
+              onClose();
+              owner.openBooking(id);
+            }}
           >
             <CalendarPlus strokeWidth={1.75} aria-hidden />
             {t("actions.newBooking")}

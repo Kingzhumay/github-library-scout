@@ -44,7 +44,7 @@ export function useSeats(branchId: string | undefined) {
   });
 }
 
-/** Active bookings that have not ended yet (read-only here; created in Step 8). */
+/** Active bookings that have not ended yet (created from the booking dialog). */
 export function useActiveBookings(branchId: string | undefined) {
   return useQuery({
     queryKey: ["bookings", "active", branchId],
@@ -55,7 +55,9 @@ export function useActiveBookings(branchId: string | undefined) {
       if (!supabase) return [];
       const { data, error } = await supabase
         .from("bookings")
-        .select("id, seat_id, slot_mask, start_date, end_date, student:students(name)")
+        .select(
+          "id, seat_id, student_id, slot_mask, start_date, end_date, student:students(name, phone)",
+        )
         .eq("branch_id", branchId!)
         .eq("status", "active")
         .gte("end_date", todayIST())

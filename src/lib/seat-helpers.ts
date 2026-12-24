@@ -15,10 +15,11 @@ export type SeatRow = { id: string; seat_no: string };
 export type BookingRow = {
   id: string;
   seat_id: string | null;
+  student_id?: string;
   slot_mask: number;
   start_date: string;
   end_date: string;
-  student: { name: string } | null;
+  student: { name: string; phone?: string | null } | null;
 };
 
 /** Which shift bits a booking mask covers, e.g. 5 -> [1, 4]. */

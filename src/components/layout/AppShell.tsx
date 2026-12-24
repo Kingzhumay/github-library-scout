@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from "react";
-import { Link, useLocation } from "@tanstack/react-router";
+import { Link, useLocation, useNavigate } from "@tanstack/react-router";
 import { Plus } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import {
@@ -8,6 +8,7 @@ import {
   OWNER_ACTIONS,
   OWNER_TABS,
   isActivePath,
+  ownerTabs,
   type Role,
 } from "@/lib/nav";
 import { cn } from "@/lib/utils";
@@ -16,14 +17,18 @@ import { Logo } from "./Logo";
 import { PillNav } from "./PillNav";
 import { QuickActionsSheet } from "./QuickActionsSheet";
 import { LibraryDialog, LibraryFormContext } from "./LibraryDialog";
-import { BranchProvider } from "@/lib/branch-context";
+import { BranchProvider, useBranch } from "@/lib/branch-context";
+import { useAttentionCount } from "@/lib/booking-queries";
+import { OwnerActionsProvider, useOwnerActions } from "@/components/owner/BookingDialogs";
 import { BranchSettingsDialog } from "@/components/owner/BranchSettingsDialog";
 
 export function AppShell({ role, children }: { role: Role; children: ReactNode }) {
   if (role === "admin") return <Shell role={role}>{children}</Shell>;
   return (
     <BranchProvider>
-      <Shell role={role}>{children}</Shell>
+      <OwnerActionsProvider>
+        <Shell role={role}>{children}</Shell>
+      </OwnerActionsProvider>
       <BranchSettingsDialog />
     </BranchProvider>
   );
@@ -34,8 +39,12 @@ function Shell({ role, children }: { role: Role; children: ReactNode }) {
   const [open, setOpen] = useState(false);
   const [libraryOpen, setLibraryOpen] = useState(false);
   const pathname = useLocation({ select: (l) => l.pathname });
+  const navigate = useNavigate();
   const admin = role === "admin";
-  const tabs = admin ? ADMIN_TABS : OWNER_TABS;
+  const { branch } = useBranch();
+  const owner = useOwnerActions();
+  const attention = useAttentionCount(admin ? undefined : branch?.id);
+  const tabs = admin ? ADMIN_TABS : attention.data ? ownerTabs(attention.data) : OWNER_TABS;
   const actions = admin ? ADMIN_ACTIONS : OWNER_ACTIONS;
 
   return (
@@ -103,7 +112,12 @@ function Shell({ role, children }: { role: Role; children: ReactNode }) {
               setLibraryOpen(true);
               return true;
             }
-            return false;
+            if (admin) return false;
+            if (key === "actions.collectFee") owner.openPayment();
+            else if (key === "actions.newBooking") owner.openBooking();
+            else if (key === "actions.sendReminders") void navigate({ to: "/app/fees" });
+            else return false;
+            return true;
           }}
         />
         {admin && <LibraryDialog open={libraryOpen} onOpenChange={setLibraryOpen} />}

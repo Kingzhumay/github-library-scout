@@ -27,14 +27,11 @@ export type NavItem = { to: NavPath; labelKey: string; icon: LucideIcon; badge?:
 export type QuickAction = { labelKey: string; icon: LucideIcon };
 export type Role = "owner" | "admin";
 
-// Placeholder until overdue students are counted from real data.
-const OVERDUE_PLACEHOLDER = 3;
-
 export const OWNER_TABS: readonly NavItem[] = [
   { to: "/app", labelKey: "nav.home", icon: Home },
   { to: "/app/seats", labelKey: "nav.seats", icon: Armchair },
   { to: "/app/students", labelKey: "nav.students", icon: Users },
-  { to: "/app/fees", labelKey: "nav.fees", icon: Wallet, badge: OVERDUE_PLACEHOLDER },
+  { to: "/app/fees", labelKey: "nav.fees", icon: Wallet },
 ];
 
 export const ADMIN_TABS: readonly NavItem[] = [
@@ -54,6 +51,13 @@ export const OWNER_ACTIONS: readonly QuickAction[] = [
 export const ADMIN_ACTIONS: readonly QuickAction[] = [
   { labelKey: "actions.addLibrary", icon: Building2 },
 ];
+
+/** Owner tabs with the live Fees badge (active bookings unpaid or expired). */
+export function ownerTabs(feesBadge: number): NavItem[] {
+  return OWNER_TABS.map((t) =>
+    t.to === "/app/fees" && feesBadge > 0 ? { ...t, badge: feesBadge } : t,
+  );
+}
 
 export function isActivePath(pathname: string, to: NavPath): boolean {
   const clean = pathname.replace(/\/+$/, "") || "/";
