@@ -30,6 +30,9 @@ Super admin ka Add Library form ab asli hai. Server function `src/lib/create-own
 ## Update 24 Dec 2026 — Step 6 Owner setup
 `/app` ab `BranchProvider` (`src/lib/branch-context.tsx`) mein hai: branches RLS se (owner ki saari, staff ki assigned), active branch localStorage mein, plan limits aur writable (suspended/expiry) `organizations` + `plans` se. Header: ek branch → naam, kai → switcher. Avatar menu Settings → `src/components/owner/BranchSettingsDialog.tsx` (branch fields + Shifts). `/app/seats` (`src/routes/app.seats.tsx`) live grid, shift filter, summary, `src/components/owner/SeatDialogs.tsx` (add single/bulk, seat details, delete). Bookings sirf padhe jaate hain (Step 8 mein banenge). Staff ke liye settings read-only. Typecheck, lint, build, vitest (17/17) pass. **Live Supabase par owner se click-through baaki.** Koi migration nahi.
 
+## Update 25 Dec 2026 — Step 7 Students
+`/app/students` (`src/routes/app.students.tsx`) ab live hai: Active / Left / Recycle bin tabs, naam/mobile search, 30 per page, add/edit (`src/components/owner/StudentFormDialog.tsx`), status Active/Left, soft delete → recycle bin, restore, aur delete forever (sirf jab photo na ho — `canPermanentlyDeleteStudent()` in `src/lib/student-helpers.ts`). Delete forever par student ki bookings/payments bhi cascade se hat jaati hain (confirm dialog yeh batata hai). 30-din auto purge job abhi nahi hai. Photo upload (R2) Step 7b mein. Teeno languages. Typecheck, build, vitest (22/22) pass. Koi migration nahi. **Live Supabase par owner se click-through baaki.**
+
 ## Jo complete nahi maana ja sakta
 No real login/session/accounts/role authorization, database connection/schema/RLS, saved libraries/students/bookings/payments, uploads, backups, invoices or live counts. `Role = owner | admin` UI type actual backend `super_admin | owner | staff` role system nahi.
 
@@ -43,6 +46,7 @@ Sign-in valid fields par not-connected toast deta hai. Login preview links dono 
 | Shared layout | `src/components/layout/AppShell.tsx`, `AppHeader.tsx`, `PillNav.tsx`, `QuickActionsSheet.tsx` |
 | Library form | `src/components/layout/LibraryDialog.tsx`, `src/routes/admin.index.tsx` |
 | Owner branch/shifts/seats | `src/lib/branch-context.tsx`, `src/lib/branch-queries.ts`, `src/lib/seat-helpers.ts`, `src/components/owner/`, `src/routes/app.seats.tsx` |
+| Students | `src/routes/app.students.tsx`, `src/components/owner/StudentFormDialog.tsx`, `src/lib/student-helpers.ts`, `src/lib/student-queries.ts` |
 | Admin libraries/plans | `src/routes/admin.index.tsx`, `src/routes/admin.plans.tsx`, `src/components/admin/`, `src/lib/admin-data.ts` |
 | Navigation definitions | `src/lib/nav.ts` |
 | Routes | `src/routes/app*.tsx`, `admin*.tsx`, `login.tsx`, `index.tsx`, `__root.tsx` |

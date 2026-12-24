@@ -1,6 +1,34 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { Users } from "lucide-react";
-import { PlaceholderPage } from "@/components/layout/PlaceholderPage";
+import { useQueryClient } from "@tanstack/react-query";
+import { Pencil, Phone, Plus, RotateCcw, Search, Trash2, Users } from "lucide-react";
+import { useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
+import { toast } from "sonner";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Skeleton } from "@/components/ui/skeleton";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { dialogClass } from "@/components/owner/BranchSettingsDialog";
+import { StudentFormDialog } from "@/components/owner/StudentFormDialog";
+import { formatDate } from "@/lib/admin-data";
+import { useBranch } from "@/lib/branch-context";
+import { initials, setupErrorCode } from "@/lib/seat-helpers";
+import {
+  STUDENTS_PAGE_SIZE,
+  canPermanentlyDeleteStudent,
+  purgeDaysLeft,
+  type StudentRow,
+} from "@/lib/student-helpers";
+import { useStudents, type StudentView } from "@/lib/student-queries";
+import { getSupabase } from "@/lib/supabase";
+import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/app/students")({
   head: () => ({
@@ -17,6 +45,343 @@ export const Route = createFileRoute("/app/students")({
   component: Page,
 });
 
+type Confirm = { kind: "bin" | "forever"; student: StudentRow } | null;
+
 function Page() {
-  return <PlaceholderPage titleKey="nav.students" icon={Users} />;
+  const { t, i18n } = useTranslation();
+  const queryClient = useQueryClient();
+  const { branch, limits, isLoading, isError } = useBranch();
+  const [view, setView] = useState<StudentView>("active");
+  const [input, setInput] = useState("");
+  const [search, setSearch] = useState("");
+  const [page, setPage] = useState(0);
+  const [formOpen, setFormOpen] = useState(false);
+  const [editing, setEditing] = useState<StudentRow | null>(null);
+  const [confirm, setConfirm] = useState<Confirm>(null);
+  const [busy, setBusy] = useState(false);
+  const students = useStudents(branch?.id, view, search, page);
+  const canEdit = limits.writable;
+
+  useEffect(() => {
+    const id = setTimeout(() => {
+      setSearch(input);
+      setPage(0);
+    }, 300);
+    return () => clearTimeout(id);
+  }, [input]);
+
+  const refresh = () => queryClient.invalidateQueries({ queryKey: ["students", branch?.id] });
+
+  const run = async (
+    action: (s: NonNullable<ReturnType<typeof getSupabase>>) => PromiseLike<{ error: unknown }>,
+    okKey: string,
+  ) => {
+    const supabase = getSupabase();
+    if (!supabase) {
+      toast.error(t("setup.err.FAILED"));
+      return;
+    }
+    setBusy(true);
+    const { error } = await action(supabase);
+    setBusy(false);
+    if (error) {
+      toast.error(t(`setup.err.${setupErrorCode(error)}`));
+      return;
+    }
+    toast.success(t(okKey));
+    setConfirm(null);
+    await refresh();
+  };
+
+  const moveToBin = (s: StudentRow) =>
+    run(
+      (db) => db.from("students").update({ deleted_at: new Date().toISOString() }).eq("id", s.id),
+      "students.binned",
+    );
+  const restore = (s: StudentRow) =>
+    run(
+      (db) => db.from("students").update({ deleted_at: null }).eq("id", s.id),
+      "students.restored",
+    );
+  const deleteForever = (s: StudentRow) => {
+    if (!canPermanentlyDeleteStudent(s)) {
+      toast.error(t("students.photoBlock"));
+      return;
+    }
+    return run((db) => db.from("students").delete().eq("id", s.id), "students.deleted");
+  };
+
+  if (isLoading) {
+    return (
+      <div className="space-y-4" aria-busy="true">
+        <Skeleton className="h-8 w-32" />
+        <Skeleton className="h-11 rounded-full" />
+        {Array.from({ length: 4 }, (_, i) => (
+          <Skeleton key={i} className="h-20 rounded-[20px]" />
+        ))}
+      </div>
+    );
+  }
+
+  if (isError || !branch) {
+    return (
+      <section className="bg-card shadow-soft rounded-lg px-6 py-10 text-center">
+        <h1 className="text-2xl font-bold tracking-tight">{t("nav.students")}</h1>
+        <p className="text-muted-foreground mt-3 text-sm">{t("seats.noBranch")}</p>
+      </section>
+    );
+  }
+
+  const rows = students.data?.rows ?? [];
+  const count = students.data?.count ?? 0;
+  const pages = Math.max(1, Math.ceil(count / STUDENTS_PAGE_SIZE));
+  const openAdd = () => {
+    setEditing(null);
+    setFormOpen(true);
+  };
+
+  return (
+    <div className="space-y-5">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="min-w-0">
+          <h1 className="text-2xl font-bold tracking-tight">{t("nav.students")}</h1>
+          <p className="text-muted-foreground mt-1 truncate text-sm">
+            {branch.name} · {t("students.count", { count })}
+          </p>
+        </div>
+        {canEdit && view !== "bin" && (
+          <Button className="min-h-11 rounded-full px-5" onClick={openAdd}>
+            <Plus strokeWidth={1.75} aria-hidden />
+            {t("students.add")}
+          </Button>
+        )}
+      </div>
+
+      {!limits.writable && (
+        <p className="bg-muted rounded-xl px-4 py-3 text-sm">{t("setup.locked")}</p>
+      )}
+
+      <div className="relative">
+        <Search
+          className="text-muted-foreground pointer-events-none absolute top-1/2 left-4 size-4 -translate-y-1/2"
+          strokeWidth={1.75}
+          aria-hidden
+        />
+        <Input
+          value={input}
+          onChange={(e) => setInput(e.target.value)}
+          placeholder={t("students.search")}
+          aria-label={t("students.search")}
+          className="bg-card min-h-11 rounded-full pl-10"
+        />
+      </div>
+
+      <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1" role="tablist">
+        {(["active", "left", "bin"] as const).map((v) => (
+          <button
+            key={v}
+            type="button"
+            role="tab"
+            aria-selected={view === v}
+            onClick={() => {
+              setView(v);
+              setPage(0);
+            }}
+            className={cn(
+              "min-h-11 shrink-0 rounded-full px-4 text-sm font-semibold transition-colors",
+              view === v
+                ? "bg-primary text-primary-foreground"
+                : "bg-card shadow-soft text-muted-foreground hover:text-foreground",
+            )}
+          >
+            {t(`students.tab.${v}`)}
+          </button>
+        ))}
+      </div>
+
+      {view === "bin" && <p className="text-muted-foreground text-sm">{t("students.binHelp")}</p>}
+
+      {students.isLoading ? (
+        <div className="space-y-3">
+          {Array.from({ length: 4 }, (_, i) => (
+            <Skeleton key={i} className="h-20 rounded-[20px]" />
+          ))}
+        </div>
+      ) : students.isError ? (
+        <p className="bg-card shadow-soft rounded-[20px] px-6 py-10 text-center text-sm">
+          {t("students.loadError")}
+        </p>
+      ) : rows.length === 0 ? (
+        <section className="bg-card shadow-soft flex flex-col items-center rounded-[20px] px-6 py-14 text-center">
+          <div className="bg-muted mb-5 flex size-16 items-center justify-center rounded-full">
+            <Users className="size-7" strokeWidth={1.75} aria-hidden />
+          </div>
+          <h2 className="text-lg font-semibold">
+            {search ? t("students.noMatch") : t(`students.empty.${view}`)}
+          </h2>
+          {canEdit && view === "active" && !search && (
+            <Button className="mt-6 min-h-11 rounded-full px-5" onClick={openAdd}>
+              <Plus strokeWidth={1.75} aria-hidden />
+              {t("students.add")}
+            </Button>
+          )}
+        </section>
+      ) : (
+        <ul className="space-y-3">
+          {rows.map((s) => (
+            <li
+              key={s.id}
+              className="bg-card shadow-soft flex items-center gap-3 rounded-[20px] px-4 py-3"
+            >
+              <div className="bg-brand-gradient text-brand-foreground flex size-11 shrink-0 items-center justify-center rounded-full text-sm font-bold">
+                {initials(s.name) || "•"}
+              </div>
+              <div className="min-w-0 flex-1">
+                <p className="truncate font-semibold">{s.name}</p>
+                <p className="text-muted-foreground truncate text-xs">
+                  {[
+                    s.target_exam,
+                    t("students.joinedOn", { date: formatDate(s.joined_on, i18n.language) }),
+                  ]
+                    .filter(Boolean)
+                    .join(" · ")}
+                </p>
+                {s.deleted_at && (
+                  <p className="text-destructive text-xs">
+                    {t("students.purgeIn", { days: purgeDaysLeft(s.deleted_at) })}
+                  </p>
+                )}
+              </div>
+              <div className="flex shrink-0 gap-1">
+                {s.phone && view !== "bin" && (
+                  <Button asChild variant="ghost" size="icon" className="size-11 rounded-full">
+                    <a href={`tel:+91${s.phone}`} aria-label={t("students.call", { name: s.name })}>
+                      <Phone strokeWidth={1.75} aria-hidden />
+                    </a>
+                  </Button>
+                )}
+                {canEdit && view !== "bin" && (
+                  <>
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      className="size-11 rounded-full"
+                      aria-label={t("students.edit")}
+                      onClick={() => {
+                        setEditing(s);
+                        setFormOpen(true);
+                      }}
+                    >
+                      <Pencil strokeWidth={1.75} aria-hidden />
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      className="size-11 rounded-full"
+                      aria-label={t("students.moveToBin")}
+                      onClick={() => setConfirm({ kind: "bin", student: s })}
+                    >
+                      <Trash2 strokeWidth={1.75} aria-hidden />
+                    </Button>
+                  </>
+                )}
+                {canEdit && view === "bin" && (
+                  <>
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      className="size-11 rounded-full"
+                      aria-label={t("students.restore")}
+                      disabled={busy}
+                      onClick={() => restore(s)}
+                    >
+                      <RotateCcw strokeWidth={1.75} aria-hidden />
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      className="text-destructive size-11 rounded-full"
+                      aria-label={t("students.deleteForever")}
+                      onClick={() => setConfirm({ kind: "forever", student: s })}
+                    >
+                      <Trash2 strokeWidth={1.75} aria-hidden />
+                    </Button>
+                  </>
+                )}
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
+
+      {pages > 1 && (
+        <div className="flex items-center justify-between gap-3">
+          <Button
+            variant="outline"
+            className="min-h-11 rounded-full"
+            disabled={page === 0}
+            onClick={() => setPage((p) => p - 1)}
+          >
+            {t("students.prev")}
+          </Button>
+          <span className="text-muted-foreground text-sm">
+            {t("students.page", { page: page + 1, pages })}
+          </span>
+          <Button
+            variant="outline"
+            className="min-h-11 rounded-full"
+            disabled={page + 1 >= pages}
+            onClick={() => setPage((p) => p + 1)}
+          >
+            {t("students.next")}
+          </Button>
+        </div>
+      )}
+
+      <StudentFormDialog
+        open={formOpen}
+        onOpenChange={setFormOpen}
+        branchId={branch.id}
+        student={editing}
+      />
+
+      <Dialog open={!!confirm} onOpenChange={(o) => !o && !busy && setConfirm(null)}>
+        <DialogContent className={dialogClass}>
+          <DialogHeader>
+            <DialogTitle>
+              {confirm?.kind === "forever" ? t("students.foreverTitle") : t("students.binTitle")}
+            </DialogTitle>
+            <DialogDescription>
+              {confirm?.kind === "forever"
+                ? t("students.foreverHelp", { name: confirm.student.name })
+                : t("students.binConfirm", { name: confirm?.student.name ?? "" })}
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter className="gap-2">
+            <Button
+              variant="outline"
+              className="min-h-11 rounded-full"
+              disabled={busy}
+              onClick={() => setConfirm(null)}
+            >
+              {t("students.cancel")}
+            </Button>
+            <Button
+              variant="destructive"
+              className="min-h-11 rounded-full"
+              disabled={busy}
+              onClick={() =>
+                confirm &&
+                (confirm.kind === "forever"
+                  ? deleteForever(confirm.student)
+                  : moveToBin(confirm.student))
+              }
+            >
+              {confirm?.kind === "forever" ? t("students.deleteForever") : t("students.moveToBin")}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </div>
+  );
 }
