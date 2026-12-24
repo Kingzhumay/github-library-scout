@@ -136,11 +136,12 @@ export function AppHeader({ role }: { role: Role }) {
               <DropdownMenuItem
                 key={m.key}
                 className={itemClass}
-                onSelect={() =>
-                  role === "owner" && m.key === "menu.settings"
-                    ? setSettingsOpen(true)
-                    : soon(t(m.key))
-                }
+                onSelect={() => {
+                  if (role === "owner" && m.key === "menu.settings") setSettingsOpen(true);
+                  else if (role === "owner" && m.key === "menu.expenses")
+                    void navigate({ to: "/app/expenses" });
+                  else soon(t(m.key));
+                }}
               >
                 <m.icon className="size-5" strokeWidth={1.75} aria-hidden />
                 {t(m.key)}

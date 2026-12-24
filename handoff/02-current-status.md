@@ -63,3 +63,7 @@ Sign-in valid fields par not-connected toast deta hai. Login preview links dono 
 `bun install`, `bun run dev`, `bun run test --maxWorkers=2`. Preview dev server: http://localhost:8080. App is not published. Typechecking in this workspace uses platform build entries or `oj typecheck -b --noEmit`, not a manually substituted framework.
 
 Existing commits: frontend foundation `4e826dd`, active-tab fix `56aef20`, library preview `ea900b9`, initial three handoff screenshots `b6d7b29`. This step adds documentation and fresh screenshots only.
+
+## Update 25 Dec 2026 — Step 9 Home dashboard + Expenses
+Home (`src/routes/app.index.tsx`) placeholder se live dashboard bana: metric cards (occupancy current shift ke hisaab se, IST time; active students; is mahine collection; pending ₹ + count), quick actions, 3 din due list + WhatsApp, aaj ke payments, plan expiry banner + Super Admin UPI dialog (`src/components/owner/HomeDialogs.tsx`). `/app/expenses` (`src/routes/app.expenses.tsx`) naya: summary, category breakdown, chips filter, add/delete, date-grouped 30 per page; plan mein `expenses` feature na ho to upgrade card. Avatar menu Expenses ab is screen par jata hai. `branch-context` ab `plan_expiry` aur `expenses` flag bhi deta hai. Typecheck, build, vitest 36/36 pass. Koi migration nahi. **Live Supabase click-through baaki.** RLS: owner ko `has_flag` hamesha true; staff ko `can_view_expenses` chahiye.
+

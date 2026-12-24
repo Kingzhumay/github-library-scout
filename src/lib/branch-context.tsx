@@ -22,6 +22,9 @@ export type OrgLimits = {
   max_seats: number | null;
   max_shifts: number | null;
   writable: boolean;
+  plan_expiry: string | null;
+  /** plans.features.expenses */
+  expenses: boolean;
 };
 
 type BranchCtx = {
@@ -38,13 +41,20 @@ type BranchCtx = {
 };
 
 const STORAGE_KEY = "lp.activeBranch";
+const NO_LIMITS: OrgLimits = {
+  max_seats: null,
+  max_shifts: null,
+  writable: false,
+  plan_expiry: null,
+  expenses: false,
+};
 const noop = () => {};
 const Ctx = createContext<BranchCtx>({
   role: null,
   isOwner: false,
   branches: [],
   branch: null,
-  limits: { max_seats: null, max_shifts: null, writable: false },
+  limits: NO_LIMITS,
   isLoading: false,
   isError: false,
   setBranchId: noop,
@@ -88,22 +98,28 @@ export function BranchProvider({ children }: { children: ReactNode }) {
     staleTime: 5 * 60 * 1000,
     queryFn: async (): Promise<OrgLimits> => {
       const supabase = getSupabase();
-      if (!supabase) return { max_seats: null, max_shifts: null, writable: false };
+      if (!supabase) return NO_LIMITS;
       const { data, error } = await supabase
         .from("organizations")
-        .select("suspended, plan_expiry, plan:plans(max_seats, max_shifts)")
+        .select("suspended, plan_expiry, plan:plans(max_seats, max_shifts, features)")
         .eq("id", orgId!)
         .maybeSingle();
       if (error) throw error;
       const row = data as unknown as {
         suspended: boolean;
         plan_expiry: string | null;
-        plan: { max_seats: number; max_shifts: number } | null;
+        plan: {
+          max_seats: number;
+          max_shifts: number;
+          features: Record<string, unknown> | null;
+        } | null;
       } | null;
       return {
         max_seats: row?.plan?.max_seats ?? null,
         max_shifts: row?.plan?.max_shifts ?? null,
         writable: !!row && !row.suspended && !!row.plan_expiry && row.plan_expiry >= todayIST(),
+        plan_expiry: row?.plan_expiry ?? null,
+        expenses: row?.plan?.features?.["expenses"] === true,
       };
     },
   });
@@ -116,7 +132,7 @@ export function BranchProvider({ children }: { children: ReactNode }) {
       isOwner: me.data?.role === "owner",
       branches: list,
       branch,
-      limits: org.data ?? { max_seats: null, max_shifts: null, writable: false },
+      limits: org.data ?? NO_LIMITS,
       isLoading: branches.isLoading || me.isLoading,
       isError: branches.isError,
       setBranchId: (id: string) => {

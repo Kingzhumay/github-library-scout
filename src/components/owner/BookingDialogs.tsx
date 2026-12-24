@@ -133,10 +133,10 @@ export function OwnerActionsProvider({ children }: { children: ReactNode }) {
 
 // ---------- Small shared pieces ----------
 
-const selectClass =
+export const selectClass =
   "border-input bg-background min-h-11 w-full rounded-md border px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
 
-function Field({ id, label, children }: { id: string; label: string; children: ReactNode }) {
+export function Field({ id, label, children }: { id: string; label: string; children: ReactNode }) {
   return (
     <div className="space-y-1.5">
       <Label htmlFor={id}>{label}</Label>
@@ -221,7 +221,7 @@ function StudentPicker({
   );
 }
 
-function ModeToggle({
+export function ModeToggle({
   value,
   onChange,
 }: {
