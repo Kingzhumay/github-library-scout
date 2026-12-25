@@ -14,7 +14,7 @@ import { serverEnv } from "@/lib/server-env";
 /**
  * Student photos in a PRIVATE Cloudflare R2 bucket.
  * Secrets (Cloudflare Worker secrets only, never Git/browser):
- *   R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY, R2_BUCKET
+ *   R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY, R2_BUCKET (or R2_BUCKET_NAME)
  * Every call uses the caller's own Supabase session, so RLS decides which students
  * they can see; plan lock + staff flag are checked with the same DB functions RLS uses.
  */
@@ -32,7 +32,7 @@ async function context(accessToken: string): Promise<Ctx> {
     serverEnv("R2_ACCOUNT_ID"),
     serverEnv("R2_ACCESS_KEY_ID"),
     serverEnv("R2_SECRET_ACCESS_KEY"),
-    serverEnv("R2_BUCKET"),
+    serverEnv("R2_BUCKET").then(async (v) => v ?? (await serverEnv("R2_BUCKET_NAME"))),
   ]);
   if (!url || !anon || !account || !keyId || !secret || !bucket)
     throw new Error("LP_NOT_CONFIGURED");
