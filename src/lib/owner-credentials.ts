@@ -21,6 +21,15 @@ export type OwnerCredentials = {
   orgId?: string;
 };
 
+export const resetOwnerPasswordInput = z.object({
+  accessToken: z.string().min(1),
+  orgId: z.uuid(),
+  /** Empty → a new temporary password is generated. */
+  password: z.string().max(72).optional().default(""),
+  mustChange: z.boolean().optional().default(true),
+});
+export type ResetOwnerPasswordInput = z.input<typeof resetOwnerPasswordInput>;
+
 /** Error codes thrown by the server function; the UI maps them to translated messages. */
 export const OWNER_ERRORS = [
   "LP_NOT_CONFIGURED",
@@ -28,6 +37,8 @@ export const OWNER_ERRORS = [
   "LP_FORBIDDEN",
   "LP_INVALID_PLAN",
   "LP_DUPLICATE_MOBILE",
+  "LP_NO_OWNER",
+  "LP_WEAK_PASSWORD",
   "LP_FAILED",
 ] as const;
 export type OwnerErrorCode = (typeof OWNER_ERRORS)[number];

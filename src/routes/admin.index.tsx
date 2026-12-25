@@ -6,6 +6,7 @@ import {
   ChevronLeft,
   ChevronRight,
   Eye,
+  KeyRound,
   Loader2,
   Plus,
   Power,
@@ -17,6 +18,7 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { LibraryFormContext } from "@/components/layout/LibraryDialog";
 import { ExtendExpiryDialog, LibraryDetailsDialog } from "@/components/admin/LibraryDialogs";
+import { ResetPasswordDialog } from "@/components/admin/ResetPasswordDialog";
 import { OrgLogo } from "@/components/admin/OrgLogoPicker";
 import { useOrgLogos } from "@/lib/org-logo";
 import { StatusBadge } from "@/components/admin/StatusBadge";
@@ -63,6 +65,7 @@ function Page() {
   const [page, setPage] = useState(0);
   const [details, setDetails] = useState<LibraryRow | null>(null);
   const [extending, setExtending] = useState<LibraryRow | null>(null);
+  const [resetting, setResetting] = useState<LibraryRow | null>(null);
 
   const list = useQuery({
     queryKey: ["libraries", page],
@@ -237,6 +240,15 @@ function Page() {
                     <Button
                       variant="outline"
                       size="sm"
+                      className="min-h-10 rounded-full"
+                      onClick={() => setResetting(org)}
+                    >
+                      <KeyRound strokeWidth={1.75} aria-hidden />
+                      {t("resetPw.button")}
+                    </Button>
+                    <Button
+                      variant="outline"
+                      size="sm"
                       disabled={busy}
                       className={
                         org.suspended
@@ -295,6 +307,7 @@ function Page() {
       )}
 
       <LibraryDetailsDialog library={details} onOpenChange={(o) => !o && setDetails(null)} />
+      <ResetPasswordDialog library={resetting} onOpenChange={(o) => !o && setResetting(null)} />
       <ExtendExpiryDialog
         library={extending}
         onOpenChange={(o) => !o && setExtending(null)}
