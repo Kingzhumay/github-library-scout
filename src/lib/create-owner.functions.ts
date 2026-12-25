@@ -6,6 +6,7 @@ import {
   type OwnerCredentials,
 } from "@/lib/owner-credentials";
 import { serverEnv } from "@/lib/server-env";
+import { historyPeriod } from "@/lib/income-helpers";
 
 /** Super admin creates a library (organization), its owner login and first branch. */
 export const createOwner = createServerFn({ method: "POST" })
@@ -88,6 +89,23 @@ export const createOwner = createServerFn({ method: "POST" })
         .from("branches")
         .insert({ org_id: orgId, name: "Main Branch", address: data.city || null });
       if (branchError) throw branchError;
+
+      // Same entry the Income page would add, so it isn't typed twice.
+      const period = data.payment ? historyPeriod(null, data.planExpiry) : null;
+      if (data.payment && period) {
+        const free = data.payment.type === "free_trial";
+        const { error: histError } = await admin.from("plan_history").insert({
+          org_id: orgId,
+          type: data.payment.type,
+          mode: free ? "free" : data.payment.mode,
+          amount: free ? 0 : data.payment.amount,
+          days: period.days,
+          start_date: period.start,
+          end_date: period.end,
+          note: "Added with new library",
+        });
+        if (histError) throw histError;
+      }
 
       await admin.from("audit_log").insert({
         org_id: orgId,

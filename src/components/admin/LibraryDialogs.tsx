@@ -16,6 +16,9 @@ import { StatusBadge } from "@/components/admin/StatusBadge";
 import { OrgLogoPicker } from "@/components/admin/OrgLogoPicker";
 import { useOrgLogos, useSaveOrgLogo } from "@/lib/org-logo";
 import { toast } from "sonner";
+import { PaymentFields } from "@/components/admin/PaymentFields";
+import { DEFAULT_PAYMENT, normalizePayment, type PaymentDraft } from "@/lib/income-helpers";
+export type ExtendPayment = NonNullable<ReturnType<typeof normalizePayment>>;
 
 const dialogClass =
   "bg-card z-[70] max-h-[90dvh] w-[calc(100%-2rem)] overflow-y-auto rounded-lg border-0 shadow-pill";
@@ -90,16 +93,18 @@ export function ExtendExpiryDialog({
 }: {
   library: LibraryRow | null;
   onOpenChange: (open: boolean) => void;
-  onSave: (library: LibraryRow, expiry: string) => Promise<void>;
+  onSave: (library: LibraryRow, expiry: string, payment: ExtendPayment) => Promise<void>;
 }) {
   const { t, i18n } = useTranslation();
   const [date, setDate] = useState("");
+  const [payment, setPayment] = useState<PaymentDraft>(DEFAULT_PAYMENT);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     if (library) {
       setDate(extendFrom(library.plan_expiry, 30));
+      setPayment(DEFAULT_PAYMENT);
       setError(null);
     }
   }, [library]);
@@ -107,10 +112,12 @@ export function ExtendExpiryDialog({
   const save = async () => {
     if (!library) return;
     if (!date) return setError(t("libraries.errExpiry"));
+    const pay = normalizePayment(payment);
+    if (!pay) return setError(t("income.errAmount"));
     setBusy(true);
     setError(null);
     try {
-      await onSave(library, date);
+      await onSave(library, date, pay);
       onOpenChange(false);
     } catch {
       setError(t("libraries.saveFailed"));
@@ -157,6 +164,7 @@ export function ExtendExpiryDialog({
             className="min-h-11 rounded-xl"
           />
         </div>
+        <PaymentFields idPrefix="extend" value={payment} onChange={setPayment} />
         {error && (
           <p role="alert" className="text-destructive text-sm">
             {error}

@@ -141,3 +141,35 @@ export function rollbackExpiry(
   d.setUTCDate(d.getUTCDate() - 1);
   return d.toISOString().slice(0, 10);
 }
+
+export type PaymentDraft = { type: PlanHistoryType; mode: PlanHistoryMode; amount: string };
+export const DEFAULT_PAYMENT: PaymentDraft = { type: "paid", mode: "upi", amount: "" };
+
+/** Free trial always saves as mode "free" with ₹0. Returns null when the amount is invalid. */
+export function normalizePayment(
+  p: PaymentDraft,
+): { type: PlanHistoryType; mode: PlanHistoryMode; amount: number } | null {
+  if (p.type === "free_trial") return { type: p.type, mode: "free", amount: 0 };
+  const amount = Number(p.amount);
+  if (!Number.isFinite(amount) || amount <= 0) return null;
+  return { type: p.type, mode: p.mode === "free" ? "upi" : p.mode, amount };
+}
+
+/**
+ * Subscription history row for moving a library's expiry from prevExpiry to newExpiry.
+ * The period starts the day after a still-running expiry, else today. Null when the
+ * new date doesn't add any days (e.g. the expiry was shortened).
+ */
+export function historyPeriod(
+  prevExpiry: string | null,
+  newExpiry: string,
+  today: string = todayIST(),
+): { start: string; end: string; days: number } | null {
+  const start = prevExpiry && prevExpiry >= today ? addDays(prevExpiry, 1) : today;
+  if (newExpiry < start) return null;
+  const days =
+    Math.round(
+      (Date.parse(`${newExpiry}T00:00:00Z`) - Date.parse(`${start}T00:00:00Z`)) / 86400000,
+    ) + 1;
+  return { start, end: newExpiry, days };
+}

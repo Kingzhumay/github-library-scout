@@ -68,6 +68,10 @@ export const en = {
       ],
     },
   },
+  syncPay: {
+    title: "Payment (saved to Income)",
+    hint: "This entry is added to Income automatically — no need to add it again.",
+  },
   viewAs: {
     open: "Open dashboard",
     banner: "Viewing {{name}} — read only",

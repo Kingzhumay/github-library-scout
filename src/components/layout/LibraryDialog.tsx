@@ -1,4 +1,6 @@
 import { createContext, useState, type FormEvent } from "react";
+import { PaymentFields } from "@/components/admin/PaymentFields";
+import { DEFAULT_PAYMENT, normalizePayment, type PaymentDraft } from "@/lib/income-helpers";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { Check, Copy, KeyRound, Loader2, MessageCircle } from "lucide-react";
@@ -45,6 +47,7 @@ export function LibraryDialog({
   const callCreateOwner = useServerFn(createOwner);
   const queryClient = useQueryClient();
   const [form, setForm] = useState(empty);
+  const [payment, setPayment] = useState<PaymentDraft>(DEFAULT_PAYMENT);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [creds, setCreds] = useState<OwnerCredentials | null>(null);
@@ -96,6 +99,8 @@ export function LibraryDialog({
     if (!MOBILE_RE.test(form.mobile)) return setError(t("login.invalidMobile"));
     if (!form.planId) return setError(t("libraries.errPlan"));
     if (!form.planExpiry) return setError(t("libraries.errExpiry"));
+    const pay = normalizePayment(payment);
+    if (!pay) return setError(t("income.errAmount"));
     const supabase = getSupabase();
     if (!supabase) return setError(t("auth.notConfigured"));
     setError(null);
@@ -104,7 +109,7 @@ export function LibraryDialog({
       const { data } = await supabase.auth.getSession();
       const accessToken = data.session?.access_token;
       if (!accessToken) return setError(t("libraries.err.LP_UNAUTHORIZED"));
-      const result = await callCreateOwner({ data: { ...form, accessToken } });
+      const result = await callCreateOwner({ data: { ...form, accessToken, payment: pay } });
       if (logo && result.orgId) {
         try {
           await saveLogo(result.orgId, logo);
@@ -120,7 +125,9 @@ export function LibraryDialog({
       }
       setCreds(result);
       setForm(empty);
+      setPayment(DEFAULT_PAYMENT);
       setLogo(null);
+      void queryClient.invalidateQueries({ queryKey: ["income"] });
       void queryClient.invalidateQueries({ queryKey: ["libraries"] });
       toast(t("libraries.created"));
     } catch (err) {
@@ -267,13 +274,14 @@ export function LibraryDialog({
                           type="button"
                           role="radio"
                           aria-checked={on}
-                          onClick={() =>
+                          onClick={() => {
                             setForm((f) => ({
                               ...f,
                               planId: p.id,
                               planExpiry: f.planExpiry || extendFrom(todayIST(), 30),
-                            }))
-                          }
+                            }));
+                            setPayment((x) => ({ ...x, amount: String(p.price) }));
+                          }}
                           className={cn(
                             "focus-visible:ring-ring grid gap-3 rounded-2xl border-2 p-4 text-left transition-colors outline-hidden focus-visible:ring-3",
                             on
@@ -335,6 +343,7 @@ export function LibraryDialog({
                   className="min-h-11 rounded-xl"
                 />
               </section>
+              <PaymentFields idPrefix="library" value={payment} onChange={setPayment} />
               {error && (
                 <p role="alert" className="text-destructive text-sm">
                   {error}

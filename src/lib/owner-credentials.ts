@@ -11,6 +11,14 @@ export const createOwnerInput = z.object({
   city: z.string().trim().max(80).optional().default(""),
   planId: z.uuid(),
   planExpiry: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+  /** First subscription entry, saved to Income (plan_history) with the library. */
+  payment: z
+    .object({
+      type: z.enum(["free_trial", "paid_trial", "paid"]),
+      mode: z.enum(["upi", "cash", "free"]),
+      amount: z.number().min(0).max(1000000),
+    })
+    .optional(),
 });
 export type CreateOwnerInput = z.input<typeof createOwnerInput>;
 

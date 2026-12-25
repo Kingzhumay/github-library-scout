@@ -19,7 +19,12 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { LibraryFormContext } from "@/components/layout/LibraryDialog";
-import { ExtendExpiryDialog, LibraryDetailsDialog } from "@/components/admin/LibraryDialogs";
+import {
+  ExtendExpiryDialog,
+  LibraryDetailsDialog,
+  type ExtendPayment,
+} from "@/components/admin/LibraryDialogs";
+import { historyPeriod } from "@/lib/income-helpers";
 import { ResetPasswordDialog } from "@/components/admin/ResetPasswordDialog";
 import { OrgLogo } from "@/components/admin/OrgLogoPicker";
 import { useOrgLogos } from "@/lib/org-logo";
@@ -112,8 +117,26 @@ function Page() {
     onError: () => toast(t("libraries.saveFailed")),
   });
 
-  const saveExpiry = async (org: LibraryRow, expiry: string) => {
+  const saveExpiry = async (org: LibraryRow, expiry: string, pay: ExtendPayment) => {
+    // Also record it in Income so the same payment isn't entered twice.
+    const period = historyPeriod(org.plan_expiry, expiry);
+    if (period) {
+      const supabase = getSupabase();
+      if (!supabase) throw new Error("no supabase");
+      const { error } = await supabase.from("plan_history").insert({
+        org_id: org.id,
+        type: pay.type,
+        mode: pay.mode,
+        amount: pay.amount,
+        days: period.days,
+        start_date: period.start,
+        end_date: period.end,
+        note: "Extended from Libraries",
+      });
+      if (error) throw error;
+    }
     await update(org, { plan_expiry: expiry });
+    void queryClient.invalidateQueries({ queryKey: ["income"] });
     await audit("library_expiry_extended", org.id).catch(() => {});
     toast(t("libraries.expirySaved"));
   };

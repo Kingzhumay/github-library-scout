@@ -70,6 +70,10 @@ export const hinglish: Translation = {
       ],
     },
   },
+  syncPay: {
+    title: "Payment (Income mein save hoga)",
+    hint: "Ye entry apne aap Income mein jud jayegi — dobara daalne ki zarurat nahi.",
+  },
   viewAs: {
     open: "Dashboard kholo",
     banner: "{{name}} dekh rahe ho — sirf view",
