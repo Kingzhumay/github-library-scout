@@ -6,6 +6,7 @@ import {
   MessageCircle,
   Plus,
   Search,
+  Trash2,
   TrendingUp,
   Wallet,
 } from "lucide-react";
@@ -39,6 +40,8 @@ import { bitsInMask } from "@/lib/seat-helpers";
 import { cn } from "@/lib/utils";
 import { downloadInvoicePdf } from "@/lib/invoice-pdf";
 import { toast } from "sonner";
+import { useQueryClient } from "@tanstack/react-query";
+import { getSupabase } from "@/lib/supabase";
 
 export const Route = createFileRoute("/app/fees")({
   head: () => ({
@@ -66,8 +69,10 @@ const badgeClass: Record<string, string> = {
 
 function Page() {
   const { t, i18n } = useTranslation();
-  const { branch, limits, perms, isLoading, isError } = useBranch();
+  const { branch, limits, perms, isLoading, isError, isOwner } = useBranch();
   const owner = useOwnerActions();
+  const queryClient = useQueryClient();
+  const [deleting, setDeleting] = useState<string | null>(null);
   const [tab, setTab] = useState<Tab>("dues");
   const [input, setInput] = useState("");
   const [search, setSearch] = useState("");
@@ -158,6 +163,30 @@ function Page() {
         interpolation: { escapeValue: false },
       }),
     );
+
+  // Owner only: remove a payment entered by mistake (e.g. a test or a double entry).
+  const deletePayment = async (p: PaymentRow) => {
+    const ok = window.confirm(
+      t("fees.deleteConfirm", {
+        invoice: p.invoice_no ?? "—",
+        amount: formatINR(Number(p.amount)),
+        name: p.student?.name ?? "",
+      }),
+    );
+    if (!ok) return;
+    const supabase = getSupabase();
+    if (!supabase) return;
+    setDeleting(p.id);
+    const { error } = await supabase.from("payments").delete().eq("id", p.id);
+    setDeleting(null);
+    if (error) return void toast.error(t("fees.err.FAILED"));
+    toast.success(t("fees.deleted"));
+    await Promise.all(
+      ["payments", "dues", "analytics", "home"].map((k) =>
+        queryClient.invalidateQueries({ queryKey: [k] }),
+      ),
+    );
+  };
 
   const pdf = async (p: PaymentRow) => {
     try {
@@ -290,11 +319,11 @@ function Page() {
                       {shiftName(r.slot_mask)}
                     </p>
                   </div>
-                  <div className="text-right">
-                    <p className="font-bold">{formatINR(balance)}</p>
+                  <div className="shrink-0 text-right">
+                    <p className="font-bold whitespace-nowrap">{formatINR(balance)}</p>
                     <span
                       className={cn(
-                        "inline-block rounded-full px-2 py-0.5 text-[11px] font-semibold",
+                        "mt-1 inline-block rounded-full px-2.5 py-0.5 text-[11px] font-semibold whitespace-nowrap",
                         badgeClass[badge],
                       )}
                     >
@@ -393,6 +422,18 @@ function Page() {
               >
                 <FileDown strokeWidth={1.75} aria-hidden />
               </Button>
+              {isOwner && (
+                <Button
+                  size="icon"
+                  variant="ghost"
+                  className="text-destructive size-11 rounded-full"
+                  aria-label={t("fees.deletePayment")}
+                  disabled={deleting === p.id || !limits.writable}
+                  onClick={() => void deletePayment(p)}
+                >
+                  <Trash2 strokeWidth={1.75} aria-hidden />
+                </Button>
+              )}
               <Button size="icon" variant="ghost" className="size-11 rounded-full" asChild>
                 <a
                   href={receipt(p)}

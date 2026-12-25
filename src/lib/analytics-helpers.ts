@@ -112,9 +112,18 @@ export function newAdmissions(students: AnalyticsStudent[], from: string, to: st
  * Students who left in the range. The schema has no "left on" date, so this
  * counts distinct students with a booking marked "left" that overlaps the range.
  */
-export function leftInRange(rows: LeftBooking[], from: string, to: string): number {
+export function leftInRange(
+  rows: LeftBooking[],
+  from: string,
+  to: string,
+  stillHere: Iterable<string> = [],
+): number {
+  // A student who left and was booked again (or re-added for testing) has not left.
+  const back = new Set(stillHere);
   return new Set(
-    rows.filter((r) => r.start_date <= to && r.end_date >= from).map((r) => r.student_id),
+    rows
+      .filter((r) => r.start_date <= to && r.end_date >= from && !back.has(r.student_id))
+      .map((r) => r.student_id),
   ).size;
 }
 

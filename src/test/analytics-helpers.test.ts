@@ -128,6 +128,9 @@ describe("students", () => {
     ];
     expect(leftInRange(rows, "2026-12-01", "2026-12-31")).toBe(1);
     expect(leftInRange(rows, "2026-10-01", "2026-12-31")).toBe(2);
+    // s1 was booked again, so only s2 counts as left.
+    expect(leftInRange(rows, "2026-10-01", "2026-12-31", ["s1"])).toBe(1);
+    expect(leftInRange(rows, "2026-12-01", "2026-12-31", ["s1"])).toBe(0);
   });
 
   it("exam breakdown of active students, case-insensitive, blank last", () => {

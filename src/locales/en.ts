@@ -409,7 +409,8 @@ export const en = {
     periodFrom: "From",
     periodTo: "To",
     periodTitle: "Fee is for which days? (optional)",
-    periodHelp: "Filled from the booking. Change it if this fee covers different days — it is printed on the invoice.",
+    periodHelp:
+      "Filled from the booking. Change it if this fee covers different days — it is printed on the invoice.",
     invoicePdf: "Download invoice (PDF)",
     pdfFailed: "Couldn't make the invoice PDF. Please try again.",
     collectSave: "Save payment",
@@ -435,6 +436,48 @@ export const en = {
     leftConfirm: "Mark {{name}} as left? The seat becomes free.",
     ended: "Booking ended",
     markedLeft: "Marked as left",
+    deletePayment: "Delete payment",
+    deleteConfirm:
+      "Delete payment {{invoice}} of {{amount}} ({{name}})? Use this only for a wrong or test entry. It is removed from all totals.",
+    deleted: "Payment deleted",
+    dup: {
+      title: "{{name}} already has an active booking on these dates",
+      help: "Saving makes a second booking and a second fee. To change the seat use Move seat; if the old one is a mistake, end it or mark it left first.",
+      confirm: "Yes, this is a second booking (e.g. another shift)",
+      confirmFirst:
+        "This student already has a booking on these dates. Tick the box to book again.",
+    },
+    credit: {
+      title: "{{amount}} paid earlier is not used yet",
+      help: "From a booking this student left or ended early. Use it here so the same money isn't counted twice.",
+      use: "Use this money for the new booking",
+      amount: "Amount to carry (₹)",
+      line: "{{amount}} carried from the old booking (not counted again)",
+      tooMuch: "Paid now + carried money can't be more than the total.",
+      moved: "{{amount}} carried from the old booking",
+      moveFailed: "Couldn't carry the old payment. Try again from Collect fee.",
+      payHelp:
+        "This student left or ended an earlier booking with money not used. Carry it here instead of collecting again.",
+      useNow: "Use {{amount}} for this booking",
+    },
+    leave: {
+      title: "{{name}} is leaving",
+      help: "The seat becomes free from today. Choose what happens to the days already paid for.",
+      paid: "Paid on this booking",
+      used: "Used {{used}} of {{days}} days",
+      unused: "Not used yet",
+      keep: "Keep the money",
+      keepHelp:
+        "No refund. If {{name}} comes back, the unused money is offered for the new booking.",
+      refund: "Refund now",
+      refundHelp:
+        "The refunded amount is taken off the payments, so Collected and Analytics show only money you kept.",
+      refundAmount: "Refund amount (₹)",
+      refundInvalid: "Enter a refund above ₹0 and up to {{max}}.",
+      refunded: "Marked as left · {{amount}} refunded",
+      refundFailed:
+        "Marked as left, but the refund couldn't be saved. Try again from Payment history.",
+    },
     invalid: {
       student: "Choose a student.",
       shift: "Choose at least one shift.",
@@ -659,7 +702,8 @@ export const en = {
     add: "Add Staff",
     addTitle: "Add staff",
     editTitle: "Edit permissions",
-    formHelp: "Staff log in with their mobile number and a temporary password, then set their own password.",
+    formHelp:
+      "Staff log in with their mobile number and a temporary password, then set their own password.",
     mobile: "Mobile number",
     password: "Temporary password",
     branches: "Branches",
@@ -671,14 +715,16 @@ export const en = {
     remove: "Remove Staff",
     actions: "Staff actions",
     removeTitle: "Remove this staff member?",
-    removeHelp: "+91 {{mobile}} will lose access immediately. Their login is deleted. Students and payments they added stay.",
+    removeHelp:
+      "+91 {{mobile}} will lose access immediately. Their login is deleted. Students and payments they added stay.",
     removed: "Staff removed",
     allBranches: "All branches",
     noBranch: "No branch",
     firstLogin: "Not logged in yet",
     noPerms: "No permissions yet",
     empty: "No staff yet",
-    emptyHelp: "Add your front-desk staff so they can book seats and collect fees without your login.",
+    emptyHelp:
+      "Add your front-desk staff so they can book seats and collect fees without your login.",
     createdTitle: "Staff login created",
     createdHelp: "Share these details with your staff member. The password is shown only once.",
     changeNote: "On first login they must set a new password.",
@@ -686,7 +732,8 @@ export const en = {
     copied: "Copied",
     copyFailed: "Couldn't copy. Please note the details down.",
     whatsapp: "Share on WhatsApp",
-    waMsg: "Namaste! Your LibraryPro staff login:\nMobile: {{mobile}}\nPassword: {{password}}\nLogin here: {{url}}\nPlease change your password after first login.",
+    waMsg:
+      "Namaste! Your LibraryPro staff login:\nMobile: {{mobile}}\nPassword: {{password}}\nLogin here: {{url}}\nPlease change your password after first login.",
     ownerOnly: "Only the library owner can manage staff.",
     noAccess: "You don't have access to this. Ask the library owner.",
     upgradeTitle: "Staff logins need a higher plan",

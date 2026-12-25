@@ -43,6 +43,8 @@ export type AnalyticsData = {
   students: AnalyticsStudent[];
   left: LeftBooking[];
   running: { seat_id: string | null; slot_mask: number }[];
+  /** Students with an active booking today or later (rejoined students are not "left"). */
+  current: string[];
 };
 
 export function useAnalyticsData(branchId: string | undefined, enabled: boolean) {
@@ -57,13 +59,14 @@ export function useAnalyticsData(branchId: string | undefined, enabled: boolean)
         students: [],
         left: [],
         running: [],
+        current: [],
       };
       const supabase = getSupabase();
       if (!supabase) return empty;
       const today = todayIST();
       const from = windowStart(today);
       // Staff without fee / expense rights get empty lists from RLS, not an error.
-      const [p, e, s, l, r] = await Promise.all([
+      const [p, e, s, l, r, c] = await Promise.all([
         supabase
           .from("payments")
           .select("amount, mode, paid_on")
@@ -100,14 +103,24 @@ export function useAnalyticsData(branchId: string | undefined, enabled: boolean)
           .lte("start_date", today)
           .gte("end_date", today)
           .limit(5000),
+        supabase
+          .from("bookings")
+          .select("student_id")
+          .eq("branch_id", branchId!)
+          .eq("status", "active")
+          .gte("end_date", today)
+          .limit(MAX_ROWS),
       ]);
-      for (const res of [p, e, s, l, r]) if (res.error) throw res.error;
+      for (const res of [p, e, s, l, r, c]) if (res.error) throw res.error;
       return {
         payments: (p.data ?? []) as AnalyticsPayment[],
         expenses: (e.data ?? []) as AnalyticsExpense[],
         students: (s.data ?? []) as AnalyticsStudent[],
         left: (l.data ?? []) as LeftBooking[],
         running: (r.data ?? []) as AnalyticsData["running"],
+        current: [
+          ...new Set(((c.data ?? []) as { student_id: string }[]).map((x) => x.student_id)),
+        ],
       };
     },
   });

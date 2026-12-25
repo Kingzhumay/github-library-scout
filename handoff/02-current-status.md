@@ -106,3 +106,13 @@ Home (`src/routes/app.index.tsx`) placeholder se live dashboard bana: metric car
 - Home: rangeen stat cards (occupancy theme, students blue, collection green, pending red), aaj ke payments green "+₹" + UPI/Cash chip, due-soon rows mein din ka badge, WhatsApp green button.
 - Student photo: avatar tap → full photo viewer (sirf khulne par full photo mangata hai; thumbnail blur placeholder). Naye uploads ka thumbnail 128px (pehle 96) aur original se banta hai — sharp dikhega. Purane thumbnails dobara upload karne par hi badlenge.
 - Typecheck, build, 68/68 tests. Live phone par visual check baaki.
+
+## Update 25 Dec 2026 — Double-count fix (left / re-booked students) + UI fixes
+- Problem (owner test): student booked + paid, marked left, booked again + paid again → Collected/Analytics showed ₹2,400, pending ₹1,200, "Students left −1".
+- **Carry-forward, no double counting:** `src/lib/credit-helpers.ts` (pure, tested) + `src/lib/credit-actions.ts`. Unused paid money on a left/ended/cancelled booking = paid − pro-rata used days (today not counted, so same-day leave = full credit). New booking dialog shows "₹X paid earlier is not used yet" (owner only) and **moves the existing payment rows** to the new booking (same invoice + paid-on date; only a partial carry splits the last row, cut part gets a new invoice no. with original date). Collect fee dialog has "Use ₹X for this booking" for bookings already made.
+- **Repeat booking warning:** same student with an active booking on overlapping dates → amber warning + tick-box before saving.
+- **Mark as left = dialog** (`LeaveDialog`): paid / used days / unused. "Keep the money" (credit for return) or "Refund now" (owner): refund deletes/reduces payment rows, so Collected shows only money kept.
+- **Delete payment** (owner, Payment history, confirm) for wrong/test entries.
+- Analytics "Students left" ignores students who have an active booking now (rejoined).
+- UI: Home stat-card bubbles removed; date inputs stack on phones + picker icon fixed size; Fees "N days left" badge no longer wraps.
+- No migration (uses existing owner update/delete RLS on payments). Typecheck, build, 80/80 tests. Live owner click-through baaki.

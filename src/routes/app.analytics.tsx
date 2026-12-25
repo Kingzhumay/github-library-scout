@@ -171,7 +171,7 @@ function Page() {
   const booked = bookedSeatCount(d?.running ?? []);
   const perSeat = avgSeatRevenue(collected, booked);
   const joined = d ? newAdmissions(d.students, from, to) : 0;
-  const left = d ? leftInRange(d.left, from, to) : 0;
+  const left = d ? leftInRange(d.left, from, to, d.current) : 0;
   const trend = d ? monthlyTrend(d.payments, d.expenses, lastMonths(today)) : [];
   const max = trendMax(trend);
   const occ = shiftOccupancy(shifts.data ?? [], d?.running ?? [], branch.total_seats);

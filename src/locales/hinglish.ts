@@ -414,7 +414,8 @@ export const hinglish: Translation = {
     periodFrom: "Kab se",
     periodTo: "Kab tak",
     periodTitle: "Yeh fees kis din se kis din tak ki hai? (optional)",
-    periodHelp: "Booking se bhar diya hai. Agar fees alag dino ki hai to badal do — yeh invoice par chhapega.",
+    periodHelp:
+      "Booking se bhar diya hai. Agar fees alag dino ki hai to badal do — yeh invoice par chhapega.",
     invoicePdf: "Invoice download karo (PDF)",
     pdfFailed: "Invoice PDF nahi ban paya. Dobara try karo.",
     collectSave: "Payment save karein",
@@ -440,6 +441,47 @@ export const hinglish: Translation = {
     leftConfirm: "{{name}} ko left mark karein? Seat khali ho jayegi.",
     ended: "Booking khatam hui",
     markedLeft: "Left mark ho gaya",
+    deletePayment: "Payment delete karo",
+    deleteConfirm:
+      "{{name}} ka {{amount}} wala payment {{invoice}} delete karein? Sirf galat ya test entry ke liye. Ye saare totals se hat jayega.",
+    deleted: "Payment delete ho gaya",
+    dup: {
+      title: "{{name}} ki in dates par pehle se ek booking chal rahi hai",
+      help: "Save karne par doosri booking aur doosri fee banegi. Seat badalni hai to Move seat karo; purani booking galat hai to pehle use End ya Left karo.",
+      confirm: "Haan, ye doosri booking hai (jaise doosri shift)",
+      confirmFirst:
+        "Is student ki in dates par booking hai. Dobara book karne ke liye box tick karo.",
+    },
+    credit: {
+      title: "Pehle diye {{amount}} abhi use nahi hue",
+      help: "Us booking se jo student ne chhodi ya jaldi khatam hui. Yahan lagao taaki wahi paisa do baar na gine.",
+      use: "Ye paisa nayi booking mein lagao",
+      amount: "Aage le jaane wali amount (₹)",
+      line: "{{amount}} purani booking se aaya (dobara nahi gina)",
+      tooMuch: "Abhi diya + aage laaya paisa total se zyada nahi ho sakta.",
+      moved: "{{amount}} purani booking se laaya gaya",
+      moveFailed: "Purana payment nahi laaya ja saka. Collect fee se phir try karo.",
+      payHelp:
+        "Is student ki pichhli booking ka paisa bacha hai. Dobara lene ki jagah yahan lagao.",
+      useNow: "{{amount}} is booking mein lagao",
+    },
+    leave: {
+      title: "{{name}} chhod rahe hain",
+      help: "Aaj se seat khaali ho jayegi. Batao pehle se bhare dinon ke paise ka kya karna hai.",
+      paid: "Is booking par diya",
+      used: "{{days}} mein se {{used}} din use hue",
+      unused: "Abhi use nahi hua",
+      keep: "Paisa rakho",
+      keepHelp:
+        "Refund nahi. {{name}} wapas aaye to bacha paisa nayi booking mein lagane ka option milega.",
+      refund: "Abhi refund karo",
+      refundHelp:
+        "Refund amount payments se ghategi, taaki Collected aur Analytics mein sirf aapke paas raha paisa dikhe.",
+      refundAmount: "Refund amount (₹)",
+      refundInvalid: "₹0 se zyada aur {{max}} tak refund daalo.",
+      refunded: "Left mark hua · {{amount}} refund",
+      refundFailed: "Left mark hua, par refund save nahi hua. Payment history se phir try karo.",
+    },
     invalid: {
       student: "Student chunein.",
       shift: "Kam se kam ek shift chunein.",
@@ -664,7 +706,8 @@ export const hinglish: Translation = {
     add: "Staff add karo",
     addTitle: "Staff add karo",
     editTitle: "Permissions badlo",
-    formHelp: "Staff apne mobile number aur temporary password se login karega, phir apna password banayega.",
+    formHelp:
+      "Staff apne mobile number aur temporary password se login karega, phir apna password banayega.",
     mobile: "Mobile number",
     password: "Temporary password",
     branches: "Branches",
@@ -676,14 +719,16 @@ export const hinglish: Translation = {
     remove: "Staff hatao",
     actions: "Staff options",
     removeTitle: "Is staff ko hatana hai?",
-    removeHelp: "+91 {{mobile}} ka access turant band ho jayega aur login delete ho jayega. Unke add kiye students aur payments rahenge.",
+    removeHelp:
+      "+91 {{mobile}} ka access turant band ho jayega aur login delete ho jayega. Unke add kiye students aur payments rahenge.",
     removed: "Staff hata diya",
     allBranches: "Saari branches",
     noBranch: "Koi branch nahi",
     firstLogin: "Abhi login nahi kiya",
     noPerms: "Abhi koi permission nahi",
     empty: "Abhi koi staff nahi",
-    emptyHelp: "Apne front-desk staff ko add karo taaki woh aapke login ke bina seat book aur fees le sakein.",
+    emptyHelp:
+      "Apne front-desk staff ko add karo taaki woh aapke login ke bina seat book aur fees le sakein.",
     createdTitle: "Staff login ban gaya",
     createdHelp: "Yeh details apne staff ko bhejo. Password sirf ek baar dikhega.",
     changeNote: "Pehli baar login par unhe naya password banana hoga.",
@@ -691,7 +736,8 @@ export const hinglish: Translation = {
     copied: "Copy ho gaya",
     copyFailed: "Copy nahi hua. Details likh lo.",
     whatsapp: "WhatsApp par bhejo",
-    waMsg: "Namaste! Aapka LibraryPro staff login:\nMobile: {{mobile}}\nPassword: {{password}}\nYahan login karein: {{url}}\nPehli baar login ke baad password badal lein.",
+    waMsg:
+      "Namaste! Aapka LibraryPro staff login:\nMobile: {{mobile}}\nPassword: {{password}}\nYahan login karein: {{url}}\nPehli baar login ke baad password badal lein.",
     ownerOnly: "Sirf library owner hi staff manage kar sakte hain.",
     noAccess: "Aapko iski permission nahi hai. Library owner se poochho.",
     upgradeTitle: "Staff login ke liye bada plan chahiye",

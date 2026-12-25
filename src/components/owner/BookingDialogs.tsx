@@ -7,10 +7,12 @@ import {
   type FormEvent,
   type ReactNode,
 } from "react";
-import { useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
+  AlertTriangle,
   CalendarRange,
   CheckCircle2,
+  PiggyBank,
   FileDown,
   Loader2,
   MessageCircle,
@@ -33,6 +35,7 @@ import { formatDate, todayIST } from "@/lib/admin-data";
 import { useBranch } from "@/lib/branch-context";
 import { useSeats, useShifts } from "@/lib/branch-queries";
 import {
+  BALANCE_FIELDS,
   bookingErrorCode,
   bookingTotal,
   defaultEndDate,
@@ -43,6 +46,7 @@ import {
   toAmount,
   toggleBit,
   whatsappUrl,
+  type BalanceRow,
   type BookingStatus,
   type PaymentMode,
 } from "@/lib/booking-helpers";
@@ -56,17 +60,31 @@ import { hhmm, type ShiftBit } from "@/lib/seat-helpers";
 import { getSupabase } from "@/lib/supabase";
 import { cn } from "@/lib/utils";
 import { downloadInvoicePdf } from "@/lib/invoice-pdf";
+import { moveCredit, refundPaid, useStudentBookings } from "@/lib/credit-actions";
+import {
+  bookingDays,
+  creditSources,
+  overlappingActive,
+  spreadCredit,
+  totalCredit,
+  unusedPaid,
+  usedDays,
+  usedValue,
+} from "@/lib/credit-helpers";
 import { dialogClass } from "./BranchSettingsDialog";
 
 // ---------- Context: open booking / payment / freeze from anywhere in the owner app ----------
 
 export type PaymentPreset = { student?: StudentLite | undefined; bookingId?: string | undefined };
 export type FreezeTarget = { bookingId: string; label: string };
+export type LeaveTarget = { bookingId: string; name: string };
 
 type OwnerActions = {
   openBooking: (seatId?: string) => void;
   openPayment: (preset?: PaymentPreset) => void;
   openFreeze: (target: FreezeTarget) => void;
+  /** Mark a booking as left, with keep-as-credit / refund for unused paid days. */
+  openLeave: (target: LeaveTarget) => void;
   setBookingStatus: (
     bookingId: string,
     status: Extract<BookingStatus, "ended" | "left">,
@@ -78,6 +96,7 @@ const Ctx = createContext<OwnerActions>({
   openBooking: noop,
   openPayment: noop,
   openFreeze: noop,
+  openLeave: noop,
   setBookingStatus: async () => false,
 });
 export const useOwnerActions = () => useContext(Ctx);
@@ -89,6 +108,8 @@ function useRefreshBookings() {
       queryClient.invalidateQueries({ queryKey: ["bookings"] }),
       queryClient.invalidateQueries({ queryKey: ["dues"] }),
       queryClient.invalidateQueries({ queryKey: ["payments"] }),
+      queryClient.invalidateQueries({ queryKey: ["analytics"] }),
+      queryClient.invalidateQueries({ queryKey: ["home"] }),
     ]);
 }
 
@@ -98,12 +119,14 @@ export function OwnerActionsProvider({ children }: { children: ReactNode }) {
   const [booking, setBooking] = useState<{ seatId?: string | undefined } | null>(null);
   const [payment, setPayment] = useState<PaymentPreset | null>(null);
   const [freeze, setFreeze] = useState<FreezeTarget | null>(null);
+  const [leave, setLeave] = useState<LeaveTarget | null>(null);
 
   const value = useMemo<OwnerActions>(
     () => ({
       openBooking: (seatId) => setBooking({ seatId }),
       openPayment: (preset) => setPayment(preset ?? {}),
       openFreeze: (target) => setFreeze(target),
+      openLeave: (target) => setLeave(target),
       setBookingStatus: async (bookingId, status) => {
         const supabase = getSupabase();
         if (!supabase) return false;
@@ -135,6 +158,7 @@ export function OwnerActionsProvider({ children }: { children: ReactNode }) {
         onOpenChange={(o) => !o && setPayment(null)}
       />
       <FreezeDialog target={freeze} onClose={() => setFreeze(null)} />
+      <LeaveDialog target={leave} onClose={() => setLeave(null)} />
     </Ctx.Provider>
   );
 }
@@ -267,8 +291,8 @@ export function BookingDialog({
   seatId?: string | undefined;
   onOpenChange: (open: boolean) => void;
 }) {
-  const { t } = useTranslation();
-  const { branch, limits } = useBranch();
+  const { t, i18n } = useTranslation();
+  const { branch, limits, isOwner } = useBranch();
   const refresh = useRefreshBookings();
   const shifts = useShifts(branch?.id);
   const seats = useSeats(branch?.id);
@@ -284,7 +308,25 @@ export function BookingDialog({
   const [tokenMode, setTokenMode] = useState<PaymentMode>("cash");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [useCredit, setUseCredit] = useState(true);
+  const [credit, setCredit] = useState("");
+  const [confirmDup, setConfirmDup] = useState(false);
   const shiftList = shifts.data ?? [];
+  const history = useStudentBookings(student?.id, open);
+  const today = todayIST();
+  // Money paid on a booking the student left / ended early. Only owners can move payments (RLS).
+  const sources = useMemo(
+    () => (isOwner ? creditSources(history.data ?? [], today) : []),
+    [history.data, isOwner, today],
+  );
+  const available = totalCredit(sources);
+  const dups = overlappingActive(history.data ?? [], start, end);
+
+  useEffect(() => {
+    setUseCredit(true);
+    setCredit(available > 0 ? String(available) : "");
+    setConfirmDup(false);
+  }, [student?.id, available]);
 
   useEffect(() => {
     if (!open) return;
@@ -311,6 +353,8 @@ export function BookingDialog({
     locker_fee: toAmount(locker),
     discount: toAmount(discount),
   });
+  const creditUsed =
+    useCredit && available > 0 ? Math.min(toAmount(credit), available, Math.max(0, total)) : 0;
 
   const onSubmit = async (e: FormEvent) => {
     e.preventDefault();
@@ -319,7 +363,9 @@ export function BookingDialog({
     if (mask === 0) return setError(t("fees.invalid.shift"));
     if (!start || !end || end < start) return setError(t("fees.invalid.dates"));
     if (total < 0) return setError(t("fees.invalid.discount"));
-    if (toAmount(token) > total) return setError(t("fees.invalid.token"));
+    if (dups.length > 0 && !confirmDup) return setError(t("fees.dup.confirmFirst"));
+    if (toAmount(token) + creditUsed > total)
+      return setError(t(creditUsed > 0 ? "fees.credit.tooMuch" : "fees.invalid.token"));
     const supabase = getSupabase();
     if (!supabase) return setError(t("fees.err.FAILED"));
     setBusy(true);
@@ -360,6 +406,24 @@ export function BookingDialog({
       });
       if (payErr) toast.error(t("fees.tokenFailed"));
     }
+    // Carry money already paid on an old booking: the payment rows move, nothing is added.
+    if (creditUsed > 0) {
+      try {
+        let moved = 0;
+        for (const part of spreadCredit(sources, creditUsed)) {
+          moved += await moveCredit(supabase, {
+            fromBookingId: part.booking_id,
+            toBookingId: (data as { id: string }).id,
+            amount: part.take,
+            periodFrom: start,
+            periodTo: end,
+          });
+        }
+        if (moved > 0) toast.success(t("fees.credit.moved", { amount: formatINR(moved) }));
+      } catch {
+        toast.error(t("fees.credit.moveFailed"));
+      }
+    }
     await refresh();
     setBusy(false);
     toast.success(t("fees.booked"));
@@ -392,6 +456,72 @@ export function BookingDialog({
             <Label htmlFor="pick-student">{t("fees.student")}</Label>
             <StudentPicker branchId={branch.id} value={student} onChange={setStudent} />
           </div>
+          {student && dups.length > 0 && (
+            <div
+              role="alert"
+              className="space-y-2 rounded-2xl border border-amber-500/40 bg-amber-500/10 p-4 text-sm"
+            >
+              <p className="flex items-start gap-2 font-semibold">
+                <AlertTriangle className="mt-0.5 size-4 shrink-0 text-amber-600" aria-hidden />
+                {t("fees.dup.title", { name: student.name })}
+              </p>
+              <ul className="text-muted-foreground space-y-0.5 text-xs">
+                {dups.map((d) => (
+                  <li key={d.booking_id}>
+                    {d.seat_id
+                      ? t("seats.seatTitle", {
+                          seat: seats.data?.find((x) => x.id === d.seat_id)?.seat_no ?? "",
+                        })
+                      : t("fees.general")}{" "}
+                    · {formatDate(d.start_date, i18n.language)} –{" "}
+                    {formatDate(d.end_date, i18n.language)}
+                  </li>
+                ))}
+              </ul>
+              <p className="text-muted-foreground text-xs">{t("fees.dup.help")}</p>
+              <label className="flex min-h-11 items-center gap-3 font-medium">
+                <input
+                  type="checkbox"
+                  className="accent-primary size-5"
+                  checked={confirmDup}
+                  onChange={(e) => setConfirmDup(e.target.checked)}
+                />
+                {t("fees.dup.confirm")}
+              </label>
+            </div>
+          )}
+          {student && available > 0 && (
+            <div className="space-y-2 rounded-2xl border border-emerald-500/40 bg-emerald-500/10 p-4 text-sm">
+              <p className="flex items-start gap-2 font-semibold">
+                <PiggyBank className="mt-0.5 size-4 shrink-0 text-emerald-600" aria-hidden />
+                {t("fees.credit.title", { amount: formatINR(available) })}
+              </p>
+              <p className="text-muted-foreground text-xs">{t("fees.credit.help")}</p>
+              <label className="flex min-h-11 items-center gap-3 font-medium">
+                <input
+                  type="checkbox"
+                  className="accent-primary size-5"
+                  checked={useCredit}
+                  onChange={(e) => setUseCredit(e.target.checked)}
+                />
+                {t("fees.credit.use")}
+              </label>
+              {useCredit && (
+                <Field id="bk-credit" label={t("fees.credit.amount")}>
+                  <Input
+                    id="bk-credit"
+                    type="number"
+                    inputMode="decimal"
+                    min={0}
+                    max={available}
+                    value={credit}
+                    onChange={(e) => setCredit(e.target.value)}
+                    className="bg-background min-h-11"
+                  />
+                </Field>
+              )}
+            </div>
+          )}
           <Field id="bk-seat" label={t("fees.seat")}>
             <select
               id="bk-seat"
@@ -428,7 +558,7 @@ export function BookingDialog({
               <p className="text-muted-foreground text-sm">{t("fees.fullDay")}</p>
             )}
           </div>
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid gap-4 sm:grid-cols-2">
             <Field id="bk-start" label={t("fees.start")}>
               <Input
                 id="bk-start"
@@ -461,8 +591,13 @@ export function BookingDialog({
           <p className="bg-muted rounded-xl px-4 py-3 text-sm">
             {t("fees.totalLine", {
               total: formatINR(total),
-              due: formatINR(Math.max(0, total - toAmount(token))),
+              due: formatINR(Math.max(0, total - toAmount(token) - creditUsed)),
             })}
+            {creditUsed > 0 && (
+              <span className="mt-1 block text-xs text-emerald-700 dark:text-emerald-400">
+                {t("fees.credit.line", { amount: formatINR(creditUsed) })}
+              </span>
+            )}
           </p>
           {error && (
             <p role="alert" className="text-destructive text-sm">
@@ -511,7 +646,7 @@ export function PaymentDialog({
   onOpenChange: (open: boolean) => void;
 }) {
   const { t, i18n } = useTranslation();
-  const { branch, limits } = useBranch();
+  const { branch, limits, isOwner } = useBranch();
   const refresh = useRefreshBookings();
   const library = useLibraryName(branch?.org_id);
   const [student, setStudent] = useState<StudentLite | null>(null);
@@ -526,6 +661,13 @@ export function PaymentDialog({
   const [receipt, setReceipt] = useState<Receipt | null>(null);
   const [pdfBusy, setPdfBusy] = useState(false);
   const balances = useStudentBalances(student?.id);
+  const history = useStudentBookings(student?.id, open && isOwner);
+  const [moving, setMoving] = useState(false);
+  const paySources = useMemo(
+    () => (isOwner ? creditSources(history.data ?? [], todayIST(), bookingId) : []),
+    [history.data, isOwner, bookingId],
+  );
+  const payCredit = totalCredit(paySources);
 
   useEffect(() => {
     if (!open) return;
@@ -564,6 +706,35 @@ export function PaymentDialog({
     setAmount(row ? String(Math.max(0, Number(row.balance_due))) : "");
     setFrom(row?.start_date ?? "");
     setTo(row?.end_date ?? "");
+  };
+
+  const chosenRow = balances.data?.find((r) => r.booking_id === bookingId);
+  const chosenDue = Math.max(0, Number(chosenRow?.balance_due ?? 0));
+  const carry = Math.min(payCredit, chosenDue);
+
+  const useOldMoney = async () => {
+    const supabase = getSupabase();
+    if (!supabase || !chosenRow || carry <= 0) return;
+    setMoving(true);
+    setError(null);
+    try {
+      let moved = 0;
+      for (const part of spreadCredit(paySources, carry)) {
+        moved += await moveCredit(supabase, {
+          fromBookingId: part.booking_id,
+          toBookingId: chosenRow.booking_id,
+          amount: part.take,
+          periodFrom: chosenRow.start_date,
+          periodTo: chosenRow.end_date,
+        });
+      }
+      toast.success(t("fees.credit.moved", { amount: formatINR(moved) }));
+      await refresh();
+    } catch {
+      setError(t("fees.credit.moveFailed"));
+    } finally {
+      setMoving(false);
+    }
   };
 
   const onSubmit = async (e: FormEvent) => {
@@ -739,6 +910,25 @@ export function PaymentDialog({
                 </select>
               </Field>
             )}
+            {student && bookingId && carry > 0 && (
+              <div className="space-y-2 rounded-2xl border border-emerald-500/40 bg-emerald-500/10 p-4 text-sm">
+                <p className="flex items-start gap-2 font-semibold">
+                  <PiggyBank className="mt-0.5 size-4 shrink-0 text-emerald-600" aria-hidden />
+                  {t("fees.credit.title", { amount: formatINR(payCredit) })}
+                </p>
+                <p className="text-muted-foreground text-xs">{t("fees.credit.payHelp")}</p>
+                <Button
+                  type="button"
+                  variant="outline"
+                  className="bg-background min-h-11 w-full rounded-full"
+                  disabled={moving || !limits.writable}
+                  onClick={useOldMoney}
+                >
+                  {moving && <Loader2 className="animate-spin" aria-hidden />}
+                  {t("fees.credit.useNow", { amount: formatINR(carry) })}
+                </Button>
+              </div>
+            )}
             <Field id="pay-amount" label={t("fees.amount")}>
               <div className="relative">
                 <span className="text-muted-foreground pointer-events-none absolute inset-y-0 left-4 flex items-center text-lg font-semibold">
@@ -781,7 +971,7 @@ export function PaymentDialog({
                   <p className="text-muted-foreground text-xs">{t("fees.periodHelp")}</p>
                 </div>
               </div>
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid gap-3 sm:grid-cols-2">
                 <Field id="pay-from" label={t("fees.periodFrom")}>
                   <Input
                     id="pay-from"
@@ -887,7 +1077,7 @@ export function FreezeDialog({
               {t("fees.freezeHelp", { label: target?.label ?? "" })}
             </DialogDescription>
           </DialogHeader>
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid gap-4 sm:grid-cols-2">
             <Field id="fz-from" label={t("fees.start")}>
               <Input
                 id="fz-from"
@@ -939,6 +1129,201 @@ export function FreezeDialog({
             </Button>
           </DialogFooter>
         </form>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+// ---------- Mark as left (mid-season) ----------
+
+function useBookingBalance(bookingId: string | undefined) {
+  return useQuery({
+    queryKey: ["dues", "booking", bookingId],
+    enabled: !!bookingId,
+    staleTime: 0,
+    queryFn: async (): Promise<BalanceRow | null> => {
+      const supabase = getSupabase();
+      if (!supabase) return null;
+      const { data, error } = await supabase
+        .from("booking_balances")
+        .select(BALANCE_FIELDS)
+        .eq("booking_id", bookingId!)
+        .maybeSingle();
+      if (error) throw error;
+      return (data as BalanceRow | null) ?? null;
+    },
+  });
+}
+
+export function LeaveDialog({
+  target,
+  onClose,
+}: {
+  target: LeaveTarget | null;
+  onClose: () => void;
+}) {
+  const { t } = useTranslation();
+  const { isOwner, limits } = useBranch();
+  const refresh = useRefreshBookings();
+  const row = useBookingBalance(target?.bookingId);
+  const [choice, setChoice] = useState<"keep" | "refund">("keep");
+  const [refund, setRefund] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const today = todayIST();
+  const b = row.data;
+  const paid = Number(b?.paid ?? 0);
+  const unused = b ? unusedPaid(b, today) : 0;
+
+  useEffect(() => {
+    if (!target) return;
+    setChoice("keep");
+    setError(null);
+  }, [target]);
+  useEffect(() => {
+    setRefund(unused > 0 ? String(unused) : "");
+  }, [unused]);
+
+  const onConfirm = async () => {
+    if (!target || !b) return;
+    if (!limits.writable) return setError(t("fees.err.LOCKED"));
+    const amount = choice === "refund" ? toAmount(refund) : 0;
+    if (choice === "refund" && (amount <= 0 || amount > paid))
+      return setError(t("fees.leave.refundInvalid", { max: formatINR(paid) }));
+    const supabase = getSupabase();
+    if (!supabase) return setError(t("fees.err.FAILED"));
+    setBusy(true);
+    setError(null);
+    const { error: err } = await supabase
+      .from("bookings")
+      .update({ status: "left" })
+      .eq("id", target.bookingId);
+    if (err) {
+      setBusy(false);
+      return setError(t(`fees.err.${bookingErrorCode(err)}`));
+    }
+    if (amount > 0) {
+      try {
+        const done = await refundPaid(supabase, { bookingId: target.bookingId, amount });
+        toast.success(t("fees.leave.refunded", { amount: formatINR(done) }));
+      } catch {
+        toast.error(t("fees.leave.refundFailed"));
+      }
+    } else {
+      toast.success(t("fees.markedLeft"));
+    }
+    await refresh();
+    setBusy(false);
+    onClose();
+  };
+
+  return (
+    <Dialog open={!!target} onOpenChange={(o) => !o && !busy && onClose()}>
+      <DialogContent closeLabel={t("libraries.close")} className={dialogClass}>
+        <div className="space-y-4">
+          <DialogHeader className="pr-6 text-left">
+            <DialogTitle>{t("fees.leave.title", { name: target?.name ?? "" })}</DialogTitle>
+            <DialogDescription>{t("fees.leave.help")}</DialogDescription>
+          </DialogHeader>
+          {row.isLoading || !b ? (
+            <p className="text-muted-foreground text-sm">{t("fees.loading")}</p>
+          ) : (
+            <>
+              <dl className="bg-muted grid grid-cols-[1fr_auto] gap-x-3 gap-y-1.5 rounded-xl px-4 py-3 text-sm">
+                <dt className="text-muted-foreground">{t("fees.leave.paid")}</dt>
+                <dd className="text-right font-semibold">{formatINR(paid)}</dd>
+                <dt className="text-muted-foreground">
+                  {t("fees.leave.used", { used: usedDays(b, today), days: bookingDays(b) })}
+                </dt>
+                <dd className="text-right font-semibold">{formatINR(usedValue(b, today))}</dd>
+                <dt className="font-semibold">{t("fees.leave.unused")}</dt>
+                <dd className="text-right font-extrabold text-emerald-600 dark:text-emerald-400">
+                  {formatINR(unused)}
+                </dd>
+              </dl>
+              {paid > 0 && (
+                <div
+                  className="grid gap-2"
+                  role="radiogroup"
+                  aria-label={t("fees.leave.title", { name: "" })}
+                >
+                  <button
+                    type="button"
+                    role="radio"
+                    aria-checked={choice === "keep"}
+                    onClick={() => setChoice("keep")}
+                    className={cn(
+                      "rounded-xl border p-3 text-left text-sm",
+                      choice === "keep" ? "border-primary bg-primary/10" : "border-border",
+                    )}
+                  >
+                    <span className="block font-semibold">{t("fees.leave.keep")}</span>
+                    <span className="text-muted-foreground block text-xs">
+                      {t("fees.leave.keepHelp", { name: target?.name ?? "" })}
+                    </span>
+                  </button>
+                  {isOwner && (
+                    <button
+                      type="button"
+                      role="radio"
+                      aria-checked={choice === "refund"}
+                      onClick={() => setChoice("refund")}
+                      className={cn(
+                        "rounded-xl border p-3 text-left text-sm",
+                        choice === "refund" ? "border-primary bg-primary/10" : "border-border",
+                      )}
+                    >
+                      <span className="block font-semibold">{t("fees.leave.refund")}</span>
+                      <span className="text-muted-foreground block text-xs">
+                        {t("fees.leave.refundHelp")}
+                      </span>
+                    </button>
+                  )}
+                </div>
+              )}
+              {choice === "refund" && (
+                <Field id="lv-refund" label={t("fees.leave.refundAmount")}>
+                  <Input
+                    id="lv-refund"
+                    type="number"
+                    inputMode="decimal"
+                    min={0}
+                    max={paid}
+                    value={refund}
+                    onChange={(e) => setRefund(e.target.value)}
+                    className="min-h-11"
+                  />
+                </Field>
+              )}
+            </>
+          )}
+          {error && (
+            <p role="alert" className="text-destructive text-sm">
+              {error}
+            </p>
+          )}
+          <DialogFooter className="gap-2">
+            <Button
+              type="button"
+              variant="outline"
+              className="min-h-11 rounded-full"
+              disabled={busy}
+              onClick={onClose}
+            >
+              {t("libraries.cancel")}
+            </Button>
+            <Button
+              type="button"
+              variant="destructive"
+              className="min-h-11 rounded-full"
+              disabled={busy || !b}
+              onClick={onConfirm}
+            >
+              {busy && <Loader2 className="animate-spin" aria-hidden />}
+              {t("fees.markLeft")}
+            </Button>
+          </DialogFooter>
+        </div>
       </DialogContent>
     </Dialog>
   );

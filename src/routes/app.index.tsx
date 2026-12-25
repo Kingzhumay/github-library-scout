@@ -67,10 +67,6 @@ function Metric({
   const c = TONES[tone];
   return (
     <div className={cn("bg-card shadow-soft relative overflow-hidden rounded-[20px] p-4", c.ring)}>
-      <div
-        aria-hidden
-        className={cn("pointer-events-none absolute -top-8 -right-8 size-24 rounded-full", c.glow)}
-      />
       <span className={cn("flex size-10 items-center justify-center rounded-2xl", c.chip)}>
         <Icon className="size-5" strokeWidth={2} aria-hidden />
       </span>

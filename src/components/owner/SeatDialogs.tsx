@@ -462,7 +462,10 @@ export function SeatDetailsDialog({
                       variant="outline"
                       className="text-destructive min-h-11 rounded-full"
                       disabled={busy}
-                      onClick={() => changeStatus(b.id, "left", b.student?.name ?? "")}
+                      onClick={() => {
+                        onClose();
+                        owner.openLeave({ bookingId: b.id, name: b.student?.name ?? "" });
+                      }}
                     >
                       <LogOut strokeWidth={1.75} aria-hidden />
                       {t("fees.markLeft")}
