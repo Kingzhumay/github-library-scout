@@ -16,6 +16,7 @@ import {
 } from "@/components/ui/dialog";
 import { todayIST } from "@/lib/admin-data";
 import { useBranch } from "@/lib/branch-context";
+import { useTodayIST } from "@/lib/expiry-timer";
 import { bookingErrorCode, toAmount, whatsappUrl, type PaymentMode } from "@/lib/booking-helpers";
 import {
   ADMIN_UPI,
@@ -100,13 +101,14 @@ export function AdminPayDialog({
 }
 
 /** Amber (expiring) / red (expired) plan banner. Renders nothing when the plan is fine. */
-export function PlanBanner() {
+export function PlanBanner({ only }: { only?: "soon" | "expired" } = {}) {
   const { t } = useTranslation();
-  const { limits, isLoading } = useBranch();
+  const { limits, limitsReady, isLoading, branch } = useBranch();
   const [open, setOpen] = useState(false);
-  if (isLoading) return null;
-  const state = planWarning(limits.plan_expiry, todayIST());
-  if (!state) return null;
+  const today = useTodayIST();
+  if (isLoading || !limitsReady || !branch) return null;
+  const state = planWarning(limits.plan_expiry, today);
+  if (!state || (only && state !== only)) return null;
   return (
     <>
       <div
@@ -125,7 +127,7 @@ export function PlanBanner() {
           </p>
         </div>
         <Button className="min-h-11 shrink-0 rounded-full" onClick={() => setOpen(true)}>
-          {t("home.plan.pay")}
+          {state === "expired" ? t("home.plan.renew") : t("home.plan.pay")}
         </Button>
       </div>
       <AdminPayDialog open={open} onOpenChange={setOpen} />

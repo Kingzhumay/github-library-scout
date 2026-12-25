@@ -23,6 +23,7 @@ import { BranchProvider, useBranch } from "@/lib/branch-context";
 import { useAttentionCount } from "@/lib/booking-queries";
 import { OwnerActionsProvider, useOwnerActions } from "@/components/owner/BookingDialogs";
 import { BranchSettingsDialog } from "@/components/owner/BranchSettingsDialog";
+import { PlanBanner } from "@/components/owner/HomeDialogs";
 
 export function AppShell({ role, children }: { role: Role; children: ReactNode }) {
   if (role === "admin") return <Shell role={role}>{children}</Shell>;
@@ -137,6 +138,11 @@ function Shell({ role, children }: { role: Role; children: ReactNode }) {
               admin && "lg:max-w-6xl lg:px-8 lg:pb-10",
             )}
           >
+            {!admin && (
+              <div className="mb-4 empty:hidden">
+                <PlanBanner only="expired" />
+              </div>
+            )}
             {children}
           </main>
         </div>

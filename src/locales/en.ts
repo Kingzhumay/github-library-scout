@@ -613,6 +613,16 @@ export const en = {
       FAILED: "Something went wrong. Check your internet and try again.",
     },
   },
+  expiry: {
+    days_one: "{{count}} day left",
+    days_other: "{{count}} days left",
+    hours_one: "{{count}} hour left",
+    hours_other: "{{count}} hours left",
+    minutes_one: "{{count}} min left",
+    minutes_other: "{{count}} min left",
+    expired: "Expired",
+    title: "Subscription time left",
+  },
   home: {
     daysShort: "days",
     open: "Open",
@@ -635,7 +645,8 @@ export const en = {
     noPaymentsToday: "No payments recorded today.",
     plan: {
       soon: "Plan expiring soon. Renew now to avoid booking locks.",
-      expired: "Your plan has expired. Bookings and fees are locked until you renew.",
+      expired: "Subscription ended. Renew now. Bookings and fees stay locked until then.",
+      renew: "Renew now",
       pay: "Pay Subscription / Contact Admin",
     },
     pay: {

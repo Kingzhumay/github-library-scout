@@ -611,6 +611,16 @@ export const hi: Translation = {
       FAILED: "कुछ गड़बड़ हुई। इंटरनेट जाँचकर फिर कोशिश करें।",
     },
   },
+  expiry: {
+    days_one: "{{count}} दिन बाकी",
+    days_other: "{{count}} दिन बाकी",
+    hours_one: "{{count}} घंटा बाकी",
+    hours_other: "{{count}} घंटे बाकी",
+    minutes_one: "{{count}} मिनट बाकी",
+    minutes_other: "{{count}} मिनट बाकी",
+    expired: "खत्म",
+    title: "सब्सक्रिप्शन का बाकी समय",
+  },
   home: {
     daysShort: "दिन",
     open: "चालू",
@@ -633,7 +643,8 @@ export const hi: Translation = {
     noPaymentsToday: "आज कोई भुगतान दर्ज नहीं हुआ।",
     plan: {
       soon: "प्लान जल्द खत्म हो रहा है। बुकिंग लॉक से बचने के लिए अभी रिन्यू करें।",
-      expired: "आपका प्लान खत्म हो गया है। रिन्यू करने तक बुकिंग और फीस लॉक हैं।",
+      expired: "सब्सक्रिप्शन खत्म, रिन्यू करें। तब तक बुकिंग और फीस लॉक रहेंगी।",
+      renew: "अभी रिन्यू करें",
       pay: "सब्सक्रिप्शन भरें / एडमिन से संपर्क",
     },
     pay: {

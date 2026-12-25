@@ -154,3 +154,9 @@ Home (`src/routes/app.index.tsx`) placeholder se live dashboard bana: metric car
 - **Super Admin QR** `public/admin-upi-qr.jpg` with "Scan to pay" above the UPI ID on Income → receiving card and on the owner's "Pay Super Admin" dialog.
 - **Bug fixed**: Staff login created dialog — "Share on WhatsApp" button was cut off on phones; buttons now stack on small screens.
 - Not built: the pasted Step 13 (waitlist + ID cards) prompt — waiting for the owner to confirm.
+
+## Update 25 Dec 2026 (6) — Step 13B, 13C-1, 13C-2
+- 13B: app download button, super admin password reset, delete wrong subscription entry, read-only "Dashboard dekho". No migration.
+- 13C-1: Add library / Extend expiry save the payment to Income (`plan_history`) automatically. No migration.
+- 13C-2: Clock timer ("12 din baaki" / "3 ghante baaki" / "Khatam", IST) on admin library cards and in the owner header; amber within 7 days, red when expired. Open app turns read-only at IST midnight on its own (`branch-context` re-checks every minute; DB already blocks writes). Expired banner on every owner page → "Renew karo" (opens Pay Super Admin dialog until Step 13D). No migration. 118/118 tests, typecheck, build. Not clicked through live.
+- Next: 13C-3 Delete library, then 13D.

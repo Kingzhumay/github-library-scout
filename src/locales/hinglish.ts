@@ -617,6 +617,16 @@ export const hinglish: Translation = {
       FAILED: "Kuch gadbad hui. Internet check karke dobara try karein.",
     },
   },
+  expiry: {
+    days_one: "{{count}} din baaki",
+    days_other: "{{count}} din baaki",
+    hours_one: "{{count}} ghanta baaki",
+    hours_other: "{{count}} ghante baaki",
+    minutes_one: "{{count}} min baaki",
+    minutes_other: "{{count}} min baaki",
+    expired: "Khatam",
+    title: "Subscription ka bacha time",
+  },
   home: {
     daysShort: "din",
     open: "Chalu",
@@ -639,7 +649,8 @@ export const hinglish: Translation = {
     noPaymentsToday: "Aaj koi payment record nahi hua.",
     plan: {
       soon: "Plan jaldi khatam ho raha hai. Booking lock se bachne ke liye abhi renew karo.",
-      expired: "Aapka plan khatam ho gaya hai. Renew karne tak booking aur fees lock hain.",
+      expired: "Subscription khatam, renew karo. Tab tak booking aur fees lock rahengi.",
+      renew: "Renew karo",
       pay: "Subscription bharo / Admin se baat karo",
     },
     pay: {

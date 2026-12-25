@@ -184,7 +184,8 @@ function Page() {
         </span>
       </div>
 
-      <PlanBanner />
+      {/* Expired banner is shown on every owner page by AppShell. */}
+      <PlanBanner only="soon" />
 
       <div className="grid grid-cols-2 gap-3">
         <Metric

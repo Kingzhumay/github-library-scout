@@ -28,6 +28,7 @@ import { historyPeriod } from "@/lib/income-helpers";
 import { ResetPasswordDialog } from "@/components/admin/ResetPasswordDialog";
 import { OrgLogo } from "@/components/admin/OrgLogoPicker";
 import { useOrgLogos } from "@/lib/org-logo";
+import { ExpiryTimer } from "@/components/layout/ExpiryTimer";
 import { StatusBadge } from "@/components/admin/StatusBadge";
 import { LIBRARIES_PAGE_SIZE, formatDate, libraryStatus, type LibraryRow } from "@/lib/admin-data";
 import { getSupabase } from "@/lib/supabase";
@@ -244,6 +245,7 @@ function Page() {
                       <dd>{formatDate(org.plan_expiry, i18n.language)}</dd>
                     </div>
                   </dl>
+                  <ExpiryTimer expiry={org.plan_expiry} className="self-start" />
                   <div className="mt-auto flex flex-wrap gap-2">
                     <Button
                       variant="outline"

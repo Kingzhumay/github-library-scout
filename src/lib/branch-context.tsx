@@ -5,6 +5,7 @@ import { todayIST } from "@/lib/admin-data";
 import { planAllowsAnalytics } from "@/lib/analytics-helpers";
 import { getSupabase } from "@/lib/supabase";
 import { getViewAs } from "@/lib/view-as";
+import { planActive, useTodayIST } from "@/lib/expiry-timer";
 import { NO_PERMS, effectivePerms, planAllowsStaff, type StaffPerms } from "@/lib/staff-helpers";
 
 export type BranchRow = {
@@ -42,6 +43,8 @@ type BranchCtx = {
   branches: BranchRow[];
   branch: BranchRow | null;
   limits: OrgLimits;
+  /** False until the library's plan row has loaded (limits are placeholders until then). */
+  limitsReady: boolean;
   isLoading: boolean;
   isError: boolean;
   /** Super admin looking at a library in read-only mode. */
@@ -69,6 +72,7 @@ const Ctx = createContext<BranchCtx>({
   branches: [],
   branch: null,
   limits: NO_LIMITS,
+  limitsReady: false,
   isLoading: false,
   isError: false,
   viewAs: null,
@@ -135,6 +139,7 @@ export function BranchProvider({ children }: { children: ReactNode }) {
       return {
         max_seats: row?.plan?.max_seats ?? null,
         max_shifts: row?.plan?.max_shifts ?? null,
+        // Expiry part is re-checked every minute below, so an open app locks at IST midnight.
         writable:
           !viewOrg && !!row && !row.suspended && !!row.plan_expiry && row.plan_expiry >= todayIST(),
         plan_expiry: row?.plan_expiry ?? null,
@@ -145,6 +150,7 @@ export function BranchProvider({ children }: { children: ReactNode }) {
     },
   });
 
+  const today = useTodayIST();
   const isStaff = me.data?.role === "staff";
   const myPerms = useQuery({
     queryKey: ["my-staff-perms"],
@@ -178,7 +184,10 @@ export function BranchProvider({ children }: { children: ReactNode }) {
       perms: effectivePerms(viewOrg ? "owner" : me.data?.role, myPerms.data),
       branches: list,
       branch,
-      limits: org.data ?? NO_LIMITS,
+      limits: org.data
+        ? { ...org.data, writable: org.data.writable && planActive(org.data.plan_expiry, today) }
+        : NO_LIMITS,
+      limitsReady: !!org.data,
       isLoading: branches.isLoading || me.isLoading || (isStaff && myPerms.isLoading),
       isError: branches.isError,
       viewAs,
@@ -190,6 +199,7 @@ export function BranchProvider({ children }: { children: ReactNode }) {
       setSettingsOpen,
     };
   }, [
+    today,
     branches.data,
     branches.isLoading,
     branches.isError,

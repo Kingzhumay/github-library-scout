@@ -39,6 +39,7 @@ import { ACCENTS, getAccent, isDark, setAccent, setDark, type Accent } from "@/l
 import { signOut } from "@/lib/auth";
 import { useBranch } from "@/lib/branch-context";
 import { Logo } from "./Logo";
+import { ExpiryTimer } from "./ExpiryTimer";
 import { useMyOrgLogo } from "@/lib/org-logo";
 import { AnnouncementsSheet, useUnreadAnnouncements } from "./AnnouncementsSheet";
 import { HelpDialog } from "@/components/owner/HelpDialog";
@@ -66,7 +67,8 @@ export function AppHeader({ role }: { role: Role }) {
     setAccentState(getAccent());
   }, []);
 
-  const { branches, branch, setBranchId, setSettingsOpen, isOwner, perms } = useBranch();
+  const { branches, branch, setBranchId, setSettingsOpen, isOwner, perms, limits, limitsReady } =
+    useBranch();
   const orgLogo = useMyOrgLogo(role !== "admin" ? branch?.org_id : null);
   const menu = MENU.filter((m) => {
     if (role === "admin") return m.key !== "menu.staff";
@@ -148,6 +150,10 @@ export function AppHeader({ role }: { role: Role }) {
             </span>
           )}
         </div>
+
+        {role === "owner" && limitsReady && (
+          <ExpiryTimer expiry={limits.plan_expiry} className="max-[360px]:px-2" />
+        )}
 
         <button
           type="button"
