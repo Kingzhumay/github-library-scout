@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import { formatINR } from "@/lib/booking-helpers";
 
 /** upi://pay link any UPI app (GPay, PhonePe, Paytm) opens with the amount filled in. */
-export function upiLink(p: { upiId: string; payee: string; amount?: number; note?: string }) {
+function upiLink(p: { upiId: string; payee: string; amount?: number; note?: string }) {
   const q = new URLSearchParams({ pa: p.upiId.trim(), pn: p.payee.trim().slice(0, 40), cu: "INR" });
   if (p.amount && p.amount > 0) q.set("am", p.amount.toFixed(2));
   if (p.note) q.set("tn", p.note.slice(0, 60));

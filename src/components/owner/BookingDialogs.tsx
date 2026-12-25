@@ -249,7 +249,7 @@ export function StudentPicker({
     return () => clearTimeout(id);
   }, [input]);
   const list = useStudentPicker(branchId, search, !value);
-  const rows = list.data ?? [];
+  const rows = useMemo(() => list.data ?? [], [list.data]);
   const photoRows = useMemo(
     () =>
       [...rows, ...(value ? [value] : [])].map((s) => ({

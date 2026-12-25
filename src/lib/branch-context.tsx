@@ -97,7 +97,14 @@ export function BranchProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const me = useQuery({ queryKey: ["me"], staleTime: 5 * 60 * 1000, queryFn: fetchMyProfile });
-  const viewAs = me.data?.role === "super_admin" ? getViewAs() : null;
+  const rawViewAs = me.data?.role === "super_admin" ? getViewAs() : null;
+  const viewAsId = rawViewAs?.id ?? null;
+  const viewAsName = rawViewAs?.name ?? "";
+  // getViewAs() returns a new object each render; keep one stable object per id/name.
+  const viewAs = useMemo(
+    () => (viewAsId ? { id: viewAsId, name: viewAsName } : null),
+    [viewAsId, viewAsName],
+  );
   const viewOrg = viewAs?.id ?? null;
 
   // RLS returns only branches this user may access (owner: all of the org; staff: assigned).
@@ -228,6 +235,7 @@ export function BranchProvider({ children }: { children: ReactNode }) {
     branchId,
     settingsOpen,
     viewOrg,
+    viewAs,
   ]);
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;

@@ -32,9 +32,29 @@ export default tseslint.config(
           ],
         },
       ],
-      "react-refresh/only-export-components": ["warn", { allowConstantExport: true }],
+      "react-refresh/only-export-components": [
+        "warn",
+        {
+          allowConstantExport: true,
+          // Hooks/contexts kept next to the provider component they belong to.
+          allowExportNames: [
+            "useUnreadAnnouncements",
+            "useInstallAction",
+            "LibraryFormContext",
+            "useOwnerActions",
+            "useRefreshBookings",
+            "useBranch",
+          ],
+        },
+      ],
       "@typescript-eslint/no-unused-vars": "off",
     },
+  },
+  {
+    // shadcn/ui primitives export variants + components together by design.
+    // src/lib holds logic modules, not hot-reloaded component files.
+    files: ["src/components/ui/**/*.{ts,tsx}", "src/lib/**/*.{ts,tsx}"],
+    rules: { "react-refresh/only-export-components": "off" },
   },
   eslintPluginPrettier,
 );
