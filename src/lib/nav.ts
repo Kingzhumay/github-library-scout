@@ -1,5 +1,6 @@
 import {
   Armchair,
+  BadgePercent,
   BarChart3,
   Building2,
   CalendarPlus,
@@ -22,6 +23,7 @@ export type NavPath =
   | "/app/analytics"
   | "/admin"
   | "/admin/plans"
+  | "/admin/offers"
   | "/admin/announce"
   | "/admin/income";
 
@@ -40,6 +42,7 @@ export const OWNER_TABS: readonly NavItem[] = [
 export const ADMIN_TABS: readonly NavItem[] = [
   { to: "/admin", labelKey: "nav.libraries", icon: Building2 },
   { to: "/admin/plans", labelKey: "nav.plans", icon: Layers },
+  { to: "/admin/offers", labelKey: "nav.offers", icon: BadgePercent },
   { to: "/admin/announce", labelKey: "nav.announce", icon: Megaphone },
   { to: "/admin/income", labelKey: "nav.income", icon: IndianRupee },
 ];
