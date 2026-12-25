@@ -2,6 +2,7 @@ import { createContext, useContext, useEffect, useMemo, useState, type ReactNode
 import { useQuery } from "@tanstack/react-query";
 import { fetchMyProfile, type AppRole } from "@/lib/auth";
 import { todayIST } from "@/lib/admin-data";
+import { planAllowsAnalytics } from "@/lib/analytics-helpers";
 import { getSupabase } from "@/lib/supabase";
 
 export type BranchRow = {
@@ -25,6 +26,8 @@ export type OrgLimits = {
   plan_expiry: string | null;
   /** plans.features.expenses */
   expenses: boolean;
+  /** plans.features.analytics (missing key = allowed) */
+  analytics: boolean;
 };
 
 type BranchCtx = {
@@ -47,6 +50,7 @@ const NO_LIMITS: OrgLimits = {
   writable: false,
   plan_expiry: null,
   expenses: false,
+  analytics: false,
 };
 const noop = () => {};
 const Ctx = createContext<BranchCtx>({
@@ -120,6 +124,7 @@ export function BranchProvider({ children }: { children: ReactNode }) {
         writable: !!row && !row.suspended && !!row.plan_expiry && row.plan_expiry >= todayIST(),
         plan_expiry: row?.plan_expiry ?? null,
         expenses: row?.plan?.features?.["expenses"] === true,
+        analytics: !!row && planAllowsAnalytics(row.plan?.features),
       };
     },
   });

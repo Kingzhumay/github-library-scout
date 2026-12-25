@@ -82,9 +82,14 @@ Home (`src/routes/app.index.tsx`) placeholder se live dashboard bana: metric car
 - Recycle bin "Delete forever" ab photo wale students ke liye bhi chalta hai (pehle R2 objects, phir row).
 - Owner ko karna hai: R2 bucket, API token, 4 Worker secrets, CORS rule — `handoff/06-r2-photos.md`.
 - Typecheck, build, 46/46 tests pass. Koi migration nahi. Live R2 ke saath test nahi hua.
-- Agla: owner ne "Step 8" kaha, par Step 8 (Bookings + Fees) pehle ho chuka — owner se confirm karna hai.
+- (Step 8 pehle hi ho chuka tha.)
 
-
-## Deployment
-
-Cloudflare Worker `librarypro-foundation` now builds from this repo (`Kingzhumay/github-library-scout`, branch `main`) with `bun run build` + `npx wrangler deploy`. Build variables: `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY`. Runtime secrets: R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY, R2_BUCKET_NAME (or R2_BUCKET), SUPABASE_SERVICE_ROLE_KEY.
+## Update 25 Dec 2026 — Step 11 Owner Analytics
+- `/app/analytics` (avatar menu → Analytics): This Month / Last Month / Last 3 / Last 6 Months filter, branch name, Refresh button.
+- Cards: net profit (payments − expenses, green/red), Cash vs UPI %, average revenue per booked seat, new admissions vs students left.
+- Reports: 6-month collection vs expenses bars, today's shift-wise occupancy (bits 1/2/4/8), target exams of active students.
+- Gate: plan `features.analytics === false` shows a locked card (missing key = allowed); staff need `staff_permissions.can_view_analytics`. RLS still hides payments/expenses from staff without `can_collect_fees` / `can_view_expenses`.
+- "Students left" has no leave date in the schema, so it counts distinct students with a booking marked `left` that overlaps the period.
+- One fetch of 6 months of rows (only needed columns, max 10,000 rows each), staleTime 5 min, no polling.
+- Typecheck, build, 60/60 tests pass. No migration. Not yet checked with a live login.
+- Agla: Step 12 — owner se prompt lena hai.

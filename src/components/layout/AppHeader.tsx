@@ -145,6 +145,8 @@ export function AppHeader({ role }: { role: Role }) {
                   if (role === "owner" && m.key === "menu.settings") setSettingsOpen(true);
                   else if (role === "owner" && m.key === "menu.expenses")
                     void navigate({ to: "/app/expenses" });
+                  else if (role === "owner" && m.key === "menu.analytics")
+                    void navigate({ to: "/app/analytics" });
                   else if (m.key === "menu.announcements") openFeed();
                   else soon(t(m.key));
                 }}
