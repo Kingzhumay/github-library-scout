@@ -212,6 +212,8 @@ export function AppHeader({ role }: { role: Role }) {
                     void navigate({ to: "/app/referrals" });
                   else if (role === "owner" && m.key === "menu.staff")
                     void navigate({ to: "/app/staff" });
+                  else if (m.key === "menu.backup")
+                    void navigate({ to: role === "admin" ? "/admin/backup" : "/app/backup" });
                   else if (m.key === "menu.announcements") openFeed();
                   else soon(t(m.key));
                 }}

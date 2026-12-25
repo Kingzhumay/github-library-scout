@@ -17,7 +17,7 @@ Tum LibraryPro par kaam kar rahe ho: India ki study libraries ke liye phone-firs
 
 ## Agla step — yahin se shuru karo
 
-**Ab agla: Step 14** — B2 backup, data import, 30-din recycle-bin auto purge. **Spec owner se lo, khud mat banao.** Steps 1–12, 7b, 13A–13D, 13E-1 se 13E-5 (footer/polish) ho chuke (neeche dated entries dekho).
+**Ab agla: Step 14B** — recycle-bin auto-purge (owner ka spec 26 Dec): sirf **deleted students** (+ unki R2 photos) 30 din baad hamesha ke liye hatein. Purge se **10, 5 aur 2 din pehle** owner ko app ke andar reminder (bell + banner, push notification nahi) ki "backup le lo" — Backup page (`/app/backup`) ka link. Deleted libraries abhi auto-purge NAHI. Phir **Step 14C** — import: backup file (`librarypro-backup` JSON) upload karke jo-jo tables/cheezein chahiye select karo ya "Select all". B2 abhi nahi: owner ne backup "sirf button dabane par" chuna (14A ho gaya). Steps 1–12, 7b, 13A–13E, 14A ho chuke (neeche dated entries dekho).
 
 **⚠️ Live database check (25 Dec raat, public key se read-only):** live Supabase mein `20261225160000_library_soft_delete.sql`, `20261225170000_offers_payment_requests.sql`, `20261225180000_referrals.sql`, `20261225190000_branch_upi_qr.sql` **apply nahi hue the** (refunds, fee_plans, library_logo lage hue the). Supabase GitHub auto-apply in files ke liye nahi chala. Owner ko SQL Editor mein yeh 4 files isi order mein chalani hain. Tab tak in features ka fallback chalta hai (Offers/Payments "Database update needed", Subscription purana dialog, referral/QR chhupe). Step 7b R2 photos ho gaya (25 Dec); live chalane ke liye owner ko `handoff/06-r2-photos.md` ke steps (bucket, token, 4 Worker secrets, CORS) karne hain.
 
@@ -71,7 +71,13 @@ owner se unke Supabase project ka URL aur anon/publishable key secure tarike se 
 - Polish: login ka "Forgot password? WhatsApp" ab seedha Super Admin ka chat kholta hai (pehle contact picker); `src/lib/use-support-contact.ts` (ek page load par ek fetch). Account menu (owner/staff/admin) ke neeche chhota Privacy · Terms · version · "Designed & built by Pixel Domain Lab".
 - Locale keys `footer.*`, `legal.*` (en/hi/hinglish). Test `src/test/site-footer.test.tsx`. Koi migration nahi. Checks: 28 files / 194 tests, typecheck, lint (0/0), build; phone-size screenshot local dev par dekha (login + privacy). **Live click-through nahi hua.**
 
-**Agla: Step 14** — B2 backup, data import, 30-din recycle-bin auto purge. Spec owner se lo.
+~~Purana:~~ **Agla: Step 14** — B2 backup, data import, 30-din recycle-bin auto purge. Spec owner se lo.
+
+**26 Dec (Step 14A, manual backup):** Owner ka spec: backup **sirf button dabane par** (B2 nahi), purge sirf deleted students ka with 10/5/2 din pehle reminder, import mein select ya select all. Bana:
+- `src/lib/backup.ts` — `collectBackup()` user ke apne Supabase session se (RLS) saari tables padhta hai, 1000 rows/page; owner = apni org (`organizations` self, `branches`/`staff_permissions`/`plan_history`/`payment_requests` org_id se, `referral_rewards` referrer_org_id, branch tables `branch_id in`, `booking_freezes` booking ids ke chunks mein); Super Admin = poora platform (+ `plans`, `offers`, `announcements`, `platform_settings`). Order parents→children (`BACKUP_TABLES`) taaki 14C import isi order mein restore kare. Migration na chala ho (PGRST205/42P01) to table `skipped` mein. File: `{format:"librarypro-backup", version:1, created_at, app_version, scope, counts, skipped, tables}`, naam `librarypro-backup-<slug>-<IST date>.json`. `isBackupFile()` import ke liye. Photos file mein nahi (sirf `photo_path`).
+- Last backup time phone ke localStorage `lp:last-backup:<org_id|platform>` (`getLastBackup`/`setLastBackup`) — 14B reminders ise padh sakte hain. Owner ke backup par `audit_log` row `backup.download` (best effort; view-as mein nahi).
+- `src/components/layout/BackupPanel.tsx` + routes `/app/backup` (sirf owner; Super Admin view-as mein bhi) aur `/admin/backup` (saari libraries). Account menu → Backup ab in pages par jata hai (pehle "coming soon"). Download ke baad counts, "Dobara download" aur Share file (Web Share API ho to). 7+ din purana ya kabhi nahi → amber.
+- Locale keys `backup.*` (en/hi/hinglish). Test `src/test/backup.test.ts`. Koi migration nahi. Checks: 29 files / 201 tests, typecheck, lint, build. **Live login se download check karna hai.**
 
 ~~Purana:~~ **Agla: Step 13E-4b** — Super Admin referrals list (kaun kisko laya, status, ₹). Phir 13E-5 (footer/polish), phir Step 14 (owner se spec lo).
 

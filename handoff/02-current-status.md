@@ -205,3 +205,8 @@ Agla: Step 13E-3 (referral discount on the Subscription page).
 - Checks: 28 files / 194 tests, typecheck, lint, build; local phone-size screenshot. No migration. Not clicked through live.
 - Next: Step 14 (B2 backup, import, recycle-bin purge), spec from owner first.
 
+## Update 26 Dec 2026 — Step 14A manual backup
+- Owner spec (26 Dec): backup sirf button se (B2 nahi); auto-purge sirf deleted students (+ photos) with 10/5/2 din pehle in-app reminder; import mein tables select / select all.
+- Menu → Backup: owner `/app/backup` (apni library), Super Admin `/admin/backup` (saari libraries). Ek JSON file phone par download (`src/lib/backup.ts`, `BackupPanel.tsx`). RLS se padhta hai, missing tables skip. Photos file mein nahi.
+- 29 files / 201 tests, typecheck, lint, build pass. Koi migration nahi. Live login se check baaki.
+- Next: Step 14B auto-purge + reminders, phir 14C import. Detail `NEXT_PROMPT.md`.
