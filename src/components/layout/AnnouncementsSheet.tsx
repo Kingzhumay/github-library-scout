@@ -15,6 +15,8 @@ import { formatDateTimeIST, sortAnnouncements } from "@/lib/income-helpers";
 import { useMyAnnouncements } from "@/lib/income-queries";
 import { getSupabase } from "@/lib/supabase";
 import { cn } from "@/lib/utils";
+import type { PurgeReminder } from "@/lib/purge-helpers";
+import { PurgeReminderCard } from "@/components/owner/PurgeReminder";
 
 export function useUnreadAnnouncements(orgId: string | undefined) {
   const q = useMyAnnouncements(orgId);
@@ -28,10 +30,15 @@ export function AnnouncementsSheet({
   orgId,
   open,
   onOpenChange,
+  purgeReminder,
+  onPurgeSeen,
 }: {
   orgId: string | undefined;
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  /** Step 14B recycle-bin reminder, shown first while it applies. */
+  purgeReminder?: PurgeReminder | null;
+  onPurgeSeen?: () => void;
 }) {
   const { t, i18n } = useTranslation();
   const queryClient = useQueryClient();
@@ -48,6 +55,12 @@ export function AnnouncementsSheet({
     );
     if (!error) await queryClient.invalidateQueries({ queryKey: ["announcements", "mine", orgId] });
   };
+
+  // Opening the bell counts as seeing the reminder (banner and dot hide until the next stage).
+  useEffect(() => {
+    if (open && purgeReminder) onPurgeSeen?.();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, purgeReminder?.key]);
 
   useEffect(() => {
     if (!open || !read) return;
@@ -68,6 +81,9 @@ export function AnnouncementsSheet({
           <SheetDescription>{t("announce.feedHelp")}</SheetDescription>
         </SheetHeader>
         <div className="space-y-3 p-5 pt-2">
+          {purgeReminder && (
+            <PurgeReminderCard reminder={purgeReminder} onOpenBackup={() => onOpenChange(false)} />
+          )}
           {q.isLoading ? (
             Array.from({ length: 3 }, (_, i) => (
               <Skeleton key={i} className="h-24 rounded-[20px]" />
@@ -83,7 +99,7 @@ export function AnnouncementsSheet({
                 {t("libraries.retry")}
               </Button>
             </div>
-          ) : rows.length === 0 ? (
+          ) : rows.length === 0 && purgeReminder ? null : rows.length === 0 ? (
             <div className="bg-card shadow-soft rounded-[20px] px-5 py-10 text-center">
               <Megaphone
                 className="text-muted-foreground mx-auto size-8"

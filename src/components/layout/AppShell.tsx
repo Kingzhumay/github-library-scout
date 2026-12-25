@@ -27,6 +27,8 @@ import { pendingBadge } from "@/lib/payreq-helpers";
 import { OwnerActionsProvider, useOwnerActions } from "@/components/owner/BookingDialogs";
 import { BranchSettingsDialog } from "@/components/owner/BranchSettingsDialog";
 import { PlanBanner } from "@/components/owner/HomeDialogs";
+import { PurgeReminderBanner } from "@/components/owner/PurgeReminder";
+import { useAutoPurge, usePurgeReminder } from "@/lib/purge-queries";
 import { signOut } from "@/lib/auth";
 import { Button } from "@/components/ui/button";
 
@@ -55,6 +57,9 @@ function Shell({ role, children }: { role: Role; children: ReactNode }) {
   const owner = useOwnerActions();
   const attention = useAttentionCount(admin ? undefined : branch?.id);
   const pendingPayments = usePendingPaymentCount(admin);
+  // Step 14B: 30-day recycle-bin purge + owner reminder 10/5/2 days before.
+  useAutoPurge(admin || (!!branch && !libraryDeleted));
+  const purge = usePurgeReminder(branch?.org_id, !admin && isOwner && !libraryDeleted);
   // Referral WhatsApp link (/admin?join=1&...) opens Add library already filled (Step 13E-2).
   useEffect(() => {
     if (admin && readJoinPrefill(window.location.search)) setLibraryOpen(true);
@@ -184,6 +189,11 @@ function Shell({ role, children }: { role: Role; children: ReactNode }) {
                 {!admin && (
                   <div className="mb-4 empty:hidden">
                     <PlanBanner only="expired" />
+                  </div>
+                )}
+                {purge.reminder && !purge.dismissed && pathname !== "/app/backup" && (
+                  <div className="mb-4">
+                    <PurgeReminderBanner reminder={purge.reminder} onLater={purge.dismiss} />
                   </div>
                 )}
                 {children}

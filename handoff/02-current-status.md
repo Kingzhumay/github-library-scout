@@ -210,3 +210,9 @@ Agla: Step 13E-3 (referral discount on the Subscription page).
 - Menu → Backup: owner `/app/backup` (apni library), Super Admin `/admin/backup` (saari libraries). Ek JSON file phone par download (`src/lib/backup.ts`, `BackupPanel.tsx`). RLS se padhta hai, missing tables skip. Photos file mein nahi.
 - 29 files / 201 tests, typecheck, lint, build pass. Koi migration nahi. Live login se check baaki.
 - Next: Step 14B auto-purge + reminders, phir 14C import. Detail `NEXT_PROMPT.md`.
+
+## Update 26 Dec 2026 — Step 14B recycle-bin auto-purge + reminders
+- Deleted students 30 din baad apne aap hamesha ke liye hatte hain, R2 photo + thumb ke saath (`purgeDueStudents`, `src/lib/purge-students.functions.ts`). Cron nahi: app khulne par din mein ek baar (owner/staff → apni library, Super Admin → saari). Photo na hat sake to student rakha jata hai. Deleted libraries skip.
+- Owner ko 10, 5, 2 din pehle in-app reminder: banner + bell card, "Backup lo" → `/app/backup`. Is phone par baad ka backup ho to reminder nahi.
+- 30 files / 208 tests, typecheck, lint, build pass. Koi migration nahi. Live login se check baaki.
+- Next: Step 14C import (select / select all). Detail `NEXT_PROMPT.md`.

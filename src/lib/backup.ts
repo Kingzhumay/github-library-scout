@@ -225,9 +225,13 @@ export function getLastBackup(scope: BackupScope): Date | null {
   return d && !Number.isNaN(d.getTime()) ? d : null;
 }
 
+/** Fired on window after a backup is saved, so the recycle-bin reminder can hide. */
+export const BACKUP_SAVED_EVENT = "lp:backup-saved";
+
 export function setLastBackup(scope: BackupScope, at: Date): void {
   if (typeof window === "undefined") return;
   window.localStorage.setItem(lastBackupKey(scope), at.toISOString());
+  window.dispatchEvent(new Event(BACKUP_SAVED_EVENT));
 }
 
 /** Whole India-time days between two moments (0 = same day). */

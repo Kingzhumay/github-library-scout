@@ -1608,6 +1608,17 @@ export const en = {
       branches: "Branches",
     },
   },
+  purge: {
+    title: "Take a backup before deleted students go",
+    text_one: "{{count}} deleted student will be removed for good {{when}}.",
+    text_other: "{{count}} deleted students will be removed for good {{when}}.",
+    inDays_one: "in {{count}} day",
+    inDays_other: "in {{count}} days",
+    today: "today",
+    help: "Students stay in the recycle bin for 30 days, then they are deleted with their photo, bookings and fees. Take a backup if you may need them later.",
+    later: "Later",
+    backup: "Take backup",
+  },
   common: {
     comingSoon: "Coming in a later step",
     placeholder: "This screen will be built in a later step.",

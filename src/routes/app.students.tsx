@@ -87,7 +87,11 @@ function Page() {
     return () => clearTimeout(id);
   }, [input]);
 
-  const refresh = () => queryClient.invalidateQueries({ queryKey: ["students", branch?.id] });
+  const refresh = () =>
+    Promise.all([
+      queryClient.invalidateQueries({ queryKey: ["students", branch?.id] }),
+      queryClient.invalidateQueries({ queryKey: ["purge-reminder"] }),
+    ]);
 
   const run = async (
     action: (s: NonNullable<ReturnType<typeof getSupabase>>) => PromiseLike<{ error: unknown }>,

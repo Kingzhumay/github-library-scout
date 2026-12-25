@@ -47,6 +47,7 @@ import { useMyOrgLogo } from "@/lib/org-logo";
 import { AnnouncementsSheet, useUnreadAnnouncements } from "./AnnouncementsSheet";
 import { HelpDialog } from "@/components/owner/HelpDialog";
 import { useInstallAction } from "./InstallApp";
+import { usePurgeReminder } from "@/lib/purge-queries";
 
 const MENU = [
   { key: "menu.analytics", icon: BarChart3 },
@@ -93,7 +94,9 @@ export function AppHeader({ role }: { role: Role }) {
   const soon = (label: string) => toast(label, { description: t("common.comingSoon") });
   const branchName = branch?.name ?? t("auth.loading");
   const orgId = role === "owner" ? branch?.org_id : undefined;
-  const { unread } = useUnreadAnnouncements(orgId);
+  const { unread: unreadNews } = useUnreadAnnouncements(orgId);
+  const purge = usePurgeReminder(orgId, role === "owner" && isOwner);
+  const unread = unreadNews + (purge.reminder && !purge.dismissed ? 1 : 0);
   const [feedOpen, setFeedOpen] = useState(false);
   const [helpOpen, setHelpOpen] = useState(false);
   const install = useInstallAction();
@@ -336,7 +339,13 @@ export function AppHeader({ role }: { role: Role }) {
       {install.dialog}
       {role !== "admin" && <HelpDialog open={helpOpen} onClose={() => setHelpOpen(false)} />}
       {role === "owner" && (
-        <AnnouncementsSheet orgId={orgId} open={feedOpen} onOpenChange={setFeedOpen} />
+        <AnnouncementsSheet
+          orgId={orgId}
+          open={feedOpen}
+          onOpenChange={setFeedOpen}
+          purgeReminder={purge.reminder}
+          onPurgeSeen={purge.dismiss}
+        />
       )}
     </header>
   );

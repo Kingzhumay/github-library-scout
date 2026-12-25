@@ -1609,6 +1609,17 @@ export const hinglish: Translation = {
       branches: "Branches",
     },
   },
+  purge: {
+    title: "Deleted students hatne se pehle backup le lo",
+    text_one: "{{count}} deleted student {{when}} hamesha ke liye hat jayega.",
+    text_other: "{{count}} deleted students {{when}} hamesha ke liye hat jayenge.",
+    inDays_one: "{{count}} din mein",
+    inDays_other: "{{count}} din mein",
+    today: "aaj",
+    help: "Students 30 din recycle bin mein rehte hain, phir unki photo, bookings aur fees ke saath delete ho jaate hain. Baad mein zarurat pad sakti hai to backup le lo.",
+    later: "Baad mein",
+    backup: "Backup lo",
+  },
   common: {
     comingSoon: "Yeh baad ke step mein aayega",
     placeholder: "Yeh screen baad ke step mein banegi.",
