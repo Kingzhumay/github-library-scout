@@ -7,7 +7,7 @@ import {
   MessageCircle,
   Plus,
   Search,
-  Trash2,
+  Undo2,
   TrendingUp,
   Wallet,
 } from "lucide-react";
@@ -17,6 +17,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useOwnerActions } from "@/components/owner/BookingDialogs";
+import { HelpTip } from "@/components/owner/HelpTip";
+import { PaymentFixDialog, type FixPaymentTarget } from "@/components/owner/PaymentFixDialog";
 import { formatDate } from "@/lib/admin-data";
 import { useBranch } from "@/lib/branch-context";
 import { useShifts } from "@/lib/branch-queries";
@@ -75,7 +77,7 @@ function Page() {
   const { branch, limits, perms, isLoading, isError, isOwner } = useBranch();
   const owner = useOwnerActions();
   const queryClient = useQueryClient();
-  const [deleting, setDeleting] = useState<string | null>(null);
+  const [fix, setFix] = useState<FixPaymentTarget | null>(null);
   const [tab, setTab] = useState<Tab>("dues");
   const [input, setInput] = useState("");
   const [search, setSearch] = useState("");
@@ -172,30 +174,6 @@ function Page() {
         interpolation: { escapeValue: false },
       }),
     );
-
-  // Owner only: remove a payment entered by mistake (e.g. a test or a double entry).
-  const deletePayment = async (p: PaymentRow) => {
-    const ok = window.confirm(
-      t("fees.deleteConfirm", {
-        invoice: p.invoice_no ?? "—",
-        amount: formatINR(Number(p.amount)),
-        name: p.student?.name ?? "",
-      }),
-    );
-    if (!ok) return;
-    const supabase = getSupabase();
-    if (!supabase) return;
-    setDeleting(p.id);
-    const { error } = await supabase.from("payments").delete().eq("id", p.id);
-    setDeleting(null);
-    if (error) return void toast.error(t("fees.err.FAILED"));
-    toast.success(t("fees.deleted"));
-    await Promise.all(
-      ["payments", "dues", "analytics", "home"].map((k) =>
-        queryClient.invalidateQueries({ queryKey: [k] }),
-      ),
-    );
-  };
 
   const pdf = async (p: PaymentRow) => {
     try {
@@ -431,6 +409,13 @@ function Page() {
               </Button>
             ))}
           </div>
+          {isOwner && (
+            <p className="text-muted-foreground flex items-center gap-1 px-1 text-xs">
+              <Undo2 className="size-3.5 shrink-0" strokeWidth={1.75} aria-hidden />
+              {t("fees.fix.hint")}
+              <HelpTip text={t("help.items.refund.text")} />
+            </p>
+          )}
           {payments.isError && <p className="text-destructive text-sm">{t("fees.loadError")}</p>}
           {payments.isLoading &&
             Array.from({ length: 3 }, (_, i) => (
@@ -479,11 +464,23 @@ function Page() {
                   size="icon"
                   variant="ghost"
                   className="text-destructive size-11 rounded-full"
-                  aria-label={t("fees.deletePayment")}
-                  disabled={deleting === p.id || !limits.writable}
-                  onClick={() => void deletePayment(p)}
+                  aria-label={t("fees.fix.button")}
+                  title={t("fees.fix.button")}
+                  disabled={!limits.writable}
+                  onClick={() =>
+                    setFix({
+                      id: p.id,
+                      student_id: p.student_id,
+                      booking_id: p.booking_id,
+                      amount: Number(p.amount),
+                      mode: p.mode,
+                      paid_on: p.paid_on,
+                      invoice_no: p.invoice_no,
+                      name: p.student?.name ?? "—",
+                    })
+                  }
                 >
-                  <Trash2 strokeWidth={1.75} aria-hidden />
+                  <Undo2 strokeWidth={1.75} aria-hidden />
                 </Button>
               )}
               <Button size="icon" variant="ghost" className="size-11 rounded-full" asChild>
@@ -523,6 +520,7 @@ function Page() {
           )}
         </section>
       )}
+      <PaymentFixDialog target={fix} onClose={() => setFix(null)} />
     </div>
   );
 }

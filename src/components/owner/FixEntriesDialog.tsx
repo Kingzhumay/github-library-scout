@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { Eraser } from "lucide-react";
+import { Eraser, Receipt } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
@@ -11,10 +11,17 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { formatDate, todayIST } from "@/lib/admin-data";
-import { BALANCE_FIELDS, formatINR, type BalanceRow } from "@/lib/booking-helpers";
+import {
+  BALANCE_FIELDS,
+  formatINR,
+  type BalanceRow,
+  type PaymentMode,
+} from "@/lib/booking-helpers";
 import { getSupabase } from "@/lib/supabase";
 import { dialogClass } from "./BranchSettingsDialog";
 import { useOwnerActions } from "./BookingDialogs";
+import { HelpTip } from "./HelpTip";
+import { PaymentFixDialog, type FixPaymentTarget } from "./PaymentFixDialog";
 
 type Entry = BalanceRow & { name: string; seat_no: string | null };
 
@@ -70,12 +77,53 @@ function useRecentBookings(branchId: string | undefined, enabled: boolean) {
   });
 }
 
-/** Analytics → "Wrong or test entry?": pick a recent booking and remove it everywhere. */
+type RecentPay = {
+  id: string;
+  student_id: string;
+  booking_id: string | null;
+  amount: number;
+  mode: PaymentMode;
+  paid_on: string;
+  invoice_no: string | null;
+  student: { name: string } | null;
+};
+
+/** Payments saved in the last 30 days, newest first. */
+function useRecentPayments(branchId: string | undefined, enabled: boolean) {
+  return useQuery({
+    queryKey: ["payments", branchId, "recent-fix"],
+    enabled: !!branchId && enabled,
+    staleTime: 0,
+    queryFn: async (): Promise<RecentPay[]> => {
+      const supabase = getSupabase();
+      if (!supabase) return [];
+      const { data, error } = await supabase
+        .from("payments")
+        .select(
+          "id, student_id, booking_id, amount, mode, paid_on, invoice_no, student:students(name)",
+        )
+        .eq("branch_id", branchId!)
+        .gte("paid_on", daysAgo(todayIST(), 30))
+        .order("created_at", { ascending: false })
+        .limit(60);
+      if (error) throw error;
+      return (data ?? []) as unknown as RecentPay[];
+    },
+  });
+}
+
+/**
+ * Analytics → "Corrections": refund or remove a payment, or delete a booking
+ * that was entered by mistake. Numbers on this page update right after.
+ */
 export function FixEntriesCard({ branchId }: { branchId: string }) {
   const { t, i18n } = useTranslation();
   const owner = useOwnerActions();
   const [open, setOpen] = useState(false);
+  const [payOpen, setPayOpen] = useState(false);
+  const [fix, setFix] = useState<FixPaymentTarget | null>(null);
   const list = useRecentBookings(branchId, open);
+  const pays = useRecentPayments(branchId, payOpen);
 
   return (
     <section className="bg-card shadow-soft rounded-[20px] p-4">
@@ -86,13 +134,85 @@ export function FixEntriesCard({ branchId }: { branchId: string }) {
           <p className="text-muted-foreground mt-1 text-xs">{t("analytics.fix.help")}</p>
         </div>
       </div>
-      <Button
-        variant="outline"
-        className="mt-3 min-h-11 w-full rounded-full"
-        onClick={() => setOpen(true)}
-      >
-        {t("analytics.fix.open")}
-      </Button>
+      <div className="mt-3 grid gap-2 sm:grid-cols-2">
+        <div className="flex items-center gap-1">
+          <Button
+            variant="outline"
+            className="min-h-11 flex-1 rounded-full"
+            onClick={() => setPayOpen(true)}
+          >
+            <Receipt strokeWidth={1.75} aria-hidden />
+            {t("analytics.fix.openPayment")}
+          </Button>
+          <HelpTip text={t("help.items.refund.text")} />
+        </div>
+        <div className="flex items-center gap-1">
+          <Button
+            variant="outline"
+            className="min-h-11 flex-1 rounded-full"
+            onClick={() => setOpen(true)}
+          >
+            <Eraser strokeWidth={1.75} aria-hidden />
+            {t("analytics.fix.open")}
+          </Button>
+          <HelpTip text={t("help.items.incorrectEntry.text")} />
+        </div>
+      </div>
+
+      <Dialog open={payOpen} onOpenChange={setPayOpen}>
+        <DialogContent closeLabel={t("libraries.close")} className={dialogClass}>
+          <DialogHeader className="pr-6 text-left">
+            <DialogTitle>{t("analytics.fix.payListTitle")}</DialogTitle>
+            <DialogDescription>{t("analytics.fix.payHelp")}</DialogDescription>
+          </DialogHeader>
+          {pays.isLoading ? (
+            <p className="text-muted-foreground text-sm">{t("fees.loading")}</p>
+          ) : pays.isError ? (
+            <p className="text-destructive text-sm">{t("fees.loadError")}</p>
+          ) : (pays.data ?? []).length === 0 ? (
+            <p className="text-muted-foreground text-sm">{t("analytics.fix.payEmpty")}</p>
+          ) : (
+            <ul className="grid gap-2">
+              {(pays.data ?? []).map((p) => (
+                <li
+                  key={p.id}
+                  className="bg-muted flex items-center justify-between gap-3 rounded-xl p-3"
+                >
+                  <div className="min-w-0">
+                    <p className="truncate text-sm font-semibold">{p.student?.name ?? "—"}</p>
+                    <p className="text-muted-foreground text-xs">
+                      {p.invoice_no ?? "—"} · {formatDate(p.paid_on, i18n.language)} ·{" "}
+                      {t(`fees.${p.mode}`)}
+                    </p>
+                    <p className="text-xs font-semibold">{formatINR(Number(p.amount))}</p>
+                  </div>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    className="text-destructive min-h-11 shrink-0 rounded-full"
+                    onClick={() => {
+                      setPayOpen(false);
+                      setFix({
+                        id: p.id,
+                        student_id: p.student_id,
+                        booking_id: p.booking_id,
+                        amount: Number(p.amount),
+                        mode: p.mode,
+                        paid_on: p.paid_on,
+                        invoice_no: p.invoice_no,
+                        name: p.student?.name ?? "—",
+                      });
+                    }}
+                  >
+                    {t("fees.fix.button")}
+                  </Button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </DialogContent>
+      </Dialog>
+      <PaymentFixDialog target={fix} onClose={() => setFix(null)} />
 
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent closeLabel={t("libraries.close")} className={dialogClass}>

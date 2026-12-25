@@ -7,6 +7,7 @@ import {
   BarChart3,
   Bell,
   ChevronDown,
+  CircleHelp,
   Languages,
   LogOut,
   Megaphone,
@@ -37,6 +38,7 @@ import { signOut } from "@/lib/auth";
 import { useBranch } from "@/lib/branch-context";
 import { Logo } from "./Logo";
 import { AnnouncementsSheet, useUnreadAnnouncements } from "./AnnouncementsSheet";
+import { HelpDialog } from "@/components/owner/HelpDialog";
 
 const MENU = [
   { key: "menu.analytics", icon: BarChart3 },
@@ -74,6 +76,7 @@ export function AppHeader({ role }: { role: Role }) {
   const orgId = role === "owner" ? branch?.org_id : undefined;
   const { unread } = useUnreadAnnouncements(orgId);
   const [feedOpen, setFeedOpen] = useState(false);
+  const [helpOpen, setHelpOpen] = useState(false);
   const openFeed = () =>
     role === "admin" ? void navigate({ to: "/admin/announce" }) : setFeedOpen(true);
 
@@ -177,6 +180,12 @@ export function AppHeader({ role }: { role: Role }) {
                 {t(m.key)}
               </DropdownMenuItem>
             ))}
+            {role !== "admin" && (
+              <DropdownMenuItem className={itemClass} onSelect={() => setHelpOpen(true)}>
+                <CircleHelp className="size-5" strokeWidth={1.75} aria-hidden />
+                {t("menu.help")}
+              </DropdownMenuItem>
+            )}
             <DropdownMenuSub>
               <DropdownMenuSubTrigger className={itemClass}>
                 <Languages className="size-5" strokeWidth={1.75} aria-hidden />
@@ -253,6 +262,7 @@ export function AppHeader({ role }: { role: Role }) {
           </DropdownMenuContent>
         </DropdownMenu>
       </div>
+      {role !== "admin" && <HelpDialog open={helpOpen} onClose={() => setHelpOpen(false)} />}
       {role === "owner" && (
         <AnnouncementsSheet orgId={orgId} open={feedOpen} onOpenChange={setFeedOpen} />
       )}

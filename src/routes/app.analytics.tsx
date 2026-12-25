@@ -36,9 +36,10 @@ import {
   trendMax,
   type AnalyticsRange,
 } from "@/lib/analytics-helpers";
-import { useAnalyticsData, useAnalyticsPermission } from "@/lib/analytics-queries";
+import { useAnalyticsData, useAnalyticsPermission, windowStart } from "@/lib/analytics-queries";
 import { useBranch } from "@/lib/branch-context";
 import { FixEntriesCard } from "@/components/owner/FixEntriesDialog";
+import { RefundsCard } from "@/components/owner/RefundsCard";
 import { useShifts } from "@/lib/branch-queries";
 import { formatINR } from "@/lib/booking-helpers";
 import { cn } from "@/lib/utils";
@@ -181,6 +182,7 @@ function Page() {
   const refresh = () => {
     void qc.invalidateQueries({ queryKey: ["analytics"] });
     void qc.invalidateQueries({ queryKey: ["shifts"] });
+    void qc.invalidateQueries({ queryKey: ["refunds"] });
   };
 
   return (
@@ -392,6 +394,8 @@ function Page() {
               ))
             )}
           </Card>
+
+          <RefundsCard branchId={branch.id} windowFrom={windowStart(today)} from={from} to={to} />
 
           {isOwner && limits.writable && <FixEntriesCard branchId={branch.id} />}
 

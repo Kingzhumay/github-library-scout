@@ -21,6 +21,7 @@ export const en = {
     addLibrary: "Add library",
   },
   menu: {
+    help: "Help",
     open: "Account menu",
     analytics: "Analytics",
     expenses: "Expenses",
@@ -363,11 +364,31 @@ export const en = {
     },
   },
   fees: {
+    fix: {
+      button: "Refund / Remove",
+      title: "Refund or remove payment",
+      line: "{{name}} · {{amount}} · {{invoice}} · {{date}}",
+      refund: "Refund to student",
+      refundHelp: "You gave money back. Collected goes down and it shows under Refunds.",
+      remove: "Remove payment (saved by mistake)",
+      removeHelp:
+        "You marked it paid by mistake, or it is a test/double entry. It is removed from all totals.",
+      removeWarn: "{{amount}} will be removed from Collected and Analytics.",
+      amount: "Refund amount (₹)",
+      invalid: "Enter an amount above ₹0 and up to {{max}}.",
+      confirmRefund: "Refund",
+      confirmRemove: "Remove payment",
+      refunded: "{{amount}} refunded. Fees and Analytics updated.",
+      removed: "Payment of {{amount}} removed. Fees and Analytics updated.",
+      notLogged:
+        "Totals are updated, but the refund record wasn't saved (database update pending).",
+      hint: "Tap ↺ on a payment to refund it or remove a wrong entry.",
+    },
     renewMsg:
       "Namaste {{name}}, your booking at {{library}} ends on {{date}}. To keep your seat, please pay the next fee. Thank you!",
-    closeSeat: "Free the seat",
+    closeSeat: "Close booking",
     seatHelp:
-      "Pause = student is away a few days, end date moves ahead. Free the seat = booking stops today (time over, student left, or a wrong/test entry).",
+      "Collect fee = take payment. Move seat = shift the student to another seat. Close booking = the seat becomes free today.",
     remindPanel: {
       title: "{{count}} WhatsApp reminders to send",
       help: "Tap the green button. WhatsApp opens with the message ready, just press Send, then come back for the next one.",
@@ -378,20 +399,21 @@ export const en = {
         "Phone number looks wrong. Pick the contact in WhatsApp, or fix the number in Students.",
     },
     stop: {
-      title: "Why is the booking stopping?",
-      done: "Time is over",
-      doneHelp: "Booking finished normally. Seat becomes free today.",
-      left: "Student left in the middle",
-      leftHelp: "Seat becomes free today. You choose what happens to the days already paid.",
-      wrong: "Wrong or test entry",
+      title: "Why are you closing this booking?",
+      done: "Plan completed",
+      doneHelp: "The paid period is over. Seat is free from today.",
+      left: "Discontinued early",
+      leftHelp:
+        "Student stopped coming before the end date. You decide what to do with the unused money.",
+      wrong: "Incorrect entry",
       wrongHelp:
-        "Added by mistake, for testing, or you gave all the money back. The booking and its payments are removed from Fees and Analytics.",
+        "Added by mistake or for testing. The booking and its payments are removed from Fees and Analytics.",
       wrongPay: "{{amount}} of payments on this booking will be removed (full refund).",
       wrongNoPay: "No payments on this booking.",
       wrongStudent: "Also remove {{name}} from Students (recycle bin, can be restored for 30 days)",
-      confirm: "Free the seat",
-      confirmWrong: "Remove entry",
-      wrongDone: "Wrong entry removed. Fees and Analytics updated.",
+      confirm: "Close booking",
+      confirmWrong: "Delete entry",
+      wrongDone: "Incorrect entry deleted. Fees and Analytics updated.",
       wrongFailed: "Couldn't remove the entry fully. Check Payment history and try again.",
     },
     tab: {
@@ -466,15 +488,15 @@ export const en = {
     markLeft: "Mark as left",
     endConfirm: "End {{name}}'s booking? The seat becomes free.",
     leftConfirm: "Mark {{name}} as left? The seat becomes free.",
-    ended: "Booking ended",
-    markedLeft: "Marked as left",
+    ended: "Booking closed",
+    markedLeft: "Booking closed (discontinued)",
     deletePayment: "Delete payment",
     deleteConfirm:
       "Delete payment {{invoice}} of {{amount}} ({{name}})? Use this only for a wrong or test entry. It is removed from all totals.",
     deleted: "Payment deleted",
     dup: {
       title: "{{name}} already has an active booking on these dates",
-      help: "Saving makes a second booking and a second fee. To change the seat use Move seat; if the old one is a mistake, end it or mark it left first.",
+      help: "Saving makes a second booking and a second fee. To change the seat use Move seat; if the old booking is a mistake, close it first.",
       confirm: "Yes, this is a second booking (e.g. another shift)",
       confirmFirst:
         "This student already has a booking on these dates. Tick the box to book again.",
@@ -493,22 +515,20 @@ export const en = {
       useNow: "Use {{amount}} for this booking",
     },
     leave: {
-      title: "Free {{name}}'s seat",
+      title: "Close {{name}}'s booking",
       help: "The seat becomes free from today. Choose what happens to the days already paid for.",
       paid: "Paid on this booking",
       used: "Used {{used}} of {{days}} days",
       unused: "Not used yet",
-      keep: "Keep the money",
-      keepHelp:
-        "No refund. If {{name}} comes back, the unused money is offered for the new booking.",
+      keep: "Keep as credit",
+      keepHelp: "No refund. If {{name}} returns, the unused amount is adjusted in the new booking.",
       refund: "Refund now",
-      refundHelp:
-        "The refunded amount is taken off the payments, so Collected and Analytics show only money you kept.",
+      refundHelp: "The refund is subtracted from Collected and shown under Analytics → Refunds.",
       refundAmount: "Refund amount (₹)",
       refundInvalid: "Enter a refund above ₹0 and up to {{max}}.",
-      refunded: "Marked as left · {{amount}} refunded",
+      refunded: "Booking closed · {{amount}} refunded",
       refundFailed:
-        "Marked as left, but the refund couldn't be saved. Try again from Payment history.",
+        "Booking closed, but the refund couldn't be saved. Try again from Payment history.",
     },
     invalid: {
       student: "Choose a student.",
@@ -694,16 +714,78 @@ export const en = {
     feedEmpty: "No announcements right now.",
     new_badge: "NEW",
   },
+  help: {
+    title: "Help",
+    intro: "What each button does, in short.",
+    whatIsThis: "What is this?",
+    seatPanel:
+      "Collect fee: take money. Move seat: change seat. Close booking: free the seat (plan over, student stopped, or wrong entry).",
+    items: {
+      collectFee: {
+        title: "Collect fee",
+        text: "Record money received from a student. An invoice number is made automatically.",
+      },
+      moveSeat: {
+        title: "Move seat",
+        text: "Shift the student to another free seat. Fees stay the same.",
+      },
+      closeBooking: {
+        title: "Close booking",
+        text: "Frees the seat from today. You pick the reason.",
+      },
+      planCompleted: {
+        title: "Plan completed",
+        text: "The paid month is over. Seat becomes free.",
+      },
+      discontinued: {
+        title: "Discontinued early",
+        text: "Student stopped coming. Keep the unused money as credit, or refund it.",
+      },
+      incorrectEntry: {
+        title: "Incorrect entry",
+        text: "Booking added by mistake or for testing. Deletes it and its payments from all numbers.",
+      },
+      refund: {
+        title: "Refund / remove payment",
+        text: "Fees → Payment history → ↺, or Analytics → Corrections. Refund = money given back. Remove = marked paid by mistake.",
+      },
+      removePayment: {
+        title: "Remove payment",
+        text: "Use when you tapped Paid by mistake. Collected and Analytics go back to the right amount.",
+      },
+      refundsReport: {
+        title: "Refunds (Analytics)",
+        text: "Shows money refunded and wrong payments removed in the chosen period.",
+      },
+    },
+  },
   analytics: {
+    refunds: {
+      title: "Refunds",
+      refunded: "Refunded to students ({{count}})",
+      corrected: "Wrong payments removed ({{count}})",
+      note: "Already subtracted from Collected and Net profit.",
+      empty: "No refunds in this period.",
+      notReady:
+        "Refund records will appear after the database update (refunds migration) is applied.",
+      kind: {
+        refund: "Refund",
+        correction: "Removed (mistake)",
+      },
+    },
     fix: {
-      title: "Wrong or test entry?",
-      help: "Remove a booking you added by mistake or for testing. Its money and admission are taken out of these numbers.",
-      open: "Fix an entry",
+      payEmpty: "No payments in the last 30 days.",
+      payHelp: "Pick the payment to refund or remove.",
+      payListTitle: "Payments from the last 30 days",
+      openPayment: "Refund / remove payment",
+      title: "Corrections",
+      help: "Fix a wrong payment or delete a booking added by mistake. The numbers above update automatically.",
+      open: "Delete incorrect booking",
       listTitle: "Bookings from the last 30 days",
       empty: "No bookings in the last 30 days.",
-      pick: "Remove",
+      pick: "Delete",
       paid: "Paid {{amount}}",
-      status: { active: "Running", ended: "Ended", left: "Left" },
+      status: { active: "Running", ended: "Completed", left: "Discontinued" },
     },
     branch: "Branch: {{name}}",
     refresh: "Refresh",

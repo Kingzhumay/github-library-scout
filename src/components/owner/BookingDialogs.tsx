@@ -60,7 +60,7 @@ import { hhmm, type ShiftBit } from "@/lib/seat-helpers";
 import { getSupabase } from "@/lib/supabase";
 import { cn } from "@/lib/utils";
 import { downloadInvoicePdf } from "@/lib/invoice-pdf";
-import { moveCredit, refundPaid, useStudentBookings } from "@/lib/credit-actions";
+import { logRefund, moveCredit, refundPaid, useStudentBookings } from "@/lib/credit-actions";
 import {
   bookingDays,
   creditSources,
@@ -115,6 +115,7 @@ function useRefreshBookings() {
       queryClient.invalidateQueries({ queryKey: ["payments"] }),
       queryClient.invalidateQueries({ queryKey: ["analytics"] }),
       queryClient.invalidateQueries({ queryKey: ["home"] }),
+      queryClient.invalidateQueries({ queryKey: ["refunds"] }),
     ]);
 }
 
@@ -1248,8 +1249,34 @@ export function LeaveDialog({
     setBusy(true);
     setError(null);
     try {
+      const before = await supabase
+        .from("payments")
+        .select("amount, mode, invoice_no")
+        .eq("booking_id", target.bookingId)
+        .limit(200);
       const pay = await supabase.from("payments").delete().eq("booking_id", target.bookingId);
       if (pay.error) throw pay.error;
+      const rows = (before.data ?? []) as {
+        amount: number;
+        mode: PaymentMode;
+        invoice_no: string | null;
+      }[];
+      const sum = rows.reduce((a, r) => a + (Number(r.amount) || 0), 0);
+      if (sum > 0)
+        await logRefund(supabase, {
+          branch_id: b.branch_id,
+          student_id: b.student_id,
+          booking_id: target.bookingId,
+          amount: sum,
+          mode: rows[0]!.mode,
+          kind: "correction",
+          invoice_no:
+            rows
+              .map((r) => r.invoice_no)
+              .filter(Boolean)
+              .join(", ") || null,
+          note: null,
+        });
       const bk = await supabase
         .from("bookings")
         .update({ status: "cancelled" })

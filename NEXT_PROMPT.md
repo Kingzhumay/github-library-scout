@@ -26,6 +26,8 @@ Tum LibraryPro par kaam kar rahe ho: India ki study libraries ke liye phone-firs
 ~~Purana Step 1 text:~~
 owner se unke Supabase project ka URL aur anon/publishable key secure tarike se lo (public client env vars). Service role key browser mein kabhi nahi. Phir owner ko bolo Supabase SQL editor mein yeh chalayein: migration file → `supabase/tests/foundation_rules.test.sql` (expect `ALL TESTS PASSED`) → `supabase/seed_super_admin.sql` (placeholders bhar ke). Agar owner abhi connect nahi kar sakta, toh Step 1 skip karke kuch fake mat banao — sirf yeh poochho.
 
+**25 Dec (3):** Pause button hataya, "Close booking" naam, Help + ⓘ tips, payment Refund/Remove, Analytics Refunds card. Naya migration `20261225120000_refunds.sql` (refunds table) — owner check kare ki Supabase par apply hua. Detail `handoff/02-current-status.md`.
+
 ## Uske baad ki order (ek-ek karke, har ek ke baad ruko)
 2. ✅ **Login code likha (24 Dec):** `src/lib/supabase.ts` (browser-only client, `VITE_SUPABASE_URL` + `VITE_SUPABASE_PUBLISHABLE_KEY`), `src/lib/auth.tsx` (`fetchMyProfile`, `homeFor`, `RequireRole`, `signOut`), `/login` asli sign-in (`<mobile>@librarypro.app`), `/change-password` (must_change_password → false), `/app` owner/staff aur `/admin` super_admin gate, header logout = asli signOut, preview links hata diye. Build, typecheck, test pass. **Live Cloudflare par owner ke login se end-to-end check owner ko karna hai** (build variables set hone ke baad). Gate client-side hai; data RLS se protected.
 3. ✅ **Hosting decided (24 Dec):** Cloudflare Worker + TanStack Start server functions. Detail `handoff/04-decisions.md`. Env vars Cloudflare mein, repo mein nahi.

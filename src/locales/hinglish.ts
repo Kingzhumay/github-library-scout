@@ -23,6 +23,7 @@ export const hinglish: Translation = {
     addLibrary: "Library jodein",
   },
   menu: {
+    help: "Help",
     open: "Account menu",
     analytics: "Analytics",
     expenses: "Kharche",
@@ -369,11 +370,30 @@ export const hinglish: Translation = {
     },
   },
   fees: {
+    fix: {
+      button: "Refund / Remove",
+      title: "Payment refund ya remove karo",
+      line: "{{name}} · {{amount}} · {{invoice}} · {{date}}",
+      refund: "Student ko refund",
+      refundHelp: "Paise wapas diye. Collected ghatega aur Refunds mein dikhega.",
+      remove: "Payment remove karo (galti se save hua)",
+      removeHelp: "Galti se Paid daba diya, ya test/double entry hai. Saare totals se hat jaayega.",
+      removeWarn: "{{amount}} Collected aur Analytics se hat jaayega.",
+      amount: "Refund amount (₹)",
+      invalid: "₹0 se zyada aur {{max}} tak amount daalo.",
+      confirmRefund: "Refund",
+      confirmRemove: "Remove payment",
+      refunded: "{{amount}} refund hua. Fees aur Analytics update ho gaye.",
+      removed: "{{amount}} ka payment hat gaya. Fees aur Analytics update ho gaye.",
+      notLogged:
+        "Totals update ho gaye, par refund record save nahi hua (database update baaki hai).",
+      hint: "Payment par ↺ dabao: refund karo ya galat entry hatao.",
+    },
     renewMsg:
       "Namaste {{name}}, {{library}} mein aapki booking {{date}} ko khatam ho rahi hai. Seat rakhni hai to agli fees jama kar dijiye. Dhanyavaad!",
-    closeSeat: "Seat khaali karo",
+    closeSeat: "Close booking",
     seatHelp:
-      "Chhutti = student kuch din nahi aayega, end date aage badhegi. Seat khaali karo = booking aaj band (time poora, student chala gaya, ya galat/test entry).",
+      "Collect fee = paise lo. Move seat = student ko doosri seat do. Close booking = seat aaj se khaali.",
     remindPanel: {
       title: "{{count}} WhatsApp reminder bhejne hain",
       help: "Hara button dabao. WhatsApp message ke saath khulega, bas Send dabao, phir wapas aakar agla bhejo.",
@@ -384,20 +404,21 @@ export const hinglish: Translation = {
         "Phone number galat lag raha hai. WhatsApp mein contact khud chuno, ya Students mein number theek karo.",
     },
     stop: {
-      title: "Booking kyun band ho rahi hai?",
-      done: "Time poora ho gaya",
-      doneHelp: "Booking normal khatam hui. Seat aaj se khaali.",
-      left: "Student beech mein chhod gaya",
-      leftHelp: "Seat aaj se khaali. Bhare hue bache dinon ke paise ka kya karna hai, aap chuno.",
-      wrong: "Galat ya test entry",
+      title: "Booking kyun band kar rahe ho?",
+      done: "Plan completed",
+      doneHelp: "Paid time poora ho gaya. Seat aaj se khaali.",
+      left: "Discontinued early",
+      leftHelp:
+        "Student end date se pehle aana band kar diya. Bache paise ka kya karna hai, aap chuno.",
+      wrong: "Incorrect entry",
       wrongHelp:
-        "Galti se ya test ke liye add kiya, ya poore paise wapas de diye. Booking aur uske payments Fees aur Analytics se hat jaayenge.",
+        "Galti se ya test ke liye add kiya. Booking aur uske payments Fees aur Analytics se hat jaayenge.",
       wrongPay: "Is booking ke {{amount}} ke payments hat jaayenge (poora refund).",
       wrongNoPay: "Is booking par koi payment nahi hai.",
       wrongStudent: "{{name}} ko Students se bhi hatao (recycle bin, 30 din tak wapas la sakte ho)",
-      confirm: "Seat khaali karo",
-      confirmWrong: "Entry hatao",
-      wrongDone: "Galat entry hat gayi. Fees aur Analytics theek ho gaye.",
+      confirm: "Close booking",
+      confirmWrong: "Delete entry",
+      wrongDone: "Incorrect entry delete ho gayi. Fees aur Analytics update ho gaye.",
       wrongFailed: "Entry poori nahi hat payi. Payment history check karke phir try karo.",
     },
     tab: {
@@ -471,15 +492,15 @@ export const hinglish: Translation = {
     markLeft: "Left mark karein",
     endConfirm: "{{name}} ki booking khatam karein? Seat khali ho jayegi.",
     leftConfirm: "{{name}} ko left mark karein? Seat khali ho jayegi.",
-    ended: "Booking khatam hui",
-    markedLeft: "Left mark ho gaya",
+    ended: "Booking close ho gayi",
+    markedLeft: "Booking close (discontinued)",
     deletePayment: "Payment delete karo",
     deleteConfirm:
       "{{name}} ka {{amount}} wala payment {{invoice}} delete karein? Sirf galat ya test entry ke liye. Ye saare totals se hat jayega.",
     deleted: "Payment delete ho gaya",
     dup: {
       title: "{{name}} ki in dates par pehle se ek booking chal rahi hai",
-      help: "Save karne par doosri booking aur doosri fee banegi. Seat badalni hai to Move seat karo; purani booking galat hai to pehle use End ya Left karo.",
+      help: "Save karne par doosri booking aur doosri fee banegi. Seat badalni hai to Move seat karo; purani booking galat hai to pehle use close karo.",
       confirm: "Haan, ye doosri booking hai (jaise doosri shift)",
       confirmFirst:
         "Is student ki in dates par booking hai. Dobara book karne ke liye box tick karo.",
@@ -498,21 +519,20 @@ export const hinglish: Translation = {
       useNow: "{{amount}} is booking mein lagao",
     },
     leave: {
-      title: "{{name}} ki seat khaali karo",
+      title: "{{name}} ki booking close karo",
       help: "Aaj se seat khaali ho jayegi. Batao pehle se bhare dinon ke paise ka kya karna hai.",
       paid: "Is booking par diya",
       used: "{{days}} mein se {{used}} din use hue",
       unused: "Abhi use nahi hua",
-      keep: "Paisa rakho",
-      keepHelp:
-        "Refund nahi. {{name}} wapas aaye to bacha paisa nayi booking mein lagane ka option milega.",
+      keep: "Credit mein rakho",
+      keepHelp: "Refund nahi. {{name}} wapas aaye to bacha paisa nayi booking mein adjust hoga.",
       refund: "Abhi refund karo",
-      refundHelp:
-        "Refund amount payments se ghategi, taaki Collected aur Analytics mein sirf aapke paas raha paisa dikhe.",
+      refundHelp: "Refund Collected se ghatega aur Analytics → Refunds mein dikhega.",
       refundAmount: "Refund amount (₹)",
       refundInvalid: "₹0 se zyada aur {{max}} tak refund daalo.",
-      refunded: "Left mark hua · {{amount}} refund",
-      refundFailed: "Left mark hua, par refund save nahi hua. Payment history se phir try karo.",
+      refunded: "Booking close · {{amount}} refund hua",
+      refundFailed:
+        "Booking close hui, par refund save nahi hua. Payment history se phir try karo.",
     },
     invalid: {
       student: "Student chunein.",
@@ -698,16 +718,71 @@ export const hinglish: Translation = {
     feedEmpty: "Abhi koi announcement nahi hai.",
     new_badge: "NAYA",
   },
+  help: {
+    title: "Help",
+    intro: "Kaunsa button kya karta hai, short mein.",
+    whatIsThis: "Ye kya hai?",
+    seatPanel:
+      "Collect fee: paise lo. Move seat: seat badlo. Close booking: seat khaali karo (plan poora, student ne chhoda, ya galat entry).",
+    items: {
+      collectFee: {
+        title: "Collect fee",
+        text: "Student se mile paise save karo. Invoice number apne aap banta hai.",
+      },
+      moveSeat: {
+        title: "Move seat",
+        text: "Student ko doosri khaali seat par shift karo. Fees same rahegi.",
+      },
+      closeBooking: { title: "Close booking", text: "Seat aaj se khaali. Reason aap chunte ho." },
+      planCompleted: { title: "Plan completed", text: "Paid mahina poora ho gaya. Seat khaali." },
+      discontinued: {
+        title: "Discontinued early",
+        text: "Student ne aana band kiya. Bacha paisa credit mein rakho ya refund karo.",
+      },
+      incorrectEntry: {
+        title: "Incorrect entry",
+        text: "Galti ya test wali booking. Booking aur payments saare numbers se hat jaate hain.",
+      },
+      refund: {
+        title: "Refund / remove payment",
+        text: "Fees → Payment history → ↺, ya Analytics → Corrections. Refund = paise wapas diye. Remove = galti se Paid dabaya.",
+      },
+      removePayment: {
+        title: "Remove payment",
+        text: "Galti se Paid daba diya? Isse Collected aur Analytics sahi ho jaate hain.",
+      },
+      refundsReport: {
+        title: "Refunds (Analytics)",
+        text: "Chune hue time mein kitna refund hua aur kitne galat payments hataye.",
+      },
+    },
+  },
   analytics: {
+    refunds: {
+      title: "Refunds",
+      refunded: "Students ko refund ({{count}})",
+      corrected: "Galat payments hataye ({{count}})",
+      note: "Ye Collected aur Net profit se pehle hi ghat chuka hai.",
+      empty: "Is period mein koi refund nahi.",
+      notReady: "Database update (refunds migration) lagne ke baad refund records yahan dikhenge.",
+      kind: {
+        refund: "Refund",
+        correction: "Hataya (galti)",
+      },
+    },
     fix: {
-      title: "Galat ya test entry?",
-      help: "Galti se ya test ke liye ki gayi booking hatao. Uska paisa aur admission in numbers se nikal jaayega.",
-      open: "Entry theek karo",
+      payEmpty: "Pichhle 30 din mein koi payment nahi.",
+      payHelp: "Jo payment refund ya remove karna hai use chuno.",
+      payListTitle: "Pichhle 30 din ke payments",
+      openPayment: "Payment refund / remove",
+      title: "Corrections",
+      help: "Galat payment theek karo ya galti se bani booking delete karo. Upar ke numbers apne aap update honge.",
+      open: "Incorrect booking delete karo",
       listTitle: "Pichhle 30 din ki bookings",
       empty: "Pichhle 30 din mein koi booking nahi.",
-      pick: "Hatao",
+      pick: "Delete",
       paid: "{{amount}} diye",
-      status: { active: "Chal rahi", ended: "Khatam", left: "Chhod gaya" },
+      status: { active: "Chal rahi", ended: "Completed", left: "Discontinued" },
     },
     branch: "Branch: {{name}}",
     refresh: "Refresh",

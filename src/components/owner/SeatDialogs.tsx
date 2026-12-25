@@ -5,7 +5,6 @@ import {
   CalendarPlus,
   LogOut,
   Loader2,
-  Snowflake,
   Trash2,
   UserPlus,
   Wallet,
@@ -41,6 +40,7 @@ import { dialogClass } from "./BranchSettingsDialog";
 import { bookingErrorCode } from "@/lib/booking-helpers";
 import { selectClass, useOwnerActions } from "./BookingDialogs";
 import { ViewableAvatar } from "./StudentAvatar";
+import { HelpTip } from "./HelpTip";
 
 const MAX_BULK = 500;
 
@@ -424,23 +424,7 @@ export function SeatDetailsDialog({
                     <Button
                       size="sm"
                       variant="outline"
-                      className="min-h-11 rounded-full"
-                      disabled={busy}
-                      onClick={() => {
-                        onClose();
-                        owner.openFreeze({
-                          bookingId: b.id,
-                          label: `${b.student?.name ?? ""} · ${seat?.seat_no ?? ""}`,
-                        });
-                      }}
-                    >
-                      <Snowflake strokeWidth={1.75} aria-hidden />
-                      {t("fees.freeze")}
-                    </Button>
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      className="text-destructive min-h-11 rounded-full"
+                      className="text-destructive col-span-2 min-h-11 rounded-full"
                       disabled={busy}
                       onClick={() => {
                         onClose();
@@ -450,9 +434,10 @@ export function SeatDetailsDialog({
                       <LogOut strokeWidth={1.75} aria-hidden />
                       {t("fees.closeSeat")}
                     </Button>
-                    <p className="text-muted-foreground col-span-2 text-xs leading-snug">
-                      {t("fees.seatHelp")}
-                    </p>
+                    <div className="text-muted-foreground col-span-2 flex items-start gap-1 text-xs leading-snug">
+                      <p className="flex-1">{t("fees.seatHelp")}</p>
+                      <HelpTip text={t("help.seatPanel")} />
+                    </div>
                   </div>
                 )}
                 {moving?.id === b.id && (

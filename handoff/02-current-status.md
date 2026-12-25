@@ -125,3 +125,12 @@ Home (`src/routes/app.index.tsx`) placeholder se live dashboard bana: metric car
 - **Photo bug:** viewer opened behind the seat dialog (z-50 vs z-70). `DialogContent` now takes `overlayClassName`; viewer uses z-[85]/z-[90].
 - **Super admin on laptop:** main + header widen to `lg:max-w-6xl` (was capped at 3xl next to the sidebar).
 - No migration. Typecheck, build, 80/80 tests. Not clicked through live.
+
+## Update 25 Dec 2026 (3) — Professional names, Help, Refunds
+- **Pause (Chhutti) button removed** from the seat panel (fees are monthly). `FreezeDialog`/`booking_freezes` code stays but nothing opens it.
+- **"Free the seat" → "Close booking"** (hi: बुकिंग बंद करें). Reasons renamed: *Plan completed* / *Discontinued early* / *Incorrect entry*; confirm buttons *Close booking* / *Delete entry*. "Keep the money" → *Keep as credit*.
+- **Help:** avatar menu → Help (`HelpDialog`, short line per feature). ⓘ `HelpTip` popovers on the seat panel, Fees → Payment history, Analytics Corrections and Refunds.
+- **Refund / remove a payment** (`PaymentFixDialog`, owner): Fees → Payment history ↺ button (replaces the trash icon) and Analytics → Corrections → "Refund / remove payment" (last 30 days). Refund = full or part amount back (row reduced or deleted). Remove = marked paid by mistake (row deleted). Collected, Net profit, Home and Fees update at once.
+- **Refund log:** new migration `supabase/migrations/20261225120000_refunds.sql` → `public.refunds` (kind `refund` | `correction`, RLS like payments: read needs `can_collect_fees`, owner-only insert/delete, plan lock). Written by payment fix, Close booking → Discontinued → Refund now, and Incorrect entry (as correction). Idempotent SQL.
+- **Analytics → Refunds card:** refunded total + count, wrong payments removed, last 10 lines for the chosen range. Until the migration runs the card shows a "database update pending" note and refund/remove still work (just not logged).
+- Typecheck, build, 81/81 tests. Live click-through baaki. **Owner:** confirm the migration applied in Supabase (or run the file in SQL editor).
