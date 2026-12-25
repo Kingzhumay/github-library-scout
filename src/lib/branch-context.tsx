@@ -4,6 +4,7 @@ import { fetchMyProfile, type AppRole } from "@/lib/auth";
 import { todayIST } from "@/lib/admin-data";
 import { planAllowsAnalytics } from "@/lib/analytics-helpers";
 import { getSupabase } from "@/lib/supabase";
+import { NO_PERMS, effectivePerms, planAllowsStaff, type StaffPerms } from "@/lib/staff-helpers";
 
 export type BranchRow = {
   id: string;
@@ -28,11 +29,15 @@ export type OrgLimits = {
   expenses: boolean;
   /** plans.features.analytics (missing key = allowed) */
   analytics: boolean;
+  /** plans.features.staff */
+  staff: boolean;
 };
 
 type BranchCtx = {
   role: AppRole | null;
   isOwner: boolean;
+  /** What this login may do: owners everything, staff their staff_permissions row. */
+  perms: StaffPerms;
   branches: BranchRow[];
   branch: BranchRow | null;
   limits: OrgLimits;
@@ -51,11 +56,13 @@ const NO_LIMITS: OrgLimits = {
   plan_expiry: null,
   expenses: false,
   analytics: false,
+  staff: false,
 };
 const noop = () => {};
 const Ctx = createContext<BranchCtx>({
   role: null,
   isOwner: false,
+  perms: NO_PERMS,
   branches: [],
   branch: null,
   limits: NO_LIMITS,
@@ -125,20 +132,46 @@ export function BranchProvider({ children }: { children: ReactNode }) {
         plan_expiry: row?.plan_expiry ?? null,
         expenses: row?.plan?.features?.["expenses"] === true,
         analytics: !!row && planAllowsAnalytics(row.plan?.features),
+        staff: !!row && planAllowsStaff(row.plan?.features),
       };
     },
   });
 
+  const isStaff = me.data?.role === "staff";
+  const myPerms = useQuery({
+    queryKey: ["my-staff-perms"],
+    enabled: isStaff,
+    staleTime: 5 * 60 * 1000,
+    queryFn: async () => {
+      const supabase = getSupabase();
+      if (!supabase) return null;
+      const { data: auth } = await supabase.auth.getUser();
+      if (!auth.user) return null;
+      const { data, error } = await supabase
+        .from("staff_permissions")
+        .select(
+          "branch_ids, can_view_seats, can_add_students, can_collect_fees, can_view_analytics, can_view_expenses",
+        )
+        .eq("user_id", auth.user.id)
+        .maybeSingle();
+      if (error) throw error;
+      return data as (Partial<StaffPerms> & { branch_ids: string[] }) | null;
+    },
+  });
+
   const value = useMemo<BranchCtx>(() => {
-    const list = branches.data ?? [];
+    const all = branches.data ?? [];
+    // Staff only see the branches assigned to them (RLS already filters; this keeps it explicit).
+    const list = isStaff ? all.filter((b) => (myPerms.data?.branch_ids ?? []).includes(b.id)) : all;
     const branch = list.find((b) => b.id === branchId) ?? list[0] ?? null;
     return {
       role: me.data?.role ?? null,
       isOwner: me.data?.role === "owner",
+      perms: effectivePerms(me.data?.role, myPerms.data),
       branches: list,
       branch,
       limits: org.data ?? NO_LIMITS,
-      isLoading: branches.isLoading || me.isLoading,
+      isLoading: branches.isLoading || me.isLoading || (isStaff && myPerms.isLoading),
       isError: branches.isError,
       setBranchId: (id: string) => {
         window.localStorage.setItem(STORAGE_KEY, id);
@@ -153,6 +186,9 @@ export function BranchProvider({ children }: { children: ReactNode }) {
     branches.isError,
     me.data,
     me.isLoading,
+    isStaff,
+    myPerms.data,
+    myPerms.isLoading,
     org.data,
     branchId,
     settingsOpen,

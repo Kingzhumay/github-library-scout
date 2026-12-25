@@ -81,15 +81,16 @@ const ICONS: Record<ExpenseCategory, LucideIcon> = {
 function Page() {
   const { t, i18n } = useTranslation();
   const qc = useQueryClient();
-  const { branch, limits, isOwner, isLoading, isError } = useBranch();
+  const { branch, limits, isOwner, perms, isLoading, isError } = useBranch();
   const [category, setCategory] = useState<ExpenseCategory | "all">("all");
   const [page, setPage] = useState(0);
   const [addOpen, setAddOpen] = useState(false);
   const [toDelete, setToDelete] = useState<ExpenseRow | null>(null);
   const [busy, setBusy] = useState(false);
   const enabled = limits.expenses;
-  const month = useMonthExpenses(branch?.id, enabled);
-  const list = useExpenses(branch?.id, category, page, enabled);
+  const allowed = perms.can_view_expenses;
+  const month = useMonthExpenses(branch?.id, enabled && allowed);
+  const list = useExpenses(branch?.id, category, page, enabled && allowed);
 
   if (isLoading) {
     return (
@@ -108,6 +109,15 @@ function Page() {
       <section className="bg-card shadow-soft rounded-lg px-6 py-10 text-center">
         <h1 className="text-2xl font-bold tracking-tight">{t("menu.expenses")}</h1>
         <p className="text-muted-foreground mt-3 text-sm">{t("seats.noBranch")}</p>
+      </section>
+    );
+  }
+
+  if (!allowed) {
+    return (
+      <section className="bg-card shadow-soft rounded-lg px-6 py-10 text-center">
+        <h1 className="text-2xl font-bold tracking-tight">{t("menu.expenses")}</h1>
+        <p className="text-muted-foreground mt-3 text-sm">{t("staff.noAccess")}</p>
       </section>
     );
   }

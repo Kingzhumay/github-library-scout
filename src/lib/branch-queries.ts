@@ -56,7 +56,7 @@ export function useActiveBookings(branchId: string | undefined) {
       const { data, error } = await supabase
         .from("bookings")
         .select(
-          "id, seat_id, student_id, slot_mask, start_date, end_date, student:students(name, phone)",
+          "id, seat_id, student_id, slot_mask, start_date, end_date, student:students(name, phone, thumb_path, photo_path)",
         )
         .eq("branch_id", branchId!)
         .eq("status", "active")

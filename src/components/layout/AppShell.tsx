@@ -41,11 +41,28 @@ function Shell({ role, children }: { role: Role; children: ReactNode }) {
   const pathname = useLocation({ select: (l) => l.pathname });
   const navigate = useNavigate();
   const admin = role === "admin";
-  const { branch } = useBranch();
+  const { branch, perms, isOwner } = useBranch();
   const owner = useOwnerActions();
   const attention = useAttentionCount(admin ? undefined : branch?.id);
-  const tabs = admin ? ADMIN_TABS : attention.data ? ownerTabs(attention.data) : OWNER_TABS;
-  const actions = admin ? ADMIN_ACTIONS : OWNER_ACTIONS;
+  const tabs = admin
+    ? ADMIN_TABS
+    : isOwner
+      ? attention.data
+        ? ownerTabs(attention.data)
+        : OWNER_TABS
+      : ownerTabs(attention.data ?? 0, {
+          seats: perms.can_view_seats,
+          fees: perms.can_collect_fees,
+          analytics: perms.can_view_analytics,
+        });
+  const actions = admin
+    ? ADMIN_ACTIONS
+    : OWNER_ACTIONS.filter(
+        (a) =>
+          !(a.labelKey === "actions.collectFee" && !perms.can_collect_fees) &&
+          !(a.labelKey === "actions.newBooking" && !perms.can_add_students) &&
+          !(a.labelKey === "actions.addStudent" && !perms.can_add_students),
+      );
 
   return (
     <LibraryFormContext.Provider value={() => setLibraryOpen(true)}>

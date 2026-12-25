@@ -29,7 +29,7 @@ const fields = [
   ["city", "city", "text"],
 ] as const;
 const selectClass =
-  "border-input bg-transparent min-h-11 w-full rounded-xl border px-3 text-sm focus-visible:ring-3 focus-visible:ring-ring focus-visible:outline-none";
+  "lp-select border-input bg-transparent min-h-11 w-full rounded-xl border px-3 text-sm focus-visible:ring-3 focus-visible:ring-ring focus-visible:outline-none";
 
 export function LibraryDialog({
   open,

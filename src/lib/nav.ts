@@ -1,5 +1,6 @@
 import {
   Armchair,
+  BarChart3,
   Building2,
   CalendarPlus,
   Home,
@@ -18,6 +19,7 @@ export type NavPath =
   | "/app/seats"
   | "/app/students"
   | "/app/fees"
+  | "/app/analytics"
   | "/admin"
   | "/admin/plans"
   | "/admin/announce"
@@ -32,6 +34,7 @@ export const OWNER_TABS: readonly NavItem[] = [
   { to: "/app/seats", labelKey: "nav.seats", icon: Armchair },
   { to: "/app/students", labelKey: "nav.students", icon: Users },
   { to: "/app/fees", labelKey: "nav.fees", icon: Wallet },
+  { to: "/app/analytics", labelKey: "nav.analytics", icon: BarChart3 },
 ];
 
 export const ADMIN_TABS: readonly NavItem[] = [
@@ -52,11 +55,20 @@ export const ADMIN_ACTIONS: readonly QuickAction[] = [
   { labelKey: "actions.addLibrary", icon: Building2 },
 ];
 
-/** Owner tabs with the live Fees badge (active bookings unpaid or expired). */
-export function ownerTabs(feesBadge: number): NavItem[] {
-  return OWNER_TABS.map((t) =>
-    t.to === "/app/fees" && feesBadge > 0 ? { ...t, badge: feesBadge } : t,
-  );
+/**
+ * Owner/staff tabs with the live Fees badge (active bookings unpaid or expired).
+ * Staff only see Fees / Analytics when their permissions allow it.
+ */
+export function ownerTabs(
+  feesBadge: number,
+  allow: { fees?: boolean; analytics?: boolean; seats?: boolean } = {},
+): NavItem[] {
+  return OWNER_TABS.filter(
+    (t) =>
+      !(t.to === "/app/fees" && allow.fees === false) &&
+      !(t.to === "/app/analytics" && allow.analytics === false) &&
+      !(t.to === "/app/seats" && allow.seats === false),
+  ).map((t) => (t.to === "/app/fees" && feesBadge > 0 ? { ...t, badge: feesBadge } : t));
 }
 
 export function isActivePath(pathname: string, to: NavPath): boolean {

@@ -75,7 +75,7 @@ function Metric({
 
 function Page() {
   const { t, i18n } = useTranslation();
-  const { branch, limits, isLoading, isError } = useBranch();
+  const { branch, limits, perms, isLoading, isError } = useBranch();
   const owner = useOwnerActions();
   const [expenseOpen, setExpenseOpen] = useState(false);
   const seats = useSeats(branch?.id);
@@ -122,9 +122,13 @@ function Page() {
   const loading = (q: { isLoading: boolean }) => q.isLoading;
 
   const actions: { key: string; icon: LucideIcon; onClick: () => void }[] = [
-    { key: "actions.newBooking", icon: CalendarPlus, onClick: () => owner.openBooking() },
-    { key: "actions.collectFee", icon: Wallet, onClick: () => owner.openPayment() },
-    ...(limits.expenses
+    ...(perms.can_add_students
+      ? [{ key: "actions.newBooking", icon: CalendarPlus, onClick: () => owner.openBooking() }]
+      : []),
+    ...(perms.can_collect_fees
+      ? [{ key: "actions.collectFee", icon: Wallet, onClick: () => owner.openPayment() }]
+      : []),
+    ...(limits.expenses && perms.can_view_expenses
       ? [{ key: "expenses.add", icon: Receipt, onClick: () => setExpenseOpen(true) }]
       : []),
   ];

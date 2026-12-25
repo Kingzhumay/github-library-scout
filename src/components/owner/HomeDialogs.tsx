@@ -132,14 +132,14 @@ export function PlanBanner() {
 }
 
 /** Shown on the Expenses screen when the plan has no expenses feature. */
-export function UpgradeCard() {
+export function UpgradeCard({ title, help }: { title?: string; help?: string } = {}) {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
   return (
     <section className="bg-card shadow-soft rounded-[20px] px-6 py-10 text-center">
       <Lock className="text-primary mx-auto size-10" strokeWidth={1.75} aria-hidden />
-      <h2 className="mt-3 text-lg font-bold">{t("expenses.upgradeTitle")}</h2>
-      <p className="text-muted-foreground mt-2 text-sm">{t("expenses.upgradeHelp")}</p>
+      <h2 className="mt-3 text-lg font-bold">{title ?? t("expenses.upgradeTitle")}</h2>
+      <p className="text-muted-foreground mt-2 text-sm">{help ?? t("expenses.upgradeHelp")}</p>
       <Button className="mt-5 min-h-11 rounded-full" onClick={() => setOpen(true)}>
         {t("home.plan.pay")}
       </Button>

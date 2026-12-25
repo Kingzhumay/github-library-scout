@@ -19,7 +19,12 @@ export type BookingRow = {
   slot_mask: number;
   start_date: string;
   end_date: string;
-  student: { name: string; phone?: string | null } | null;
+  student: {
+    name: string;
+    phone?: string | null;
+    thumb_path?: string | null;
+    photo_path?: string | null;
+  } | null;
 };
 
 /** Which shift bits a booking mask covers, e.g. 5 -> [1, 4]. */
@@ -128,4 +133,29 @@ export function setupErrorCode(err: unknown): string {
   if (e.code === "23503") return "IN_USE";
   if (e.code === "42501" || msg.includes("row-level security")) return "LOCKED";
   return "FAILED";
+}
+
+/**
+ * Seats a booking can move to: every other seat with no active booking that overlaps
+ * both its dates and its shifts (the same rule the database trigger enforces).
+ */
+export function seatsForMove<S extends { id: string; seat_no: string }>(
+  seats: S[],
+  bookings: BookingRow[],
+  moving: Pick<BookingRow, "id" | "seat_id" | "slot_mask" | "start_date" | "end_date">,
+): S[] {
+  return seats
+    .filter((s) => s.id !== moving.seat_id)
+    .filter(
+      (s) =>
+        !bookings.some(
+          (b) =>
+            b.id !== moving.id &&
+            b.seat_id === s.id &&
+            (b.slot_mask & moving.slot_mask) !== 0 &&
+            b.start_date <= moving.end_date &&
+            b.end_date >= moving.start_date,
+        ),
+    )
+    .sort((a, b) => compareSeatNo(a.seat_no, b.seat_no));
 }

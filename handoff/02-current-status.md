@@ -93,3 +93,9 @@ Home (`src/routes/app.index.tsx`) placeholder se live dashboard bana: metric car
 - One fetch of 6 months of rows (only needed columns, max 10,000 rows each), staleTime 5 min, no polling.
 - Typecheck, build, 60/60 tests pass. No migration. Not yet checked with a live login.
 - Agla: Step 12 — owner se prompt lena hai.
+
+## Update 25 Dec 2026 — Step 12 Staff + bug-fix pass
+- Staff management `/app/staff` (sirf owner, plan `features.staff`). Server fns `src/lib/create-staff.functions.ts` service role key se (Worker secret `SUPABASE_SERVICE_ROLE_KEY`, pehle se create-owner ke liye set). Staff ki branches aur 5 permissions `staff_permissions` mein; UI permission ke hisaab se tabs/actions chhupata hai, asli rok RLS.
+- Bug fixes: fee dialog dates (saaf labels, box ke andar), invoice PDF download, seat par photo, seat move + same seat par doosra student, bottom nav mein Analytics.
+- Verified: typecheck, build, 68/68 tests. Live owner/staff login se click-through baaki.
+- Limits: staff remove = permissions + profile + auth user delete (unke banaye records rehte hain). Seat move sirf same branch ke andar. PDF browser mein banta hai (server par store nahi).

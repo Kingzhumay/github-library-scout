@@ -14,7 +14,7 @@ function Tab({ item }: { item: NavItem }) {
       to={item.to}
       activeOptions={{ exact: true }}
       className={cn(
-        "flex h-full min-w-11 flex-col items-center justify-center gap-1 transition-colors duration-200",
+        "flex h-full min-w-0 flex-col items-center justify-center gap-1 transition-colors duration-200",
         active ? "text-foreground" : "text-muted-foreground",
       )}
     >
@@ -34,7 +34,12 @@ function Tab({ item }: { item: NavItem }) {
           </span>
         ) : null}
       </span>
-      <span className={cn("text-[11px] leading-none", active ? "font-semibold" : "font-medium")}>
+      <span
+        className={cn(
+          "max-w-full truncate px-0.5 text-[11px] leading-none",
+          active ? "font-semibold" : "font-medium",
+        )}
+      >
         {t(item.labelKey)}
       </span>
     </Link>
@@ -55,18 +60,27 @@ export function PillNav({
   const { t } = useTranslation();
   const keyboardOpen = useKeyboardOpen();
   if (keyboardOpen) return null;
+  // Middle "+" stays centred; with an odd number of tabs the extra one goes left.
+  const split = Math.ceil(items.length / 2);
+  const left = items.slice(0, split);
+  const right = items.slice(split, 6);
   return (
     <nav
       aria-label="Main"
       className={cn(
-        "border-pill-border bg-card/85 shadow-pill fixed inset-x-4 bottom-[calc(1rem+env(safe-area-inset-bottom))] z-[60] mx-auto grid h-[72px] max-w-md grid-cols-5 items-center rounded-full border px-2 backdrop-blur-xl",
+        "border-pill-border bg-card/85 shadow-pill fixed inset-x-4 bottom-[calc(1rem+env(safe-area-inset-bottom))] z-[60] mx-auto flex h-[72px] max-w-md items-center rounded-full border px-2 backdrop-blur-xl",
         className,
       )}
     >
-      {items.slice(0, 2).map((item) => (
-        <Tab key={item.to} item={item} />
-      ))}
-      <div className="flex h-full items-center justify-center">
+      <div
+        className="grid h-full flex-1"
+        style={{ gridTemplateColumns: `repeat(${left.length}, minmax(0, 1fr))` }}
+      >
+        {left.map((item) => (
+          <Tab key={item.to} item={item} />
+        ))}
+      </div>
+      <div className="flex h-full w-[4.5rem] shrink-0 items-center justify-center">
         <button
           type="button"
           aria-label={open ? t("actions.close") : t("actions.open")}
@@ -81,9 +95,14 @@ export function PillNav({
           />
         </button>
       </div>
-      {items.slice(2, 4).map((item) => (
-        <Tab key={item.to} item={item} />
-      ))}
+      <div
+        className="grid h-full flex-1"
+        style={{ gridTemplateColumns: `repeat(${Math.max(1, right.length)}, minmax(0, 1fr))` }}
+      >
+        {right.map((item) => (
+          <Tab key={item.to} item={item} />
+        ))}
+      </div>
     </nav>
   );
 }

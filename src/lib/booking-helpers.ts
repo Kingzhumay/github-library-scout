@@ -32,6 +32,8 @@ export type PaymentRow = {
   mode: PaymentMode;
   paid_on: string;
   invoice_no: string | null;
+  period_from?: string | null;
+  period_to?: string | null;
   student: { name: string; phone: string | null } | null;
 };
 

@@ -127,7 +127,7 @@ export function usePayments(
       let q = supabase
         .from("payments")
         .select(
-          `id, student_id, booking_id, amount, mode, paid_on, invoice_no, student:students${pattern ? "!inner" : ""}(name, phone)`,
+          `id, student_id, booking_id, amount, mode, paid_on, invoice_no, period_from, period_to, student:students${pattern ? "!inner" : ""}(name, phone)`,
           { count: "exact" },
         )
         .eq("branch_id", branchId!);

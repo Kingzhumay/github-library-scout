@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import {
   AlertTriangle,
+  FileDown,
   IndianRupee,
   MessageCircle,
   Plus,
@@ -36,6 +37,8 @@ import {
 } from "@/lib/booking-queries";
 import { bitsInMask } from "@/lib/seat-helpers";
 import { cn } from "@/lib/utils";
+import { downloadInvoicePdf } from "@/lib/invoice-pdf";
+import { toast } from "sonner";
 
 export const Route = createFileRoute("/app/fees")({
   head: () => ({
@@ -63,7 +66,7 @@ const badgeClass: Record<string, string> = {
 
 function Page() {
   const { t, i18n } = useTranslation();
-  const { branch, limits, isLoading, isError } = useBranch();
+  const { branch, limits, perms, isLoading, isError } = useBranch();
   const owner = useOwnerActions();
   const [tab, setTab] = useState<Tab>("dues");
   const [input, setInput] = useState("");
@@ -156,6 +159,29 @@ function Page() {
       }),
     );
 
+  const pdf = async (p: PaymentRow) => {
+    try {
+      await downloadInvoicePdf(
+        {
+          invoiceNo: p.invoice_no,
+          library: libName,
+          branch: branch?.name ?? "",
+          branchAddress: branch?.address,
+          studentName: p.student?.name ?? "",
+          studentPhone: p.student?.phone,
+          amount: Number(p.amount),
+          mode: p.mode,
+          paidOn: p.paid_on,
+          periodFrom: p.period_from,
+          periodTo: p.period_to,
+        },
+        { share: true },
+      );
+    } catch {
+      toast.error(t("fees.pdfFailed"));
+    }
+  };
+
   const card = (icon: typeof Wallet, label: string, value: string, tone?: string) => {
     const Icon = icon;
     return (
@@ -174,7 +200,7 @@ function Page() {
     <div className="space-y-4">
       <div className="flex items-center justify-between gap-2">
         <h1 className="text-2xl font-bold tracking-tight">{t("nav.fees")}</h1>
-        {limits.writable && (
+        {limits.writable && perms.can_collect_fees && (
           <Button className="min-h-11 rounded-full" onClick={() => owner.openPayment()}>
             <Plus strokeWidth={2} aria-hidden />
             {t("actions.collectFee")}
@@ -356,6 +382,15 @@ function Page() {
                   {t(`fees.${p.mode}`)}
                 </span>
               </div>
+              <Button
+                size="icon"
+                variant="ghost"
+                className="size-11 rounded-full"
+                aria-label={t("fees.invoicePdf")}
+                onClick={() => void pdf(p)}
+              >
+                <FileDown strokeWidth={1.75} aria-hidden />
+              </Button>
               <Button size="icon" variant="ghost" className="size-11 rounded-full" asChild>
                 <a
                   href={receipt(p)}

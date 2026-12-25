@@ -8,7 +8,14 @@ import {
   type ReactNode,
 } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { CheckCircle2, Loader2, MessageCircle, Search } from "lucide-react";
+import {
+  CalendarRange,
+  CheckCircle2,
+  FileDown,
+  Loader2,
+  MessageCircle,
+  Search,
+} from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -48,6 +55,7 @@ import {
 import { hhmm, type ShiftBit } from "@/lib/seat-helpers";
 import { getSupabase } from "@/lib/supabase";
 import { cn } from "@/lib/utils";
+import { downloadInvoicePdf } from "@/lib/invoice-pdf";
 import { dialogClass } from "./BranchSettingsDialog";
 
 // ---------- Context: open booking / payment / freeze from anywhere in the owner app ----------
@@ -134,11 +142,11 @@ export function OwnerActionsProvider({ children }: { children: ReactNode }) {
 // ---------- Small shared pieces ----------
 
 export const selectClass =
-  "border-input bg-background min-h-11 w-full rounded-md border px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
+  "lp-select border-input bg-background min-h-11 w-full rounded-xl border px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
 
 export function Field({ id, label, children }: { id: string; label: string; children: ReactNode }) {
   return (
-    <div className="space-y-1.5">
+    <div className="min-w-0 space-y-1.5">
       <Label htmlFor={id}>{label}</Label>
       {children}
     </div>
@@ -488,6 +496,8 @@ type Receipt = {
   amount: number;
   mode: PaymentMode;
   paid_on: string;
+  period_from: string | null;
+  period_to: string | null;
   student: StudentLite;
 };
 
@@ -514,6 +524,7 @@ export function PaymentDialog({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [receipt, setReceipt] = useState<Receipt | null>(null);
+  const [pdfBusy, setPdfBusy] = useState(false);
   const balances = useStudentBalances(student?.id);
 
   useEffect(() => {
@@ -540,6 +551,8 @@ export function PaymentDialog({
     if (!chosen) return;
     if (chosen.booking_id !== bookingId) setBookingId(chosen.booking_id);
     setAmount(String(Math.max(0, Number(chosen.balance_due))));
+    setFrom(chosen.start_date);
+    setTo(chosen.end_date);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [balances.data]);
 
@@ -549,6 +562,8 @@ export function PaymentDialog({
     setBookingId(id);
     const row = balances.data?.find((r) => r.booking_id === id);
     setAmount(row ? String(Math.max(0, Number(row.balance_due))) : "");
+    setFrom(row?.start_date ?? "");
+    setTo(row?.end_date ?? "");
   };
 
   const onSubmit = async (e: FormEvent) => {
@@ -585,6 +600,8 @@ export function PaymentDialog({
       amount: value,
       mode,
       paid_on: paidOn,
+      period_from: from || null,
+      period_to: to || null,
       student,
     });
     await refresh();
@@ -604,6 +621,33 @@ export function PaymentDialog({
       })
     : "";
 
+  const invoicePdf = async () => {
+    if (!receipt) return;
+    setPdfBusy(true);
+    try {
+      await downloadInvoicePdf(
+        {
+          invoiceNo: receipt.invoice,
+          library: library.data || branch.name,
+          branch: branch.name,
+          branchAddress: branch.address,
+          studentName: receipt.student.name,
+          studentPhone: receipt.student.phone,
+          amount: receipt.amount,
+          mode: receipt.mode,
+          paidOn: receipt.paid_on,
+          periodFrom: receipt.period_from,
+          periodTo: receipt.period_to,
+        },
+        { share: true },
+      );
+    } catch {
+      toast.error(t("fees.pdfFailed"));
+    } finally {
+      setPdfBusy(false);
+    }
+  };
+
   return (
     <Dialog open={open} onOpenChange={(o) => !busy && onOpenChange(o)}>
       <DialogContent closeLabel={t("libraries.close")} className={dialogClass}>
@@ -622,6 +666,20 @@ export function PaymentDialog({
             <p className="bg-muted rounded-xl px-4 py-3 text-lg font-bold tracking-wide">
               {t("fees.invoice")}: {receipt.invoice ?? "—"}
             </p>
+            <Button
+              type="button"
+              variant="outline"
+              className="min-h-11 w-full rounded-full"
+              disabled={pdfBusy}
+              onClick={invoicePdf}
+            >
+              {pdfBusy ? (
+                <Loader2 className="animate-spin" aria-hidden />
+              ) : (
+                <FileDown strokeWidth={1.75} aria-hidden />
+              )}
+              {t("fees.invoicePdf")}
+            </Button>
             <DialogFooter className="gap-2">
               <Button
                 variant="outline"
@@ -682,15 +740,20 @@ export function PaymentDialog({
               </Field>
             )}
             <Field id="pay-amount" label={t("fees.amount")}>
-              <Input
-                id="pay-amount"
-                type="number"
-                inputMode="decimal"
-                min={0}
-                value={amount}
-                onChange={(e) => setAmount(e.target.value)}
-                className="min-h-11"
-              />
+              <div className="relative">
+                <span className="text-muted-foreground pointer-events-none absolute inset-y-0 left-4 flex items-center text-lg font-semibold">
+                  ₹
+                </span>
+                <Input
+                  id="pay-amount"
+                  type="number"
+                  inputMode="decimal"
+                  min={0}
+                  value={amount}
+                  onChange={(e) => setAmount(e.target.value)}
+                  className="min-h-12 rounded-xl pl-9 text-lg font-semibold"
+                />
+              </div>
             </Field>
             <div className="space-y-1.5">
               <span className="text-sm font-medium">{t("fees.mode")}</span>
@@ -702,29 +765,43 @@ export function PaymentDialog({
                 type="date"
                 value={paidOn}
                 onChange={(e) => setPaidOn(e.target.value)}
-                className="min-h-11"
+                className="min-h-11 rounded-xl"
               />
             </Field>
-            <div className="grid grid-cols-2 gap-4">
-              <Field id="pay-from" label={t("fees.periodFrom")}>
-                <Input
-                  id="pay-from"
-                  type="date"
-                  value={from}
-                  onChange={(e) => setFrom(e.target.value)}
-                  className="min-h-11"
+            <fieldset className="bg-muted/50 border-border min-w-0 space-y-3 rounded-2xl border p-4">
+              <legend className="sr-only">{t("fees.periodTitle")}</legend>
+              <div className="flex items-start gap-2">
+                <CalendarRange
+                  className="text-primary mt-0.5 size-5 shrink-0"
+                  strokeWidth={1.75}
+                  aria-hidden
                 />
-              </Field>
-              <Field id="pay-to" label={t("fees.periodTo")}>
-                <Input
-                  id="pay-to"
-                  type="date"
-                  value={to}
-                  onChange={(e) => setTo(e.target.value)}
-                  className="min-h-11"
-                />
-              </Field>
-            </div>
+                <div className="min-w-0">
+                  <p className="text-sm font-semibold">{t("fees.periodTitle")}</p>
+                  <p className="text-muted-foreground text-xs">{t("fees.periodHelp")}</p>
+                </div>
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                <Field id="pay-from" label={t("fees.periodFrom")}>
+                  <Input
+                    id="pay-from"
+                    type="date"
+                    value={from}
+                    onChange={(e) => setFrom(e.target.value)}
+                    className="bg-background min-h-11 rounded-xl px-3"
+                  />
+                </Field>
+                <Field id="pay-to" label={t("fees.periodTo")}>
+                  <Input
+                    id="pay-to"
+                    type="date"
+                    value={to}
+                    onChange={(e) => setTo(e.target.value)}
+                    className="bg-background min-h-11 rounded-xl px-3"
+                  />
+                </Field>
+              </div>
+            </fieldset>
             {error && (
               <p role="alert" className="text-destructive text-sm">
                 {error}

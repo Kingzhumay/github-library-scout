@@ -1,6 +1,16 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { CalendarPlus, LogOut, Loader2, Snowflake, Square, Trash2, Wallet } from "lucide-react";
+import {
+  ArrowRightLeft,
+  CalendarPlus,
+  LogOut,
+  Loader2,
+  Snowflake,
+  Square,
+  Trash2,
+  UserPlus,
+  Wallet,
+} from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -20,14 +30,18 @@ import {
   bulkSeatNos,
   daysLeft,
   hhmm,
+  seatsForMove,
   setupErrorCode,
+  type BookingRow,
   type SeatRow,
   type SeatState,
   type ShiftRow,
 } from "@/lib/seat-helpers";
 import { getSupabase } from "@/lib/supabase";
 import { dialogClass } from "./BranchSettingsDialog";
-import { useOwnerActions } from "./BookingDialogs";
+import { bookingErrorCode } from "@/lib/booking-helpers";
+import { selectClass, useOwnerActions } from "./BookingDialogs";
+import { StudentAvatar } from "./StudentAvatar";
 
 const MAX_BULK = 500;
 
@@ -239,6 +253,9 @@ export function SeatDetailsDialog({
   today,
   canEdit,
   branchId,
+  seats = [],
+  bookings = [],
+  photos,
   onClose,
 }: {
   seat: SeatRow | null;
@@ -247,6 +264,9 @@ export function SeatDetailsDialog({
   today: string;
   canEdit: boolean;
   branchId: string;
+  seats?: SeatRow[];
+  bookings?: BookingRow[];
+  photos?: Record<string, string> | undefined;
   onClose: () => void;
 }) {
   const { t, i18n } = useTranslation();
@@ -254,6 +274,44 @@ export function SeatDetailsDialog({
   const [busy, setBusy] = useState(false);
   const owner = useOwnerActions();
   const booked = state?.kind === "booked";
+  const [moving, setMoving] = useState<BookingRow | null>(null);
+  const [target, setTarget] = useState("");
+  const [moveError, setMoveError] = useState<string | null>(null);
+
+  useEffect(() => {
+    setMoving(null);
+    setTarget("");
+    setMoveError(null);
+  }, [seat?.id]);
+
+  const moveOptions = moving ? seatsForMove(seats, bookings, moving) : [];
+
+  const startMove = (b: BookingRow) => {
+    setMoving(b);
+    setMoveError(null);
+    setTarget(seatsForMove(seats, bookings, b)[0]?.id ?? "");
+  };
+
+  const saveMove = async () => {
+    if (!moving || !target) return setMoveError(t("seats.move.pick"));
+    const supabase = getSupabase();
+    if (!supabase) return;
+    setBusy(true);
+    setMoveError(null);
+    const { error } = await supabase
+      .from("bookings")
+      .update({ seat_id: target })
+      .eq("id", moving.id);
+    setBusy(false);
+    if (error) return setMoveError(t(`fees.err.${bookingErrorCode(error)}`));
+    const to = seats.find((s) => s.id === target)?.seat_no ?? "";
+    toast.success(t("seats.move.done", { name: moving.student?.name ?? "", seat: to }));
+    await Promise.all([
+      queryClient.invalidateQueries({ queryKey: ["bookings"] }),
+      queryClient.invalidateQueries({ queryKey: ["dues"] }),
+    ]);
+    onClose();
+  };
 
   const changeStatus = async (id: string, status: "ended" | "left", name: string) => {
     const key = status === "left" ? "fees.leftConfirm" : "fees.endConfirm";
@@ -318,9 +376,18 @@ export function SeatDetailsDialog({
           <ul className="grid gap-3">
             {state.bookings.map((b) => (
               <li key={b.id} className="bg-muted grid gap-1 rounded-xl p-4">
-                <p className="font-semibold">{b.student?.name ?? "—"}</p>
-                <p className="text-muted-foreground text-sm">{shiftText(b.slot_mask)}</p>
-                <p className="text-sm">
+                <div className="flex items-center gap-3">
+                  <StudentAvatar
+                    name={b.student?.name ?? ""}
+                    url={b.student_id ? photos?.[b.student_id] : null}
+                    className="size-12"
+                  />
+                  <div className="min-w-0">
+                    <p className="truncate font-semibold">{b.student?.name ?? "—"}</p>
+                    <p className="text-muted-foreground text-sm">{shiftText(b.slot_mask)}</p>
+                  </div>
+                </div>
+                <p className="mt-1 text-sm">
                   {t("seats.until", { date: formatDate(b.end_date, i18n.language) })} ·{" "}
                   {t("seats.daysLeft", { days: daysLeft(b.end_date, today) })}
                 </p>
@@ -344,6 +411,16 @@ export function SeatDetailsDialog({
                     >
                       <Wallet strokeWidth={1.75} aria-hidden />
                       {t("actions.collectFee")}
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      className="min-h-11 rounded-full"
+                      disabled={busy}
+                      onClick={() => startMove(b)}
+                    >
+                      <ArrowRightLeft strokeWidth={1.75} aria-hidden />
+                      {t("seats.move.button")}
                     </Button>
                     <Button
                       size="sm"
@@ -383,8 +460,77 @@ export function SeatDetailsDialog({
                     </Button>
                   </div>
                 )}
+                {moving?.id === b.id && (
+                  <div className="bg-background mt-3 grid gap-2 rounded-xl p-3">
+                    <label htmlFor={`move-${b.id}`} className="text-sm font-semibold">
+                      {t("seats.move.title")}
+                    </label>
+                    {moveOptions.length === 0 ? (
+                      <p className="text-muted-foreground text-sm">{t("seats.move.none")}</p>
+                    ) : (
+                      <select
+                        id={`move-${b.id}`}
+                        value={target}
+                        onChange={(e) => setTarget(e.target.value)}
+                        className={selectClass}
+                      >
+                        {moveOptions.map((s) => (
+                          <option key={s.id} value={s.id}>
+                            {t("seats.seatTitle", { seat: s.seat_no })}
+                          </option>
+                        ))}
+                      </select>
+                    )}
+                    <p className="text-muted-foreground text-xs">{t("seats.move.help")}</p>
+                    {moveError && (
+                      <p role="alert" className="text-destructive text-sm">
+                        {moveError}
+                      </p>
+                    )}
+                    <div className="grid grid-cols-2 gap-2">
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        className="min-h-11 rounded-full"
+                        disabled={busy}
+                        onClick={() => setMoving(null)}
+                      >
+                        {t("libraries.cancel")}
+                      </Button>
+                      <Button
+                        size="sm"
+                        className="min-h-11 rounded-full"
+                        disabled={busy || moveOptions.length === 0}
+                        onClick={saveMove}
+                      >
+                        {busy && <Loader2 className="animate-spin" aria-hidden />}
+                        {t("seats.move.save")}
+                      </Button>
+                    </div>
+                  </div>
+                )}
               </li>
             ))}
+            {canEdit && (
+              <li>
+                <Button
+                  variant="outline"
+                  className="min-h-11 w-full rounded-full"
+                  disabled={busy}
+                  onClick={() => {
+                    const id = seat?.id;
+                    onClose();
+                    owner.openBooking(id);
+                  }}
+                >
+                  <UserPlus strokeWidth={1.75} aria-hidden />
+                  {t("seats.addAnother")}
+                </Button>
+                <p className="text-muted-foreground mt-1.5 text-center text-xs">
+                  {t("seats.addAnotherHelp")}
+                </p>
+              </li>
+            )}
           </ul>
         ) : (
           <Button

@@ -5,13 +5,14 @@ import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { AddSeatsDialog, SeatDetailsDialog } from "@/components/owner/SeatDialogs";
+import { StudentAvatar } from "@/components/owner/StudentAvatar";
+import { useStudentPhotoUrls } from "@/lib/student-photos";
 import { todayIST } from "@/lib/admin-data";
 import { useBranch } from "@/lib/branch-context";
 import { useActiveBookings, useSeats, useShifts } from "@/lib/branch-queries";
 import {
   daysLeft,
   fullMask,
-  initials,
   isCurrent,
   seatState,
   type SeatRow,
@@ -50,6 +51,21 @@ function Page() {
   const seatList = useMemo(() => seats.data ?? [], [seats.data]);
   const bookingList = useMemo(() => bookings.data ?? [], [bookings.data]);
   const dayMask = fullMask(shiftList);
+  const photoStudents = useMemo(() => {
+    const seen = new Map<
+      string,
+      { id: string; thumb_path: string | null; photo_path: string | null }
+    >();
+    for (const b of bookingList)
+      if (b.student_id && b.student?.thumb_path)
+        seen.set(b.student_id, {
+          id: b.student_id,
+          thumb_path: b.student.thumb_path,
+          photo_path: b.student.photo_path ?? null,
+        });
+    return [...seen.values()];
+  }, [bookingList]);
+  const photos = useStudentPhotoUrls(photoStudents, "thumb");
   const activeFilter =
     filter !== "all" && !shiftList.some((s) => s.bit === filter) ? "all" : filter;
 
@@ -210,8 +226,12 @@ function Page() {
                   <span className="text-sm leading-none font-bold">{seat.seat_no}</span>
                   {booking ? (
                     <>
-                      <span className="text-xs font-semibold">{initials(name) || "•"}</span>
-                      <span className="text-[10px] opacity-80">
+                      <StudentAvatar
+                        name={name}
+                        url={booking.student_id ? photos.data?.[booking.student_id] : null}
+                        className="ring-background/70 size-8 text-[11px] ring-2"
+                      />
+                      <span className="text-[10px] leading-none opacity-80">
                         {t("seats.daysShort", { days: daysLeft(booking.end_date, today) })}
                       </span>
                     </>
@@ -241,6 +261,9 @@ function Page() {
         today={today}
         canEdit={canEdit}
         branchId={branch.id}
+        seats={seatList}
+        bookings={bookingList}
+        photos={photos.data}
         onClose={() => setSelected(null)}
       />
     </div>

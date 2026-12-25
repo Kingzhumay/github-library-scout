@@ -82,9 +82,15 @@ export function useStudentPhotoUrls(
     staleTime: 50 * 60 * 1000,
     gcTime: 55 * 60 * 1000,
     retry: false,
-    queryFn: () =>
-      accessToken().then((t) =>
-        getStudentPhotoUrls({ data: { accessToken: t, studentIds: ids, size } }),
-      ),
+    queryFn: async () => {
+      const t = await accessToken();
+      // The server signs at most 50 per call; seat grids can have more.
+      const chunks: string[][] = [];
+      for (let i = 0; i < ids.length; i += 50) chunks.push(ids.slice(i, i + 50));
+      const parts = await Promise.all(
+        chunks.map((c) => getStudentPhotoUrls({ data: { accessToken: t, studentIds: c, size } })),
+      );
+      return Object.assign({}, ...parts) as Record<string, string>;
+    },
   });
 }

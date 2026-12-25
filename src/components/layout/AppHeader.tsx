@@ -15,6 +15,7 @@ import {
   Settings,
   Sun,
   User,
+  UserCog,
 } from "lucide-react";
 import {
   DropdownMenu,
@@ -42,6 +43,7 @@ const MENU = [
   { key: "menu.announcements", icon: Megaphone },
   { key: "menu.backup", icon: Archive },
   { key: "menu.settings", icon: Settings },
+  { key: "menu.staff", icon: UserCog },
 ] as const;
 
 const itemClass = "min-h-11 gap-3 rounded-xl px-3 text-[15px]";
@@ -52,7 +54,15 @@ export function AppHeader({ role }: { role: Role }) {
   const [dark, setDarkState] = useState(false);
   useEffect(() => setDarkState(isDark()), []);
 
-  const { branches, branch, setBranchId, setSettingsOpen } = useBranch();
+  const { branches, branch, setBranchId, setSettingsOpen, isOwner, perms } = useBranch();
+  const menu = MENU.filter((m) => {
+    if (role === "admin") return m.key !== "menu.staff";
+    if (m.key === "menu.staff") return isOwner;
+    if (m.key === "menu.expenses") return perms.can_view_expenses;
+    if (m.key === "menu.analytics") return perms.can_view_analytics;
+    if (m.key === "menu.settings" || m.key === "menu.backup") return isOwner;
+    return true;
+  });
 
   const soon = (label: string) => toast(label, { description: t("common.comingSoon") });
   const branchName = branch?.name ?? t("auth.loading");
@@ -137,7 +147,7 @@ export function AppHeader({ role }: { role: Role }) {
             sideOffset={8}
             className="shadow-pill w-60 rounded-lg border-0 p-2"
           >
-            {MENU.map((m) => (
+            {menu.map((m) => (
               <DropdownMenuItem
                 key={m.key}
                 className={itemClass}
@@ -147,6 +157,8 @@ export function AppHeader({ role }: { role: Role }) {
                     void navigate({ to: "/app/expenses" });
                   else if (role === "owner" && m.key === "menu.analytics")
                     void navigate({ to: "/app/analytics" });
+                  else if (role === "owner" && m.key === "menu.staff")
+                    void navigate({ to: "/app/staff" });
                   else if (m.key === "menu.announcements") openFeed();
                   else soon(t(m.key));
                 }}

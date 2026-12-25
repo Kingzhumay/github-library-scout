@@ -53,7 +53,7 @@ type Confirm = { kind: "bin" | "forever"; student: StudentRow } | null;
 function Page() {
   const { t, i18n } = useTranslation();
   const queryClient = useQueryClient();
-  const { branch, limits, isLoading, isError } = useBranch();
+  const { branch, limits, perms, isLoading, isError } = useBranch();
   const [view, setView] = useState<StudentView>("active");
   const [input, setInput] = useState("");
   const [search, setSearch] = useState("");
@@ -63,7 +63,7 @@ function Page() {
   const [confirm, setConfirm] = useState<Confirm>(null);
   const [busy, setBusy] = useState(false);
   const students = useStudents(branch?.id, view, search, page);
-  const canEdit = limits.writable;
+  const canEdit = limits.writable && perms.can_add_students;
   const photos = useStudentPhotoUrls(students.data?.rows ?? [], "thumb");
 
   useEffect(() => {
