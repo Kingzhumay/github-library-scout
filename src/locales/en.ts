@@ -1327,6 +1327,10 @@ export const en = {
     perDays: "for {{days}} days",
     price: "Plan price ({{days}} days)",
     toPay: "To pay",
+    referralUse: "Use my referral reward ({{amount}} available)",
+    referralApplied: "Referral discount applied",
+    referralLeftover:
+      "A ₹100 reward is used up fully even if only part of it is needed. The unused part does not carry forward.",
     newExpiry: "New expiry after verification",
     expiryNote:
       "If your plan is still running, the new days start after it ends. Otherwise they start today.",
@@ -1340,6 +1344,7 @@ export const en = {
     errUtr: "Enter the 12-digit UTR exactly as shown in your UPI app.",
     errZero: "Nothing to pay for this plan. Contact the Super Admin to activate it.",
     errDuplicate: "This UTR has already been sent. Check the number in your UPI app.",
+    errReferral: "Your referral reward amount changed. Check the new total and send again.",
     errSave: "Could not send. Check your internet and try again.",
     sent: "Sent for verification",
     sentTitle: "Payment sent for verification",
@@ -1350,6 +1355,7 @@ export const en = {
     history: "Your payments",
     req: { pending: "Pending", verified: "Verified", rejected: "Rejected" },
     wa: {
+      referral: "Referral discount",
       hello: "Hello Admin 🙏",
       paid: "I have paid for the LibraryPro subscription.",
       library: "Library",
@@ -1376,6 +1382,7 @@ export const en = {
     planDays: "{{plan}} · {{days}} days",
     listPrice: "Plan price",
     offer: "Offer",
+    referral: "Referral discount",
     sentAt: "Sent",
     currentExpiry: "Current expiry",
     newExpiry: "New expiry after verify",

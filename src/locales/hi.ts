@@ -1310,6 +1310,10 @@ export const hi: Translation = {
     perDays: "{{days}} दिन के लिए",
     price: "प्लान की कीमत ({{days}} दिन)",
     toPay: "देना है",
+    referralUse: "मेरा रेफ़रल इनाम इस्तेमाल करें ({{amount}} उपलब्ध)",
+    referralApplied: "रेफ़रल छूट लगी",
+    referralLeftover:
+      "₹100 का इनाम पूरा इस्तेमाल होता है, भले ही उसका कुछ हिस्सा ही लगे। बचा हिस्सा आगे नहीं जाता।",
     newExpiry: "जाँच के बाद नई समाप्ति",
     expiryNote:
       "अगर प्लान अभी चल रहा है, तो नए दिन उसके खत्म होने के बाद शुरू होंगे। नहीं तो आज से।",
@@ -1323,6 +1327,7 @@ export const hi: Translation = {
     errUtr: "UPI ऐप में दिखा 12 अंकों का UTR सही-सही डालें।",
     errZero: "इस प्लान के लिए कुछ देना नहीं है। चालू करवाने के लिए सुपर एडमिन से संपर्क करें।",
     errDuplicate: "यह UTR पहले ही भेजा जा चुका है। UPI ऐप में नंबर जाँचें।",
+    errReferral: "आपका रेफ़रल इनाम बदल गया है। नया कुल देखें और फिर से भेजें।",
     errSave: "भेजा नहीं जा सका। इंटरनेट जाँचें और फिर से कोशिश करें।",
     sent: "जाँच के लिए भेज दिया",
     sentTitle: "पेमेंट जाँच के लिए भेज दिया",
@@ -1332,6 +1337,7 @@ export const hi: Translation = {
     history: "आपके पेमेंट",
     req: { pending: "जाँच बाकी", verified: "जाँच हो गई", rejected: "रद्द" },
     wa: {
+      referral: "रेफ़रल छूट",
       hello: "नमस्ते एडमिन 🙏",
       paid: "मैंने LibraryPro सब्सक्रिप्शन का पेमेंट कर दिया है।",
       library: "लाइब्रेरी",
@@ -1358,6 +1364,7 @@ export const hi: Translation = {
     planDays: "{{plan}} · {{days}} दिन",
     listPrice: "प्लान की कीमत",
     offer: "ऑफ़र",
+    referral: "रेफ़रल छूट",
     sentAt: "भेजा",
     currentExpiry: "अभी की समाप्ति",
     newExpiry: "वेरिफ़ाई के बाद नई समाप्ति",

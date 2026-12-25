@@ -90,7 +90,7 @@ export function isValidUtr(s: string): boolean {
 /** WhatsApp text the owner sends to the Super Admin after paying. */
 export function adminWhatsAppMessage(
   t: TFunction,
-  p: { library: string; plan: string; amount: number; utr: string },
+  p: { library: string; plan: string; amount: number; utr: string; referral?: number },
 ): string {
   const o = { interpolation: { escapeValue: false } };
   return [
@@ -99,6 +99,9 @@ export function adminWhatsAppMessage(
     "",
     `🏫 ${t("subscription.wa.library")}: *${p.library}*`,
     `📦 ${t("subscription.wa.plan")}: ${p.plan}`,
+    ...(p.referral && p.referral > 0
+      ? [`🎁 ${t("subscription.wa.referral")}: − ${formatINR(p.referral)}`]
+      : []),
     `💰 ${t("subscription.wa.amount")}: *${formatINR(p.amount)}*`,
     `🔢 UTR: *${normalizeUtr(p.utr)}*`,
     "",
@@ -142,5 +145,47 @@ export function isMissingPaymentTables(err: { code?: string; message?: string } 
     (err.code === "42P01" ||
       err.code === "PGRST205" ||
       /payment_requests|'public\.offers'/.test(err.message ?? ""))
+  );
+}
+
+/**
+ * Step 13E-3: the smallest amount a payment request may carry. The DB requires
+ * payment_requests.amount_paid > 0, so a referral never brings the total to ₹0.
+ */
+export const MIN_PAY = 1;
+
+/**
+ * ₹ of the owner's earned referral reward to use on this purchase: everything
+ * available, but never more than what is left after the offer minus MIN_PAY
+ * (so offer + referral <= list price, as the DB check requires).
+ */
+export function referralUse(
+  available: number | string | null | undefined,
+  list: number,
+  offerOff: number,
+): number {
+  const left = round2(num(list) - Math.max(0, num(offerOff)) - MIN_PAY);
+  if (left <= 0) return 0;
+  return round2(Math.max(0, Math.min(num(available), left)));
+}
+
+/** lp_referral_available / payment_requests.referral_discount missing until the 13E-1 migration runs. */
+export function isMissingReferral(
+  err: { code?: string; message?: string } | null | undefined,
+): boolean {
+  if (!err) return false;
+  const msg = err.message ?? "";
+  return (
+    err.code === "PGRST202" ||
+    err.code === "42883" ||
+    ((err.code === "42703" || err.code === "PGRST204") && msg.includes("referral_discount")) ||
+    /lp_referral_available/.test(msg)
+  );
+}
+
+/** The DB refused the referral amount (reward used elsewhere or changed meanwhile). */
+export function isReferralRefused(err: { message?: string } | null | undefined): boolean {
+  return (
+    !!err && /LP_REFERRAL_DISCOUNT|payment_requests_referral_discount_check/.test(err.message ?? "")
   );
 }

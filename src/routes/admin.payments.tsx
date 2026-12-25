@@ -29,6 +29,7 @@ import { formatINR, whatsappUrl } from "@/lib/booking-helpers";
 import { formatDateTimeIST } from "@/lib/income-helpers";
 import {
   PAYREQ_FIELDS,
+  PAYREQ_FIELDS_BASE,
   PAYREQ_PAGE_SIZE,
   ownerDecisionMessage,
   payreqErrorKey,
@@ -42,6 +43,7 @@ import {
   isMissingPaymentTables,
   type PaymentRequestStatus,
 } from "@/lib/subscription-pricing";
+import { isMissingColumn } from "@/lib/db-errors";
 import { getSupabase } from "@/lib/supabase";
 import { cn } from "@/lib/utils";
 
@@ -83,13 +85,19 @@ function Page() {
       if (!supabase) return { ready: false, rows: [], total: 0 };
       const order = payreqOrder(tab);
       const from = page * PAYREQ_PAGE_SIZE;
-      const { data, error, count } = await supabase
-        .from("payment_requests")
-        .select(PAYREQ_FIELDS, { count: "exact" })
-        .eq("status", tab)
-        .order(order.column, { ascending: order.ascending, nullsFirst: false })
-        .order("created_at", { ascending: order.ascending })
-        .range(from, from + PAYREQ_PAGE_SIZE - 1);
+      const run = (fields: string) =>
+        supabase
+          .from("payment_requests")
+          .select(fields, { count: "exact" })
+          .eq("status", tab)
+          .order(order.column, { ascending: order.ascending, nullsFirst: false })
+          .order("created_at", { ascending: order.ascending })
+          .range(from, from + PAYREQ_PAGE_SIZE - 1);
+      let { data, error, count } = await run(PAYREQ_FIELDS);
+      // Before the 13E-1 referrals migration: same list without referral_discount.
+      if (error && isMissingColumn(error, "referral_discount")) {
+        ({ data, error, count } = await run(PAYREQ_FIELDS_BASE));
+      }
       if (error) {
         if (isMissingPaymentTables(error)) return { ready: false, rows: [], total: 0 };
         throw error;
@@ -224,6 +232,11 @@ function Page() {
                     {Number(r.discount) > 0 && (
                       <Row label={r.offer?.name ?? t("payreq.offer")}>
                         − {formatINR(Number(r.discount))}
+                      </Row>
+                    )}
+                    {Number(r.referral_discount) > 0 && (
+                      <Row label={t("payreq.referral")}>
+                        − {formatINR(Number(r.referral_discount))}
                       </Row>
                     )}
                     <Row label={t("payreq.sentAt")}>
@@ -501,6 +514,19 @@ function DecisionDialog({
                     <Row label={t("payreq.plan")}>
                       {t("payreq.planDays", { plan: req.plan?.name ?? "—", days: req.days })}
                     </Row>
+                    <Row label={t("payreq.listPrice")}>{formatINR(Number(req.list_amount))}</Row>
+                    {Number(req.discount) > 0 && (
+                      <Row label={req.offer?.name ?? t("payreq.offer")}>
+                        − {formatINR(Number(req.discount))}
+                      </Row>
+                    )}
+                    {Number(req.referral_discount) > 0 && (
+                      <Row label={t("payreq.referral")}>
+                        <span className="font-semibold text-emerald-700 dark:text-emerald-400">
+                          − {formatINR(Number(req.referral_discount))}
+                        </span>
+                      </Row>
+                    )}
                     <Row label={t("payreq.newExpiry")}>
                       <span className="text-primary font-semibold">
                         {formatDate(

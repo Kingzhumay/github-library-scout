@@ -176,3 +176,11 @@ Home (`src/routes/app.index.tsx`) placeholder se live dashboard bana: metric car
 - Checks: 24 files / 172 tests, typecheck, lint clean, build; all 5 SQL tests pass on local Postgres (new migration applied twice). **Not clicked through live. Owner must confirm `20261225190000_branch_upi_qr.sql` (and 13E-1 referrals) applied in Supabase.**
 
 Agla: Step 13E-3 (referral discount on the Subscription page).
+
+## Update 25 Dec 2026 — Step 13E-3 referral discount on Subscription
+- Owner Subscription page: earned referral ₹ (`lp_referral_available`) shows as a tick-box (default on) and a green "Referral discount applied − ₹X" line; total = list − offer − referral, never below ₹1 (DB needs `amount_paid > 0`). Sent as `payment_requests.referral_discount` only when > 0.
+- DB refusal (`LP_REFERRAL_DISCOUNT`) → friendly message + refetch. WhatsApp text to Super Admin includes the referral line.
+- Super Admin Payments: card and Verify dialog show plan price, offer and referral discount; list falls back to the old columns before the 13E-1 migration.
+- Helpers in `src/lib/subscription-pricing.ts` (`referralUse`, `MIN_PAY`, `isMissingReferral`, `isReferralRefused`), `src/lib/payreq-helpers.ts` (`PAYREQ_FIELDS_BASE`). Tests `src/test/referral-discount.test.ts`.
+- Checks: 180 tests, typecheck, lint, build, 5 SQL tests + owner insert check on local Postgres. No migration. Not clicked through live.
+- **Live DB (checked 25 Dec night with the public key, read-only):** migrations `20261225160000`, `20261225170000`, `20261225180000`, `20261225190000` are NOT applied. Owner must run them in the SQL Editor in that order.

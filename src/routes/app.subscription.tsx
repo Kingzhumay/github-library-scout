@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   BadgePercent,
+  Gift,
   CheckCircle2,
   Clock,
   Copy,
@@ -33,9 +34,12 @@ import {
   expiryAfterPurchase,
   finalAmount,
   isDuplicateUtr,
+  isMissingReferral,
   isMissingPaymentTables,
+  isReferralRefused,
   isValidUtr,
   normalizeUtr,
+  referralUse,
   upiPayUrl,
   type Offer,
   type PaymentRequestStatus,
@@ -92,7 +96,13 @@ function Page() {
   const [utr, setUtr] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [sent, setSent] = useState<{ plan: string; amount: number; utr: string } | null>(null);
+  const [sent, setSent] = useState<{
+    plan: string;
+    amount: number;
+    utr: string;
+    referral: number;
+  } | null>(null);
+  const [useReferral, setUseReferral] = useState(true);
   const [fallbackOpen, setFallbackOpen] = useState(false);
 
   const org = useQuery({
@@ -164,6 +174,25 @@ function Page() {
     },
   });
 
+  // Step 13E-3: the owner's earned, unused referral ₹ (0 before the 13E-1 migration).
+  const referral = useQuery({
+    queryKey: ["referral-available", orgId],
+    enabled: !!orgId && isOwner && !!pay.data?.ready,
+    staleTime: 60 * 1000,
+    queryFn: async (): Promise<number> => {
+      const supabase = getSupabase();
+      if (!supabase) return 0;
+      const { data, error } = await supabase.rpc("lp_referral_available", { o: orgId! });
+      if (error) {
+        if (isMissingReferral(error)) return 0;
+        throw error;
+      }
+      const n = Number(data);
+      return Number.isFinite(n) && n > 0 ? n : 0;
+    },
+  });
+  const refAvailable = referral.data ?? 0;
+
   // Default selection: the current plan if it is on sale, else the cheapest one.
   useEffect(() => {
     if (planId || !plans.data?.length) return;
@@ -176,8 +205,15 @@ function Page() {
     if (!plan) return null;
     const best = bestOffer(pay.data?.offers ?? [], plan.id, plan.price, today);
     const discount = best?.discount ?? 0;
-    return { list: plan.price, best, discount, total: finalAmount(plan.price, discount) };
-  }, [plan, pay.data?.offers, today]);
+    const ref = useReferral ? referralUse(refAvailable, plan.price, discount) : 0;
+    return {
+      list: plan.price,
+      best,
+      discount,
+      referral: ref,
+      total: finalAmount(plan.price, discount + ref),
+    };
+  }, [plan, pay.data?.offers, today, useReferral, refAvailable]);
 
   if (isLoading || (orgId && org.isLoading)) {
     return (
@@ -256,16 +292,23 @@ function Page() {
       discount: price.discount,
       amount_paid: price.total,
       utr: clean,
+      // Only sent when used, so the insert also works before the 13E-1 migration.
+      ...(price.referral > 0 ? { referral_discount: price.referral } : {}),
     });
     setBusy(false);
     if (err) {
       if (isDuplicateUtr(err)) return setError(t("subscription.errDuplicate"));
+      if (isReferralRefused(err)) {
+        void referral.refetch();
+        return setError(t("subscription.errReferral"));
+      }
       return setError(t("subscription.errSave"));
     }
-    setSent({ plan: plan.name, amount: price.total, utr: clean });
+    setSent({ plan: plan.name, amount: price.total, utr: clean, referral: price.referral });
     setUtr("");
     toast.success(t("subscription.sent"));
     void qc.invalidateQueries({ queryKey: ["subscription-pay", orgId] });
+    void qc.invalidateQueries({ queryKey: ["referral-available", orgId] });
   };
 
   const waText = sent
@@ -274,6 +317,7 @@ function Page() {
         plan: sent.plan,
         amount: sent.amount,
         utr: sent.utr,
+        referral: sent.referral,
       })
     : "";
 
@@ -450,6 +494,15 @@ function Page() {
                           <dd>− {formatINR(price.discount)}</dd>
                         </div>
                       )}
+                      {price.referral > 0 && (
+                        <div className="flex justify-between gap-3 text-emerald-700 dark:text-emerald-400">
+                          <dt className="flex items-center gap-1.5">
+                            <Gift className="size-4" strokeWidth={1.75} aria-hidden />
+                            {t("subscription.referralApplied")}
+                          </dt>
+                          <dd>− {formatINR(price.referral)}</dd>
+                        </div>
+                      )}
                       <div className="border-border flex justify-between gap-3 border-t pt-2 text-base font-bold">
                         <dt>{t("subscription.toPay")}</dt>
                         <dd>{formatINR(price.total)}</dd>
@@ -462,6 +515,27 @@ function Page() {
                     <p className="text-muted-foreground mt-3 text-xs">
                       {t("subscription.expiryNote")}
                     </p>
+                    {refAvailable > 0 && (
+                      <div className="bg-muted mt-4 rounded-2xl p-3">
+                        <label className="flex min-h-11 cursor-pointer items-center gap-3 text-sm font-medium">
+                          <input
+                            type="checkbox"
+                            className="accent-primary size-5 shrink-0"
+                            checked={useReferral}
+                            disabled={readOnly}
+                            onChange={(e) => setUseReferral(e.target.checked)}
+                          />
+                          <span>
+                            {t("subscription.referralUse", { amount: formatINR(refAvailable) })}
+                          </span>
+                        </label>
+                        {useReferral && price.referral > 0 && price.referral % 100 !== 0 && (
+                          <p className="text-muted-foreground mt-1 text-xs">
+                            {t("subscription.referralLeftover")}
+                          </p>
+                        )}
+                      </div>
+                    )}
                   </section>
 
                   {/* 2. Pay */}

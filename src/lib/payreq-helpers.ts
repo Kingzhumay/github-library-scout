@@ -5,8 +5,12 @@ import { normalizeUtr, type PaymentRequestStatus } from "@/lib/subscription-pric
 
 export const PAYREQ_PAGE_SIZE = 30;
 
-export const PAYREQ_FIELDS =
+/** Columns from Step 13D-1 (work before the 13E-1 referrals migration runs). */
+export const PAYREQ_FIELDS_BASE =
   "id, org_id, plan_id, days, offer_id, list_amount, discount, amount_paid, utr, status, reject_reason, created_at, decided_at, org:organizations(name, owner_name, phone, city, plan_expiry), plan:plans(name), offer:offers(name)";
+
+/** With the 13E-1 referral discount column. */
+export const PAYREQ_FIELDS = `${PAYREQ_FIELDS_BASE}, referral_discount`;
 
 export type PayReqRow = {
   id: string;
@@ -16,6 +20,8 @@ export type PayReqRow = {
   offer_id: string | null;
   list_amount: number;
   discount: number;
+  /** Step 13E-1; missing (undefined) before that migration runs. */
+  referral_discount?: number | string | null;
   amount_paid: number;
   utr: string;
   status: PaymentRequestStatus;

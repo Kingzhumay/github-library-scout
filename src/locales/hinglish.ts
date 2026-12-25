@@ -1326,6 +1326,10 @@ export const hinglish: Translation = {
     perDays: "{{days}} din ke liye",
     price: "Plan price ({{days}} din)",
     toPay: "Dena hai",
+    referralUse: "Mera referral reward use karo ({{amount}} available)",
+    referralApplied: "Referral discount laga",
+    referralLeftover:
+      "₹100 ka reward poora use hota hai, chahe uska thoda hissa hi lage. Bacha hissa aage nahi jata.",
     newExpiry: "Verify ke baad nayi expiry",
     expiryNote:
       "Agar plan abhi chal raha hai to naye din uske khatam hone ke baad shuru honge. Warna aaj se.",
@@ -1340,6 +1344,7 @@ export const hinglish: Translation = {
     errZero:
       "Is plan ke liye kuch dena nahi hai. Chalu karwane ke liye Super Admin se contact karein.",
     errDuplicate: "Yeh UTR pehle hi bheja ja chuka hai. UPI app mein number check karein.",
+    errReferral: "Aapka referral reward badal gaya hai. Naya total dekho aur dobara bhejo.",
     errSave: "Bheja nahi gaya. Internet check karke dobara try karein.",
     sent: "Verify ke liye bhej diya",
     sentTitle: "Payment verify ke liye bhej diya",
@@ -1350,6 +1355,7 @@ export const hinglish: Translation = {
     history: "Aapke payments",
     req: { pending: "Pending", verified: "Verified", rejected: "Reject hua" },
     wa: {
+      referral: "Referral discount",
       hello: "Namaste Admin 🙏",
       paid: "Maine LibraryPro subscription ka payment kar diya hai.",
       library: "Library",
@@ -1377,6 +1383,7 @@ export const hinglish: Translation = {
     planDays: "{{plan}} · {{days}} din",
     listPrice: "Plan price",
     offer: "Offer",
+    referral: "Referral discount",
     sentAt: "Bheja",
     currentExpiry: "Abhi ki expiry",
     newExpiry: "Verify ke baad nayi expiry",
