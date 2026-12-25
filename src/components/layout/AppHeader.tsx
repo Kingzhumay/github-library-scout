@@ -75,7 +75,7 @@ export function AppHeader({ role }: { role: Role }) {
     useBranch();
   const orgLogo = useMyOrgLogo(role !== "admin" ? branch?.org_id : null);
   const menu = MENU.filter((m) => {
-    if (role === "admin") return m.key !== "menu.staff" && m.key !== "menu.referrals";
+    if (role === "admin") return m.key !== "menu.staff";
     if (
       m.key === "menu.staff" ||
       m.key === "menu.plans" ||
@@ -205,6 +205,8 @@ export function AppHeader({ role }: { role: Role }) {
                     void navigate({ to: "/app/plans" });
                   else if (role === "owner" && m.key === "menu.subscription")
                     void navigate({ to: "/app/subscription" });
+                  else if (role === "admin" && m.key === "menu.referrals")
+                    void navigate({ to: "/admin/referrals" });
                   else if (role === "owner" && m.key === "menu.referrals")
                     void navigate({ to: "/app/referrals" });
                   else if (role === "owner" && m.key === "menu.staff")
@@ -214,7 +216,7 @@ export function AppHeader({ role }: { role: Role }) {
                 }}
               >
                 <m.icon className="size-5" strokeWidth={1.75} aria-hidden />
-                {t(m.key)}
+                {t(role === "admin" && m.key === "menu.referrals" ? "nav.referrals" : m.key)}
               </DropdownMenuItem>
             ))}
             {role !== "admin" && (

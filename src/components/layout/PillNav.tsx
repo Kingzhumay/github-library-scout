@@ -61,6 +61,7 @@ export function PillNav({
   const { t } = useTranslation();
   const keyboardOpen = useKeyboardOpen();
   if (keyboardOpen) return null;
+  const tabs = items.filter((i) => !i.sidebarOnly);
   // Tabs share the bar equally; the "+" floats above it on the right so
   // nothing gets squeezed or cut off, whatever the number of tabs.
   return (
@@ -71,9 +72,9 @@ export function PillNav({
           "border-pill-border bg-card/90 shadow-pill fixed inset-x-3 bottom-[calc(0.75rem+env(safe-area-inset-bottom))] z-[60] mx-auto grid h-[68px] max-w-md items-center rounded-[26px] border px-1.5 backdrop-blur-xl",
           className,
         )}
-        style={{ gridTemplateColumns: `repeat(${Math.max(1, items.length)}, minmax(0, 1fr))` }}
+        style={{ gridTemplateColumns: `repeat(${Math.max(1, tabs.length)}, minmax(0, 1fr))` }}
       >
-        {items.map((item) => (
+        {tabs.map((item) => (
           <Tab key={item.to} item={item} />
         ))}
       </nav>

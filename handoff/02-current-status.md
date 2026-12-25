@@ -190,3 +190,9 @@ Agla: Step 13E-3 (referral discount on the Subscription page).
 - Super Admin view-as reads `referral_rewards` directly (RPC is owner-only). Before the 13E-1 migration the page shows a "database update pending" note.
 - Checks: 187 tests, typecheck, lint, build; owner read of code + list + available checked on local Postgres. Not clicked through live.
 - Next: 13E-4b Super Admin referrals list.
+
+## Update 25 Dec 2026 — Step 13E-4b Super Admin referrals list
+- New `/admin/referrals`: laptop sidebar item (not in the phone bottom bar, which keeps 6 tabs; phone uses the account menu). Shows who referred whom, status, ₹ reward and earned/used dates, with totals (referrals, waiting, ₹ not used yet, ₹ used), status filter chips and search (library names, city, code, phone).
+- Reads `referral_rewards` joined to both organizations. Before the 13E-1 migration it shows "Database update needed".
+- Checks: 191 tests, typecheck, lint, build; FK names and columns checked on local Postgres. No migration. Not clicked through live.
+- Next: 13E-5 footer/polish, then Step 14 (spec needed).

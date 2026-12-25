@@ -4,6 +4,7 @@ import {
   BarChart3,
   Building2,
   CalendarPlus,
+  Gift,
   Home,
   IndianRupee,
   Layers,
@@ -27,9 +28,17 @@ export type NavPath =
   | "/admin/offers"
   | "/admin/payments"
   | "/admin/announce"
-  | "/admin/income";
+  | "/admin/income"
+  | "/admin/referrals";
 
-export type NavItem = { to: NavPath; labelKey: string; icon: LucideIcon; badge?: number };
+export type NavItem = {
+  to: NavPath;
+  labelKey: string;
+  icon: LucideIcon;
+  badge?: number;
+  /** Laptop sidebar only; on the phone it's in the account menu (keeps the bottom bar roomy). */
+  sidebarOnly?: boolean;
+};
 export type QuickAction = { labelKey: string; icon: LucideIcon };
 export type Role = "owner" | "admin";
 
@@ -48,6 +57,7 @@ export const ADMIN_TABS: readonly NavItem[] = [
   { to: "/admin/offers", labelKey: "nav.offers", icon: BadgePercent },
   { to: "/admin/announce", labelKey: "nav.announce", icon: Megaphone },
   { to: "/admin/income", labelKey: "nav.income", icon: IndianRupee },
+  { to: "/admin/referrals", labelKey: "nav.referrals", icon: Gift, sidebarOnly: true },
 ];
 
 /** Super Admin tabs with the pending owner payments badge on Payments. */
