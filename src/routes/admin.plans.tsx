@@ -17,6 +17,7 @@ import {
 } from "@/components/ui/dialog";
 import { planInput, type PlanRow } from "@/lib/admin-data";
 import { getSupabase } from "@/lib/supabase";
+import { PLAN_FEATURES, PlanFeatures } from "@/components/admin/PlanFeatures";
 
 export const Route = createFileRoute("/admin/plans")({
   head: () => ({
@@ -47,7 +48,7 @@ function Page() {
       if (!supabase) return [];
       const { data, error } = await supabase
         .from("plans")
-        .select("id, name, price, max_seats, max_branches, max_shifts, active")
+        .select("id, name, price, max_seats, max_branches, max_shifts, active, features")
         .order("price");
       if (error) throw error;
       return (data ?? []) as PlanRow[];
@@ -114,6 +115,12 @@ function Page() {
                   </div>
                 ))}
               </dl>
+              <div>
+                <p className="mb-2 text-xs font-semibold tracking-wide uppercase">
+                  {t("planFeatures.title")}
+                </p>
+                <PlanFeatures plan={plan} />
+              </div>
               <Button
                 variant="outline"
                 className="mt-auto min-h-11 rounded-full"
@@ -143,6 +150,7 @@ function EditPlanDialog({ plan, onClose }: { plan: PlanRow | null; onClose: () =
   const queryClient = useQueryClient();
   const [form, setForm] = useState<Record<string, string>>({});
   const [active, setActive] = useState(true);
+  const [features, setFeatures] = useState<Record<string, boolean>>({});
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -156,6 +164,7 @@ function EditPlanDialog({ plan, onClose }: { plan: PlanRow | null; onClose: () =
       max_shifts: String(plan.max_shifts),
     });
     setActive(plan.active);
+    setFeatures(Object.fromEntries(PLAN_FEATURES.map((k) => [k, plan.features?.[k] === true])));
     setError(null);
   }, [plan]);
 
@@ -170,7 +179,7 @@ function EditPlanDialog({ plan, onClose }: { plan: PlanRow | null; onClose: () =
     setError(null);
     const { error: err } = await supabase
       .from("plans")
-      .update({ ...parsed.data, active })
+      .update({ ...parsed.data, active, features: { ...(plan.features ?? {}), ...features } })
       .eq("id", plan.id);
     setBusy(false);
     if (err) return setError(t("libraries.saveFailed"));
@@ -223,6 +232,20 @@ function EditPlanDialog({ plan, onClose }: { plan: PlanRow | null; onClose: () =
               </div>
             ))}
           </div>
+          <fieldset className="grid gap-1">
+            <legend className="mb-1 text-sm font-medium">{t("planFeatures.title")}</legend>
+            {PLAN_FEATURES.map((k) => (
+              <label key={k} className="flex min-h-11 items-center gap-3 text-sm">
+                <input
+                  type="checkbox"
+                  className="size-5 accent-current"
+                  checked={features[k] ?? false}
+                  onChange={(e) => setFeatures((f) => ({ ...f, [k]: e.target.checked }))}
+                />
+                {t(`planFeatures.f.${k}`)}
+              </label>
+            ))}
+          </fieldset>
           <label className="flex min-h-11 items-center gap-3 text-sm font-medium">
             <input
               type="checkbox"

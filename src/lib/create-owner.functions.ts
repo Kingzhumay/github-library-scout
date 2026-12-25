@@ -103,5 +103,5 @@ export const createOwner = createServerFn({ method: "POST" })
       throw new Error("LP_FAILED");
     }
 
-    return { mobile: data.mobile, password, libraryName: data.libraryName };
+    return { mobile: data.mobile, password, libraryName: data.libraryName, orgId: orgId as string };
   });

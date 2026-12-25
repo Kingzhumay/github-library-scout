@@ -388,12 +388,12 @@ function StaffDialog({
               </div>
             </dl>
             <p className="text-muted-foreground text-xs">{t("staff.changeNote")}</p>
-            <div className="grid grid-cols-2 gap-2">
-              <Button variant="outline" className="min-h-11 rounded-full" onClick={copy}>
+            <div className="grid gap-2 sm:grid-cols-2">
+              <Button variant="outline" className="min-h-11 w-full rounded-full" onClick={copy}>
                 {copied ? <Check aria-hidden /> : <Copy strokeWidth={1.75} aria-hidden />}
                 {copied ? t("staff.copied") : t("staff.copy")}
               </Button>
-              <Button asChild className="min-h-11 rounded-full">
+              <Button asChild className="min-h-11 w-full min-w-0 rounded-full">
                 <a href={whatsappUrl(creds.mobile, credText)} target="_blank" rel="noreferrer">
                   <MessageCircle strokeWidth={1.75} aria-hidden />
                   {t("staff.whatsapp")}

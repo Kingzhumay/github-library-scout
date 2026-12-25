@@ -25,6 +25,7 @@ export type PlanRow = {
   max_branches: number;
   max_shifts: number;
   active: boolean;
+  features?: Record<string, unknown> | null;
 };
 
 /** Today's date (YYYY-MM-DD) in India time, matching public.lp_today() in the database. */

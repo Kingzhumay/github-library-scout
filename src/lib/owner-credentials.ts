@@ -14,7 +14,12 @@ export const createOwnerInput = z.object({
 });
 export type CreateOwnerInput = z.input<typeof createOwnerInput>;
 
-export type OwnerCredentials = { mobile: string; password: string; libraryName: string };
+export type OwnerCredentials = {
+  mobile: string;
+  password: string;
+  libraryName: string;
+  orgId?: string;
+};
 
 /** Error codes thrown by the server function; the UI maps them to translated messages. */
 export const OWNER_ERRORS = [

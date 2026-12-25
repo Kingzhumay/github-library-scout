@@ -145,3 +145,12 @@ Home (`src/routes/app.index.tsx`) placeholder se live dashboard bana: metric car
 - **Students list:** chips per student: Paid, Due, Seat, Locker, Till.
 - **Receipt after payment** (`ReceiptPanel`, Collect fee and admission): formatted WhatsApp message (invoice, amount, plan, seat, shift, valid dates, locker, balance) + PDF made on the device (jsPDF). "Send PDF + message" uses the phone share sheet; on laptops it downloads the PDF and opens WhatsApp with the text. No upload, no server load.
 - New dependency: `qrcode` (loaded only in the browser). 92/92 tests, typecheck, build OK. Live click-through not done.
+
+## Update 25 Dec 2026 (5) — Library logo, Add library page, plan features, admin QR
+- **Add library** is now a full-screen mini page (desktop: wide dialog): logo/photo, details, **plan tiles with "What's included"** (seats, branches, shifts, staff, expenses, waitlist, ID cards, backup), expiry quick buttons (+30/90/180/365 from today), sticky Save bar.
+- **Library logo**: `organizations.logo_url` (small data URL ≤ 200 KB, compressed to 256px in the browser). Migration `supabase/migrations/20261225150000_library_logo.sql` (idempotent). Set in Add library or library details; shown in the admin library list and in the owner/staff app header. If the column is missing, pages keep working and saving shows "migration pending".
+- `createOwner` server fn now also returns `orgId` (logo saved right after creation).
+- **Admin Plans page**: each card shows "What's included"; edit dialog has feature toggles (writes `plans.features`).
+- **Super Admin QR** `public/admin-upi-qr.jpg` with "Scan to pay" above the UPI ID on Income → receiving card and on the owner's "Pay Super Admin" dialog.
+- **Bug fixed**: Staff login created dialog — "Share on WhatsApp" button was cut off on phones; buttons now stack on small screens.
+- Not built: the pasted Step 13 (waitlist + ID cards) prompt — waiting for the owner to confirm.

@@ -32,6 +32,7 @@ import { dialogClass } from "@/components/owner/BranchSettingsDialog";
 import { formatDate, todayIST } from "@/lib/admin-data";
 import { formatINR, toAmount, whatsappUrl } from "@/lib/booking-helpers";
 import { ADMIN_UPI } from "@/lib/home-helpers";
+import { AdminQr } from "@/components/owner/AdminQr";
 import {
   DURATION_PRESETS,
   INCOME_PAGE_SIZE,
@@ -295,6 +296,9 @@ function ReceivingCard() {
           <BadgeCheck className="size-3.5" strokeWidth={1.75} aria-hidden />
           {t("income.receivingBadge")}
         </span>
+      </div>
+      <div className="mt-4">
+        <AdminQr />
       </div>
       <div className="bg-muted mt-4 flex items-center justify-between gap-2 rounded-xl p-3">
         <div className="min-w-0">

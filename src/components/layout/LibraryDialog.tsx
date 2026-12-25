@@ -17,10 +17,15 @@ import {
 import { MOBILE_RE, ownerErrorCode, type OwnerCredentials } from "@/lib/owner-credentials";
 import { createOwner } from "@/lib/create-owner.functions";
 import { getSupabase } from "@/lib/supabase";
+import { extendFrom, todayIST } from "@/lib/admin-data";
+import { useSaveOrgLogo } from "@/lib/org-logo";
+import { OrgLogoPicker } from "@/components/admin/OrgLogoPicker";
+import { PlanFeatures, type PlanWithFeatures } from "@/components/admin/PlanFeatures";
+import { cn } from "@/lib/utils";
 
 export const LibraryFormContext = createContext<() => void>(() => {});
 
-type Plan = { id: string; name: string; price: number };
+type Plan = PlanWithFeatures & { id: string; name: string; price: number };
 const empty = { libraryName: "", ownerName: "", mobile: "", city: "", planId: "", planExpiry: "" };
 const fields = [
   ["libraryName", "name", "text"],
@@ -28,8 +33,6 @@ const fields = [
   ["mobile", "phone", "tel"],
   ["city", "city", "text"],
 ] as const;
-const selectClass =
-  "lp-select border-input bg-transparent min-h-11 w-full rounded-xl border px-3 text-sm focus-visible:ring-3 focus-visible:ring-ring focus-visible:outline-none";
 
 export function LibraryDialog({
   open,
@@ -46,6 +49,8 @@ export function LibraryDialog({
   const [error, setError] = useState<string | null>(null);
   const [creds, setCreds] = useState<OwnerCredentials | null>(null);
   const [copied, setCopied] = useState(false);
+  const [logo, setLogo] = useState<string | null>(null);
+  const saveLogo = useSaveOrgLogo();
 
   const plans = useQuery({
     queryKey: ["plans", "active"],
@@ -56,7 +61,7 @@ export function LibraryDialog({
       if (!supabase) return [];
       const { data, error } = await supabase
         .from("plans")
-        .select("id, name, price")
+        .select("id, name, price, max_seats, max_branches, max_shifts, features")
         .eq("active", true)
         .order("price");
       if (error) throw error;
@@ -70,6 +75,7 @@ export function LibraryDialog({
       setCreds(null);
       setError(null);
       setCopied(false);
+      setLogo(null);
     }
     onOpenChange(next);
   };
@@ -99,8 +105,22 @@ export function LibraryDialog({
       const accessToken = data.session?.access_token;
       if (!accessToken) return setError(t("libraries.err.LP_UNAUTHORIZED"));
       const result = await callCreateOwner({ data: { ...form, accessToken } });
+      if (logo && result.orgId) {
+        try {
+          await saveLogo(result.orgId, logo);
+        } catch (err) {
+          toast.error(
+            t(
+              err instanceof Error && err.message === "LP_LOGO_PENDING"
+                ? "orgLogo.pending"
+                : "orgLogo.failed",
+            ),
+          );
+        }
+      }
       setCreds(result);
       setForm(empty);
+      setLogo(null);
       void queryClient.invalidateQueries({ queryKey: ["libraries"] });
       toast(t("libraries.created"));
     } catch (err) {
@@ -124,7 +144,12 @@ export function LibraryDialog({
     <Dialog open={open} onOpenChange={close}>
       <DialogContent
         closeLabel={t("libraries.close")}
-        className="bg-card z-[70] max-h-[90dvh] w-[calc(100%-2rem)] overflow-y-auto rounded-lg border-0 shadow-pill"
+        className={cn(
+          "bg-card shadow-pill z-[70] overflow-y-auto border-0",
+          creds
+            ? "max-h-[90dvh] w-[calc(100%-2rem)] rounded-lg"
+            : "h-[100dvh] max-h-[100dvh] w-full max-w-none rounded-none p-0 sm:h-auto sm:max-h-[92dvh] sm:max-w-2xl sm:rounded-lg",
+        )}
       >
         {creds ? (
           <>
@@ -174,78 +199,149 @@ export function LibraryDialog({
             </DialogFooter>
           </>
         ) : (
-          <form onSubmit={onSubmit} className="grid gap-4" noValidate>
-            <DialogHeader className="pr-6 text-left">
-              <DialogTitle>{t("actions.addLibrary")}</DialogTitle>
+          <form onSubmit={onSubmit} className="flex min-h-full flex-col" noValidate>
+            <DialogHeader className="px-5 pt-6 pr-12 text-left">
+              <DialogTitle className="text-xl">{t("actions.addLibrary")}</DialogTitle>
               <DialogDescription className="leading-relaxed">
                 {t("libraries.formHelp")}
               </DialogDescription>
             </DialogHeader>
-            {fields.map(([key, label, type]) => (
-              <div key={key} className="grid gap-2">
-                <label htmlFor={`library-${key}`} className="text-sm font-medium">
-                  {t(`libraries.${label}`)}
-                </label>
+            <div className="grid flex-1 gap-6 px-5 py-5">
+              <section className="grid gap-3" aria-labelledby="library-logo-title">
+                <h3 id="library-logo-title" className="text-sm font-semibold">
+                  {t("orgLogo.title")}
+                </h3>
+                <OrgLogoPicker
+                  value={logo}
+                  onChange={setLogo}
+                  name={form.libraryName || "Library"}
+                />
+                <p className="text-muted-foreground text-xs">{t("orgLogo.help")}</p>
+              </section>
+              <section className="grid gap-4" aria-labelledby="library-details-title">
+                <h3 id="library-details-title" className="text-sm font-semibold">
+                  {t("libraries.detailsTitle")}
+                </h3>
+                <div className="grid gap-4 sm:grid-cols-2">
+                  {fields.map(([key, label, type]) => (
+                    <div key={key} className="grid gap-2">
+                      <label htmlFor={`library-${key}`} className="text-sm font-medium">
+                        {t(`libraries.${label}`)}
+                      </label>
+                      <Input
+                        id={`library-${key}`}
+                        name={key}
+                        type={type}
+                        inputMode={type === "tel" ? "numeric" : undefined}
+                        maxLength={type === "tel" ? 10 : 120}
+                        autoComplete="off"
+                        value={form[key]}
+                        onChange={(e) =>
+                          setForm((f) => ({
+                            ...f,
+                            [key]:
+                              type === "tel" ? e.target.value.replace(/\D/g, "") : e.target.value,
+                          }))
+                        }
+                        className="min-h-11 rounded-xl"
+                      />
+                    </div>
+                  ))}
+                </div>
+              </section>
+              <section className="grid gap-3" aria-labelledby="library-plan-title">
+                <h3 id="library-plan-title" className="text-sm font-semibold">
+                  {t("libraries.choosePlanTitle")}
+                </h3>
+                {plans.isLoading ? (
+                  <p className="text-muted-foreground text-sm">{t("auth.loading")}</p>
+                ) : plans.isError ? (
+                  <p className="text-destructive text-sm">{t("libraries.plansError")}</p>
+                ) : (
+                  <div role="radiogroup" className="grid gap-3 sm:grid-cols-3">
+                    {(plans.data ?? []).map((p) => {
+                      const on = form.planId === p.id;
+                      return (
+                        <button
+                          key={p.id}
+                          type="button"
+                          role="radio"
+                          aria-checked={on}
+                          onClick={() =>
+                            setForm((f) => ({
+                              ...f,
+                              planId: p.id,
+                              planExpiry: f.planExpiry || extendFrom(todayIST(), 30),
+                            }))
+                          }
+                          className={cn(
+                            "focus-visible:ring-ring grid gap-3 rounded-2xl border-2 p-4 text-left transition-colors outline-hidden focus-visible:ring-3",
+                            on
+                              ? "border-primary bg-primary/5"
+                              : "border-border bg-card hover:bg-muted/50",
+                          )}
+                        >
+                          <span className="flex items-start justify-between gap-2">
+                            <span className="font-semibold">{p.name}</span>
+                            {on && (
+                              <Check
+                                className="text-primary size-5 shrink-0"
+                                strokeWidth={2}
+                                aria-hidden
+                              />
+                            )}
+                          </span>
+                          <span>
+                            <span className="text-2xl font-bold">
+                              ₹{Number(p.price).toLocaleString("en-IN")}
+                            </span>
+                            <span className="text-muted-foreground text-xs">
+                              {" "}
+                              {t("plans.perMonth")}
+                            </span>
+                          </span>
+                          <PlanFeatures plan={p} compact />
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+              </section>
+              <section className="grid gap-3" aria-labelledby="library-expiry-title">
+                <h3 id="library-expiry-title" className="text-sm font-semibold">
+                  {t("libraries.expiry")}
+                </h3>
+                <div className="flex flex-wrap gap-2">
+                  {[30, 90, 180, 365].map((days) => (
+                    <Button
+                      key={days}
+                      type="button"
+                      variant="outline"
+                      className="min-h-11 rounded-full"
+                      onClick={() =>
+                        setForm((f) => ({ ...f, planExpiry: extendFrom(todayIST(), days) }))
+                      }
+                    >
+                      {t("libraries.plusDays", { days })}
+                    </Button>
+                  ))}
+                </div>
                 <Input
-                  id={`library-${key}`}
-                  name={key}
-                  type={type}
-                  inputMode={type === "tel" ? "numeric" : undefined}
-                  maxLength={type === "tel" ? 10 : 120}
-                  autoComplete="off"
-                  value={form[key]}
-                  onChange={(e) =>
-                    setForm((f) => ({
-                      ...f,
-                      [key]: type === "tel" ? e.target.value.replace(/\D/g, "") : e.target.value,
-                    }))
-                  }
+                  id="library-expiry"
+                  type="date"
+                  aria-label={t("libraries.expiry")}
+                  value={form.planExpiry}
+                  onChange={(e) => setForm((f) => ({ ...f, planExpiry: e.target.value }))}
                   className="min-h-11 rounded-xl"
                 />
-              </div>
-            ))}
-            <div className="grid gap-2">
-              <label htmlFor="library-plan" className="text-sm font-medium">
-                {t("libraries.plan")}
-              </label>
-              <select
-                id="library-plan"
-                className={selectClass}
-                value={form.planId}
-                disabled={plans.isLoading}
-                onChange={(e) => setForm((f) => ({ ...f, planId: e.target.value }))}
-              >
-                <option value="">
-                  {plans.isLoading ? t("auth.loading") : t("libraries.choosePlan")}
-                </option>
-                {(plans.data ?? []).map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {p.name} · ₹{p.price}
-                  </option>
-                ))}
-              </select>
-              {plans.isError && (
-                <p className="text-destructive text-sm">{t("libraries.plansError")}</p>
+              </section>
+              {error && (
+                <p role="alert" className="text-destructive text-sm">
+                  {error}
+                </p>
               )}
             </div>
-            <div className="grid gap-2">
-              <label htmlFor="library-expiry" className="text-sm font-medium">
-                {t("libraries.expiry")}
-              </label>
-              <Input
-                id="library-expiry"
-                type="date"
-                value={form.planExpiry}
-                onChange={(e) => setForm((f) => ({ ...f, planExpiry: e.target.value }))}
-                className="min-h-11 rounded-xl"
-              />
-            </div>
-            {error && (
-              <p role="alert" className="text-destructive text-sm">
-                {error}
-              </p>
-            )}
-            <DialogFooter className="gap-2">
+            <DialogFooter className="bg-card sticky bottom-0 gap-2 border-t px-5 py-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
               <Button
                 type="button"
                 variant="outline"

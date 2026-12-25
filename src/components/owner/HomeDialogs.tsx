@@ -1,4 +1,5 @@
 import { useEffect, useState, type FormEvent } from "react";
+import { AdminQr } from "./AdminQr";
 import { useQueryClient } from "@tanstack/react-query";
 import { AlertTriangle, Copy, Lock, MessageCircle } from "lucide-react";
 import { useTranslation } from "react-i18next";
@@ -51,6 +52,7 @@ export function AdminPayDialog({
           <DialogTitle>{t("home.pay.title")}</DialogTitle>
           <DialogDescription>{t("home.pay.help")}</DialogDescription>
         </DialogHeader>
+        <AdminQr />
         <div className="bg-muted space-y-3 rounded-[20px] p-4">
           <div>
             <p className="text-muted-foreground text-xs">{t("home.pay.name")}</p>

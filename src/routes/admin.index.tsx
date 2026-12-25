@@ -17,6 +17,8 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { LibraryFormContext } from "@/components/layout/LibraryDialog";
 import { ExtendExpiryDialog, LibraryDetailsDialog } from "@/components/admin/LibraryDialogs";
+import { OrgLogo } from "@/components/admin/OrgLogoPicker";
+import { useOrgLogos } from "@/lib/org-logo";
 import { StatusBadge } from "@/components/admin/StatusBadge";
 import { LIBRARIES_PAGE_SIZE, formatDate, libraryStatus, type LibraryRow } from "@/lib/admin-data";
 import { getSupabase } from "@/lib/supabase";
@@ -55,6 +57,7 @@ async function audit(action: string, orgId: string) {
 
 function Page() {
   const { t, i18n } = useTranslation();
+  const logos = useOrgLogos();
   const openForm = useContext(LibraryFormContext);
   const queryClient = useQueryClient();
   const [page, setPage] = useState(0);
@@ -178,7 +181,8 @@ function Page() {
               return (
                 <li key={org.id} className="bg-card shadow-soft flex flex-col gap-4 rounded-lg p-5">
                   <div className="flex items-start justify-between gap-3">
-                    <div className="min-w-0">
+                    <OrgLogo src={logos.data?.[org.id]} name={org.name} />
+                    <div className="min-w-0 flex-1">
                       <h2 className="truncate font-semibold">{org.name}</h2>
                       <p className="text-muted-foreground truncate text-sm">{org.city || "—"}</p>
                     </div>

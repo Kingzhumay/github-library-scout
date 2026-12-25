@@ -13,6 +13,9 @@ import {
 } from "@/components/ui/dialog";
 import { extendFrom, formatDate, libraryStatus, type LibraryRow } from "@/lib/admin-data";
 import { StatusBadge } from "@/components/admin/StatusBadge";
+import { OrgLogoPicker } from "@/components/admin/OrgLogoPicker";
+import { useOrgLogos, useSaveOrgLogo } from "@/lib/org-logo";
+import { toast } from "sonner";
 
 const dialogClass =
   "bg-card z-[70] max-h-[90dvh] w-[calc(100%-2rem)] overflow-y-auto rounded-lg border-0 shadow-pill";
@@ -25,6 +28,9 @@ export function LibraryDetailsDialog({
   onOpenChange: (open: boolean) => void;
 }) {
   const { t, i18n } = useTranslation();
+  const logos = useOrgLogos(!!library);
+  const saveLogo = useSaveOrgLogo();
+  const [savingLogo, setSavingLogo] = useState(false);
   const rows: [string, string][] = library
     ? [
         ["libraries.name", library.name],
@@ -45,6 +51,25 @@ export function LibraryDetailsDialog({
             {library && <StatusBadge status={libraryStatus(library)} />}
           </DialogDescription>
         </DialogHeader>
+        {library && (
+          <section className="grid gap-2" aria-label={t("orgLogo.title")}>
+            <p className="text-sm font-semibold">{t("orgLogo.title")}</p>
+            <OrgLogoPicker
+              value={logos.data?.[library.id] ?? null}
+              name={library.name}
+              busy={savingLogo}
+              onChange={async (logo) => {
+                setSavingLogo(true);
+                try {
+                  await saveLogo(library.id, logo);
+                  toast.success(t("orgLogo.saved"));
+                } finally {
+                  setSavingLogo(false);
+                }
+              }}
+            />
+          </section>
+        )}
         <dl className="bg-muted grid gap-3 rounded-xl p-4">
           {rows.map(([label, value]) => (
             <div key={label}>
