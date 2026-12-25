@@ -6,6 +6,7 @@ import { planAllowsAnalytics } from "@/lib/analytics-helpers";
 import { getSupabase } from "@/lib/supabase";
 import { getViewAs } from "@/lib/view-as";
 import { planActive, useTodayIST } from "@/lib/expiry-timer";
+import { isMissingDeletedAt } from "@/lib/library-delete";
 import { NO_PERMS, effectivePerms, planAllowsStaff, type StaffPerms } from "@/lib/staff-helpers";
 
 export type BranchRow = {
@@ -33,6 +34,8 @@ export type OrgLimits = {
   analytics: boolean;
   /** plans.features.staff */
   staff: boolean;
+  /** Super Admin moved this library to the recycle bin (Step 13C-3). */
+  deleted: boolean;
 };
 
 type BranchCtx = {
@@ -63,6 +66,7 @@ const NO_LIMITS: OrgLimits = {
   expenses: false,
   analytics: false,
   staff: false,
+  deleted: false,
 };
 const noop = () => {};
 const Ctx = createContext<BranchCtx>({
@@ -121,13 +125,19 @@ export function BranchProvider({ children }: { children: ReactNode }) {
     queryFn: async (): Promise<OrgLimits> => {
       const supabase = getSupabase();
       if (!supabase) return NO_LIMITS;
-      const { data, error } = await supabase
+      const cols = "suspended, plan_expiry, plan:plans(max_seats, max_shifts, features)";
+      let res = await supabase
         .from("organizations")
-        .select("suspended, plan_expiry, plan:plans(max_seats, max_shifts, features)")
+        .select(`${cols}, deleted_at`)
         .eq("id", orgId!)
         .maybeSingle();
+      // Before the 13C-3 migration there is no deleted_at column.
+      if (res.error && isMissingDeletedAt(res.error))
+        res = await supabase.from("organizations").select(cols).eq("id", orgId!).maybeSingle();
+      const { data, error } = res;
       if (error) throw error;
       const row = data as unknown as {
+        deleted_at?: string | null;
         suspended: boolean;
         plan_expiry: string | null;
         plan: {
@@ -141,11 +151,17 @@ export function BranchProvider({ children }: { children: ReactNode }) {
         max_shifts: row?.plan?.max_shifts ?? null,
         // Expiry part is re-checked every minute below, so an open app locks at IST midnight.
         writable:
-          !viewOrg && !!row && !row.suspended && !!row.plan_expiry && row.plan_expiry >= todayIST(),
+          !viewOrg &&
+          !!row &&
+          !row.suspended &&
+          !row.deleted_at &&
+          !!row.plan_expiry &&
+          row.plan_expiry >= todayIST(),
         plan_expiry: row?.plan_expiry ?? null,
         expenses: row?.plan?.features?.["expenses"] === true,
         analytics: !!row && planAllowsAnalytics(row.plan?.features),
         staff: !!row && planAllowsStaff(row.plan?.features),
+        deleted: !!row?.deleted_at,
       };
     },
   });

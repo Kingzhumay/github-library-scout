@@ -159,4 +159,5 @@ Home (`src/routes/app.index.tsx`) placeholder se live dashboard bana: metric car
 - 13B: app download button, super admin password reset, delete wrong subscription entry, read-only "Dashboard dekho". No migration.
 - 13C-1: Add library / Extend expiry save the payment to Income (`plan_history`) automatically. No migration.
 - 13C-2: Clock timer ("12 din baaki" / "3 ghante baaki" / "Khatam", IST) on admin library cards and in the owner header; amber within 7 days, red when expired. Open app turns read-only at IST midnight on its own (`branch-context` re-checks every minute; DB already blocks writes). Expired banner on every owner page → "Renew karo" (opens Pay Super Admin dialog until Step 13D). No migration. 118/118 tests, typecheck, build. Not clicked through live.
-- Next: 13C-3 Delete library, then 13D.
+- 13C-3: Delete library (type name → recycle bin, 30-day restore, then delete forever incl. logins + R2 photos). **New migration** `20261225160000_library_soft_delete.sql` (`organizations.deleted_at`, `org_writable` also checks it). Owner must confirm it applied in Supabase. SQL test `supabase/tests/library_delete.test.sql`. 123/123 tests, typecheck, build. Not clicked through live.
+- Next: 13D Offers + renew/pay page.

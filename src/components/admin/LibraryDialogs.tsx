@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Loader2 } from "lucide-react";
+import { Loader2, Trash2 } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -26,9 +26,12 @@ const dialogClass =
 export function LibraryDetailsDialog({
   library,
   onOpenChange,
+  onDelete,
 }: {
   library: LibraryRow | null;
   onOpenChange: (open: boolean) => void;
+  /** Opens the "type the name" delete confirm (Step 13C-3). */
+  onDelete?: (library: LibraryRow) => void;
 }) {
   const { t, i18n } = useTranslation();
   const logos = useOrgLogos(!!library);
@@ -81,6 +84,26 @@ export function LibraryDetailsDialog({
             </div>
           ))}
         </dl>
+        {library && onDelete && (
+          <section
+            className="border-destructive/30 grid gap-2 rounded-xl border p-4"
+            aria-labelledby="library-danger"
+          >
+            <p id="library-danger" className="text-destructive text-sm font-semibold">
+              {t("libraryDelete.zone")}
+            </p>
+            <p className="text-muted-foreground text-sm">{t("libraryDelete.zoneHelp")}</p>
+            <Button
+              type="button"
+              variant="outline"
+              className="text-destructive min-h-11 justify-self-start rounded-full"
+              onClick={() => onDelete(library)}
+            >
+              <Trash2 strokeWidth={1.75} aria-hidden />
+              {t("libraryDelete.button")}
+            </Button>
+          </section>
+        )}
       </DialogContent>
     </Dialog>
   );

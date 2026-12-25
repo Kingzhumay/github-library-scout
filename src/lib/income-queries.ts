@@ -8,8 +8,26 @@ import {
   type PlanHistoryType,
   type RevenueRow,
 } from "@/lib/income-helpers";
+import { isMissingDeletedAt } from "@/lib/library-delete";
 
 const STALE = 5 * 60 * 1000;
+
+/** Libraries that are not in the recycle bin (Step 13C-3); all of them before that migration. */
+async function liveOrgs(
+  supabase: NonNullable<ReturnType<typeof getSupabase>>,
+  cols: string,
+  orderBy?: string,
+): Promise<{ data: unknown[] | null; error: { message: string } | null }> {
+  const run = (c: string) => {
+    const q = supabase.from("organizations").select(c);
+    return orderBy ? q.order(orderBy) : q;
+  };
+  const first = await run(`${cols}, deleted_at`);
+  if (first.error && isMissingDeletedAt(first.error)) return run(cols);
+  if (first.error) return first;
+  const rows = (first.data ?? []) as unknown as { deleted_at?: string | null }[];
+  return { data: rows.filter((r) => !r.deleted_at), error: null };
+}
 
 /** Rows for the metric cards. Small table (one row per subscription payment). */
 export function useIncomeStats() {
@@ -21,7 +39,7 @@ export function useIncomeStats() {
       if (!supabase) return { history: [] as RevenueRow[], orgs: [] as OrgExpiry[] };
       const [h, o] = await Promise.all([
         supabase.from("plan_history").select("org_id, type, mode, amount, start_date, created_at"),
-        supabase.from("organizations").select("id, plan_expiry"),
+        liveOrgs(supabase, "id, plan_expiry"),
       ]);
       if (h.error) throw h.error;
       if (o.error) throw o.error;
@@ -85,10 +103,7 @@ export function useSubscriptionOptions(enabled: boolean) {
       const supabase = getSupabase();
       if (!supabase) return { orgs: [] as OrgOption[], plans: [] as PlanOption[] };
       const [o, p] = await Promise.all([
-        supabase
-          .from("organizations")
-          .select("id, name, owner_name, plan_id, plan_expiry")
-          .order("name"),
+        liveOrgs(supabase, "id, name, owner_name, plan_id, plan_expiry", "name"),
         supabase.from("plans").select("id, name, price").eq("active", true).order("price"),
       ]);
       if (o.error) throw o.error;

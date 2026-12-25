@@ -15,6 +15,8 @@ export type LibraryRow = {
   suspended: boolean;
   created_at: string;
   plan: { name: string; price: number } | null;
+  /** Set when the library is in the recycle bin (Step 13C-3 migration). */
+  deleted_at?: string | null;
 };
 
 export type PlanRow = {

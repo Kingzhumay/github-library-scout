@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from "react";
 import { Link, useLocation, useNavigate } from "@tanstack/react-router";
-import { Eye, Plus } from "lucide-react";
+import { Eye, LogOut, Plus, Trash2 } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { stopViewAs } from "@/lib/view-as";
 import { useTranslation } from "react-i18next";
@@ -24,6 +24,8 @@ import { useAttentionCount } from "@/lib/booking-queries";
 import { OwnerActionsProvider, useOwnerActions } from "@/components/owner/BookingDialogs";
 import { BranchSettingsDialog } from "@/components/owner/BranchSettingsDialog";
 import { PlanBanner } from "@/components/owner/HomeDialogs";
+import { signOut } from "@/lib/auth";
+import { Button } from "@/components/ui/button";
 
 export function AppShell({ role, children }: { role: Role; children: ReactNode }) {
   if (role === "admin") return <Shell role={role}>{children}</Shell>;
@@ -44,7 +46,8 @@ function Shell({ role, children }: { role: Role; children: ReactNode }) {
   const pathname = useLocation({ select: (l) => l.pathname });
   const navigate = useNavigate();
   const admin = role === "admin";
-  const { branch, perms, isOwner, viewAs } = useBranch();
+  const { branch, perms, isOwner, viewAs, limits } = useBranch();
+  const libraryDeleted = !admin && !viewAs && limits.deleted;
   const queryClient = useQueryClient();
   const owner = useOwnerActions();
   const attention = useAttentionCount(admin ? undefined : branch?.id);
@@ -138,21 +141,52 @@ function Shell({ role, children }: { role: Role; children: ReactNode }) {
               admin && "lg:max-w-6xl lg:px-8 lg:pb-10",
             )}
           >
-            {!admin && (
-              <div className="mb-4 empty:hidden">
-                <PlanBanner only="expired" />
-              </div>
+            {libraryDeleted ? (
+              <section
+                className="bg-card shadow-soft flex flex-col items-center rounded-lg px-6 py-16 text-center"
+                aria-labelledby="library-deleted"
+              >
+                <div className="bg-muted mb-5 flex size-16 items-center justify-center rounded-full">
+                  <Trash2 className="text-destructive size-7" strokeWidth={1.75} aria-hidden />
+                </div>
+                <h1 id="library-deleted" className="text-lg font-semibold">
+                  {t("libraryDelete.ownerTitle")}
+                </h1>
+                <p className="text-muted-foreground mt-2 max-w-sm text-sm leading-relaxed">
+                  {t("libraryDelete.ownerHelp")}
+                </p>
+                <Button
+                  variant="outline"
+                  className="mt-6 min-h-11 rounded-full px-5"
+                  onClick={() =>
+                    void signOut().then(() => navigate({ to: "/login", replace: true }))
+                  }
+                >
+                  <LogOut strokeWidth={1.75} aria-hidden />
+                  {t("libraryDelete.signOut")}
+                </Button>
+              </section>
+            ) : (
+              <>
+                {!admin && (
+                  <div className="mb-4 empty:hidden">
+                    <PlanBanner only="expired" />
+                  </div>
+                )}
+                {children}
+              </>
             )}
-            {children}
           </main>
         </div>
 
-        <PillNav
-          items={tabs}
-          open={open}
-          onToggle={() => setOpen((v) => !v)}
-          className={admin ? "lg:hidden" : undefined}
-        />
+        {!libraryDeleted && (
+          <PillNav
+            items={tabs}
+            open={open}
+            onToggle={() => setOpen((v) => !v)}
+            className={admin ? "lg:hidden" : undefined}
+          />
+        )}
         <QuickActionsSheet
           open={open}
           onOpenChange={setOpen}

@@ -77,6 +77,56 @@ export const en = {
     banner: "Viewing {{name}} — read only",
     exit: "Back to admin",
   },
+  libraryDelete: {
+    zone: "Delete library",
+    zoneHelp:
+      "Moves it to the recycle bin. The owner and staff can't use the app. You can restore it within 30 days.",
+    button: "Delete library",
+    title: "Delete library?",
+    binHelp:
+      "{{name}} goes to the recycle bin and its app is locked. You can restore it within {{days}} days; after that it is removed for good.",
+    foreverTitle: "Delete forever?",
+    foreverHelp:
+      "{{name}} and all its data are removed for good: branches, seats, students, bookings, payments, photos, its Income entries and the owner and staff logins. This can't be undone.",
+    typeName: "Type the library name to confirm: {{name}}",
+    confirm: "Move to recycle bin",
+    foreverConfirm: "Delete forever",
+    moved: "{{name}} moved to the recycle bin",
+    restored: "{{name}} restored",
+    gone: "{{name}} deleted forever",
+    autoGone: "{{name}} was in the recycle bin for 30 days and has been deleted forever",
+    loginsLeft_one:
+      "{{count}} login could not be removed. Try again from Supabase → Authentication.",
+    loginsLeft_other:
+      "{{count}} logins could not be removed. Try again from Supabase → Authentication.",
+    tabs: "Library list",
+    tabActive: "Libraries",
+    tabBin: "Recycle bin ({{count}})",
+    binEmpty: "Recycle bin is empty",
+    binEmptyHelp: "Deleted libraries stay here for 30 days so you can restore them.",
+    deletedOn: "Deleted on",
+    daysLeft_one: "Deleted forever in {{count}} day",
+    daysLeft_other: "Deleted forever in {{count}} days",
+    dueNow: "30 days are over. Deleting forever…",
+    restore: "Restore",
+    forever: "Delete forever",
+    ownerTitle: "This library has been deleted",
+    ownerHelp:
+      "The Super Admin removed this library. Contact them if this is a mistake. It can be restored for 30 days.",
+    signOut: "Sign out",
+    err: {
+      LP_NOT_CONFIGURED: "Server is not set up yet (Supabase service key missing).",
+      LP_UNAUTHORIZED: "Please sign in again.",
+      LP_FORBIDDEN: "Only the Super Admin can do this.",
+      LP_NOT_FOUND: "Library not found. It may already be deleted.",
+      LP_NOT_DELETED: "Move the library to the recycle bin first.",
+      LP_PHOTOS_PENDING:
+        "This library has student photos, but photo storage (R2) isn't set up on the server, so nothing was deleted.",
+      LP_MIGRATION_PENDING:
+        "Database update pending: run the library delete migration in Supabase first.",
+      LP_FAILED: "Couldn't delete. Nothing was lost, try again.",
+    },
+  },
   resetPw: {
     button: "Reset password",
     title: "Reset owner password",

@@ -79,6 +79,55 @@ export const hinglish: Translation = {
     banner: "{{name}} dekh rahe ho — sirf view",
     exit: "Admin par wapas",
   },
+  libraryDelete: {
+    zone: "Library delete karo",
+    zoneHelp:
+      "Ye recycle bin mein chali jayegi. Owner aur staff app use nahi kar payenge. 30 din ke andar wapas la sakte ho.",
+    button: "Delete library",
+    title: "Library delete karni hai?",
+    binHelp:
+      "{{name}} recycle bin mein jayegi aur uska app band ho jayega. {{days}} din ke andar restore kar sakte ho; uske baad hamesha ke liye hat jayegi.",
+    foreverTitle: "Hamesha ke liye delete?",
+    foreverHelp:
+      "{{name}} aur uska saara data hamesha ke liye hat jayega: branches, seats, students, bookings, payments, photos, Income ki entries aur owner/staff ke login. Ye wapas nahi hoga.",
+    typeName: "Confirm karne ke liye library ka naam likho: {{name}}",
+    confirm: "Recycle bin mein daalo",
+    foreverConfirm: "Hamesha ke liye delete",
+    moved: "{{name}} recycle bin mein daal di",
+    restored: "{{name}} wapas aa gayi",
+    gone: "{{name}} hamesha ke liye delete ho gayi",
+    autoGone: "{{name}} 30 din se recycle bin mein thi, isliye hamesha ke liye delete ho gayi",
+    loginsLeft_one: "{{count}} login nahi hat paya. Supabase → Authentication se dobara try karo.",
+    loginsLeft_other:
+      "{{count}} login nahi hat paye. Supabase → Authentication se dobara try karo.",
+    tabs: "Library list",
+    tabActive: "Libraries",
+    tabBin: "Recycle bin ({{count}})",
+    binEmpty: "Recycle bin khaali hai",
+    binEmptyHelp: "Delete ki gayi libraries yahan 30 din rehti hain, taaki restore kar sako.",
+    deletedOn: "Delete ki tareekh",
+    daysLeft_one: "{{count}} din mein hamesha ke liye hategi",
+    daysLeft_other: "{{count}} din mein hamesha ke liye hategi",
+    dueNow: "30 din poore. Hamesha ke liye hata rahe hain…",
+    restore: "Restore",
+    forever: "Hamesha ke liye delete",
+    ownerTitle: "Ye library delete ho gayi hai",
+    ownerHelp:
+      "Super Admin ne ye library hata di hai. Galti ho to unse baat karo. 30 din tak wapas aa sakti hai.",
+    signOut: "Sign out",
+    err: {
+      LP_NOT_CONFIGURED: "Server abhi set nahi hai (Supabase service key nahi hai).",
+      LP_UNAUTHORIZED: "Dobara sign in karo.",
+      LP_FORBIDDEN: "Ye sirf Super Admin kar sakta hai.",
+      LP_NOT_FOUND: "Library nahi mili. Shayad pehle hi delete ho chuki hai.",
+      LP_NOT_DELETED: "Pehle library ko recycle bin mein daalo.",
+      LP_PHOTOS_PENDING:
+        "Is library mein student photos hain, par server par photo storage (R2) set nahi hai, isliye kuch delete nahi hua.",
+      LP_MIGRATION_PENDING:
+        "Database update baaki hai: pehle Supabase mein library delete migration chalao.",
+      LP_FAILED: "Delete nahi hua. Kuch nahi gaya, dobara try karo.",
+    },
+  },
   resetPw: {
     button: "Password reset",
     title: "Owner ka password reset karo",
