@@ -32,6 +32,7 @@ export function useIncomeStats() {
 
 export type PlanHistoryRow = {
   id: string;
+  org_id: string;
   type: PlanHistoryType;
   mode: PlanHistoryMode;
   days: number;
@@ -55,7 +56,7 @@ export function usePlanHistory(page: number) {
       const { data, error, count } = await supabase
         .from("plan_history")
         .select(
-          "id, type, mode, days, amount, note, start_date, end_date, created_at, org:organizations(name, owner_name)",
+          "id, org_id, type, mode, days, amount, note, start_date, end_date, created_at, org:organizations(name, owner_name)",
           { count: "exact" },
         )
         .order("created_at", { ascending: false })

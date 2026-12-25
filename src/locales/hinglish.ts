@@ -683,6 +683,16 @@ export const hinglish: Translation = {
     },
   },
   income: {
+    del: {
+      title: "Entry delete karo",
+      aria: "{{name}} ki subscription entry delete karo",
+      help: "Galat entry ho gayi? Delete karne se ye history aur total income dono se hat jayegi.",
+      rollback: "Library ki expiry bhi peeche karo (sirf agar isi entry se badli thi)",
+      confirm: "Delete",
+      done: "Entry delete ho gayi. Income update ho gaya.",
+      doneExpiry: "Entry delete ho gayi. Library ki expiry ab {{date}} hai.",
+      failed: "Delete nahi ho paya. Dobara try karo.",
+    },
     subtitle: "Libraries se mila subscription paisa.",
     record: "Subscription Record karo / Plan badhao",
     recordTitle: "Subscription record karo",

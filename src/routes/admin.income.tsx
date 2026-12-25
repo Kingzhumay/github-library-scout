@@ -12,6 +12,7 @@ import {
   Plus,
   Sparkles,
   TrendingUp,
+  Trash2,
 } from "lucide-react";
 import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
@@ -47,7 +48,13 @@ import {
   type PlanHistoryMode,
   type PlanHistoryType,
 } from "@/lib/income-helpers";
-import { usePlanHistory, useIncomeStats, useSubscriptionOptions } from "@/lib/income-queries";
+import { DeleteSubscriptionDialog } from "@/components/admin/DeleteSubscriptionDialog";
+import {
+  usePlanHistory,
+  type PlanHistoryRow,
+  useIncomeStats,
+  useSubscriptionOptions,
+} from "@/lib/income-queries";
 import { getSupabase } from "@/lib/supabase";
 import { cn } from "@/lib/utils";
 
@@ -92,6 +99,7 @@ function Page() {
   const [open, setOpen] = useState(false);
   const stats = useIncomeStats();
   const history = usePlanHistory(page);
+  const [deleting, setDeleting] = useState<PlanHistoryRow | null>(null);
 
   const metrics = useMemo(() => {
     const h = stats.data?.history ?? [];
@@ -200,6 +208,9 @@ function Page() {
                   <th className="px-4 py-3 font-medium">{t("income.col.mode")}</th>
                   <th className="px-4 py-3 font-medium">{t("income.col.validity")}</th>
                   <th className="px-4 py-3 font-medium">{t("income.col.note")}</th>
+                  <th className="px-4 py-3">
+                    <span className="sr-only">{t("income.del.title")}</span>
+                  </th>
                 </tr>
               </thead>
               <tbody>
@@ -235,6 +246,18 @@ function Page() {
                     </td>
                     <td className="text-muted-foreground max-w-[200px] truncate px-4 py-3">
                       {r.note || "—"}
+                    </td>
+                    <td className="px-2 py-3 text-right">
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon"
+                        className="text-destructive size-10 rounded-full"
+                        aria-label={t("income.del.aria", { name: r.org?.name ?? "" })}
+                        onClick={() => setDeleting(r)}
+                      >
+                        <Trash2 strokeWidth={1.75} aria-hidden />
+                      </Button>
                     </td>
                   </tr>
                 ))}
@@ -273,6 +296,7 @@ function Page() {
       </section>
 
       <RecordSubscriptionDialog open={open} onOpenChange={setOpen} />
+      <DeleteSubscriptionDialog row={deleting} onOpenChange={(o) => !o && setDeleting(null)} />
     </div>
   );
 }

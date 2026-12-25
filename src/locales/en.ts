@@ -679,6 +679,16 @@ export const en = {
     },
   },
   income: {
+    del: {
+      title: "Delete entry",
+      aria: "Delete subscription entry for {{name}}",
+      help: "Made a wrong entry? Deleting it removes it from history and from total income.",
+      rollback: "Also move the library's expiry back (only if this entry set it)",
+      confirm: "Delete",
+      done: "Entry deleted. Income updated.",
+      doneExpiry: "Entry deleted. Library expiry is now {{date}}.",
+      failed: "Couldn't delete. Please try again.",
+    },
     subtitle: "Subscription money received from libraries.",
     record: "Record Subscription / Extend Plan",
     recordTitle: "Record subscription",

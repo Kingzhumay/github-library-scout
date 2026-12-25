@@ -119,3 +119,25 @@ export function formatDateTimeIST(timestamp: string, lang: string): string {
     timeZone: "Asia/Kolkata",
   });
 }
+
+/**
+ * After deleting a subscription entry, the library's expiry goes back only
+ * when that entry is what set it (expiry equals its end date). Then it becomes
+ * the latest end date of the remaining entries, or the day before the deleted
+ * entry started when none are left. Returns null when nothing should change.
+ */
+export function rollbackExpiry(
+  current: string | null,
+  deleted: { start_date: string; end_date: string },
+  remainingEndDates: string[],
+): string | null {
+  if (!current || current !== deleted.end_date) return null;
+  const latest = remainingEndDates
+    .filter((d) => d !== "")
+    .sort()
+    .at(-1);
+  if (latest) return latest === current ? null : latest;
+  const d = new Date(`${deleted.start_date}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() - 1);
+  return d.toISOString().slice(0, 10);
+}
