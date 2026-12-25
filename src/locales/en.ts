@@ -363,6 +363,37 @@ export const en = {
     },
   },
   fees: {
+    renewMsg:
+      "Namaste {{name}}, your booking at {{library}} ends on {{date}}. To keep your seat, please pay the next fee. Thank you!",
+    closeSeat: "Free the seat",
+    seatHelp:
+      "Pause = student is away a few days, end date moves ahead. Free the seat = booking stops today (time over, student left, or a wrong/test entry).",
+    remindPanel: {
+      title: "{{count}} WhatsApp reminders to send",
+      help: "Tap the green button. WhatsApp opens with the message ready, just press Send, then come back for the next one.",
+      next: "Send to {{name}}",
+      allDone: "All reminders sent today",
+      sent: "Sent",
+      badPhone:
+        "Phone number looks wrong. Pick the contact in WhatsApp, or fix the number in Students.",
+    },
+    stop: {
+      title: "Why is the booking stopping?",
+      done: "Time is over",
+      doneHelp: "Booking finished normally. Seat becomes free today.",
+      left: "Student left in the middle",
+      leftHelp: "Seat becomes free today. You choose what happens to the days already paid.",
+      wrong: "Wrong or test entry",
+      wrongHelp:
+        "Added by mistake, for testing, or you gave all the money back. The booking and its payments are removed from Fees and Analytics.",
+      wrongPay: "{{amount}} of payments on this booking will be removed (full refund).",
+      wrongNoPay: "No payments on this booking.",
+      wrongStudent: "Also remove {{name}} from Students (recycle bin, can be restored for 30 days)",
+      confirm: "Free the seat",
+      confirmWrong: "Remove entry",
+      wrongDone: "Wrong entry removed. Fees and Analytics updated.",
+      wrongFailed: "Couldn't remove the entry fully. Check Payment history and try again.",
+    },
     tab: {
       dues: "Pending dues",
       history: "Payment history",
@@ -423,13 +454,14 @@ export const en = {
       "Namaste {{name}}, LibraryPro - {{library}} has received fee payment of {{amount}} via {{mode}} on {{date}}. Invoice No: {{invoice}}. Thank you!",
     reminderMsg:
       "Namaste {{name}}, your fee of {{amount}} at {{library}} is due. Your booking ends on {{date}}. Please pay soon. Thank you!",
-    freeze: "Freeze",
-    freezeTitle: "Freeze booking",
-    freezeHelp: "{{label}} — the end date moves forward by the frozen days.",
+    freeze: "Pause (holiday)",
+    freezeTitle: "Pause for a few days",
+    freezeHelp:
+      "{{label}} — use this when the student won't come for some days (going home, illness, exams). The end date moves ahead by the same days, so paid days are not lost. No extra fee.",
     reason: "Reason (optional)",
     freezeDays: "End date will move by {{days}} days",
-    freezeSave: "Freeze",
-    frozen: "Booking frozen for {{days}} days",
+    freezeSave: "Pause",
+    frozen: "Paused for {{days}} days · end date moved ahead",
     endBooking: "End booking",
     markLeft: "Mark as left",
     endConfirm: "End {{name}}'s booking? The seat becomes free.",
@@ -461,7 +493,7 @@ export const en = {
       useNow: "Use {{amount}} for this booking",
     },
     leave: {
-      title: "{{name}} is leaving",
+      title: "Free {{name}}'s seat",
       help: "The seat becomes free from today. Choose what happens to the days already paid for.",
       paid: "Paid on this booking",
       used: "Used {{used}} of {{days}} days",
@@ -663,6 +695,16 @@ export const en = {
     new_badge: "NEW",
   },
   analytics: {
+    fix: {
+      title: "Wrong or test entry?",
+      help: "Remove a booking you added by mistake or for testing. Its money and admission are taken out of these numbers.",
+      open: "Fix an entry",
+      listTitle: "Bookings from the last 30 days",
+      empty: "No bookings in the last 30 days.",
+      pick: "Remove",
+      paid: "Paid {{amount}}",
+      status: { active: "Running", ended: "Ended", left: "Left" },
+    },
     branch: "Branch: {{name}}",
     refresh: "Refresh",
     range: "Time range",

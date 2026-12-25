@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import {
   AlertTriangle,
+  Check,
   FileDown,
   IndianRupee,
   MessageCircle,
@@ -25,6 +26,7 @@ import {
   formatINR,
   receiptVars,
   totalPending,
+  whatsappNumber,
   whatsappUrl,
   type PaymentMode,
   type PaymentRow,
@@ -42,6 +44,7 @@ import { downloadInvoicePdf } from "@/lib/invoice-pdf";
 import { toast } from "sonner";
 import { useQueryClient } from "@tanstack/react-query";
 import { getSupabase } from "@/lib/supabase";
+import { useRemindedToday } from "@/lib/reminder-log";
 
 export const Route = createFileRoute("/app/fees")({
   head: () => ({
@@ -83,6 +86,7 @@ function Page() {
   const payments = usePayments(branch?.id, mode, tab === "history" ? search : "", page);
   const shifts = useShifts(branch?.id);
   const library = useLibraryName(branch?.org_id);
+  const reminded = useRemindedToday(branch?.id);
 
   useEffect(() => {
     const id = setTimeout(() => {
@@ -136,17 +140,22 @@ function Page() {
       .join(", ") || t("fees.fullDay");
   const libName = library.data || branch.name;
 
-  const reminder = (r: DueRow) =>
-    whatsappUrl(
+  // Money still due → fee reminder; fully paid but ending → renewal reminder.
+  const reminder = (r: DueRow) => {
+    const balance = Math.max(0, Number(r.balance_due));
+    return whatsappUrl(
       r.student?.phone,
-      t("fees.reminderMsg", {
+      t(balance > 0 ? "fees.reminderMsg" : "fees.renewMsg", {
         name: r.student?.name ?? "",
         library: libName,
-        amount: formatINR(Math.max(0, Number(r.balance_due))),
+        amount: formatINR(balance),
         date: formatDate(r.end_date, i18n.language),
         interpolation: { escapeValue: false },
       }),
     );
+  };
+  const toRemind = allDues.filter((r) => !reminded.sent.has(r.booking_id));
+  const nextRemind = toRemind[0];
 
   const receipt = (p: PaymentRow) =>
     whatsappUrl(
@@ -300,6 +309,35 @@ function Page() {
             Array.from({ length: 3 }, (_, i) => (
               <Skeleton key={i} className="h-24 rounded-[20px]" />
             ))}
+          {!dues.isLoading && !search && allDues.length > 0 && (
+            <div className="rounded-[20px] border border-[#25D366]/40 bg-[#25D366]/10 p-4">
+              {nextRemind ? (
+                <>
+                  <p className="font-semibold">
+                    {t("fees.remindPanel.title", { count: toRemind.length })}
+                  </p>
+                  <p className="text-muted-foreground mt-1 text-xs">{t("fees.remindPanel.help")}</p>
+                  <a
+                    href={reminder(nextRemind)}
+                    target="_blank"
+                    rel="noreferrer"
+                    onClick={() => reminded.mark(nextRemind.booking_id)}
+                    className="mt-3 flex min-h-11 items-center justify-center gap-2 rounded-full bg-[#25D366] px-4 text-sm font-semibold text-white"
+                  >
+                    <MessageCircle className="size-4 shrink-0" strokeWidth={2} aria-hidden />
+                    <span className="truncate">
+                      {t("fees.remindPanel.next", { name: nextRemind.student?.name ?? "—" })}
+                    </span>
+                  </a>
+                </>
+              ) : (
+                <p className="flex items-center gap-2 text-sm font-semibold">
+                  <Check className="size-4 text-[#128C4A] dark:text-[#4ADE80]" aria-hidden />
+                  {t("fees.remindPanel.allDone")}
+                </p>
+              )}
+            </div>
+          )}
           {!dues.isLoading && dueRows.length === 0 && (
             <p className="bg-card shadow-soft text-muted-foreground rounded-[20px] px-6 py-10 text-center text-sm">
               {search ? t("students.noMatch") : t("fees.noDues")}
@@ -349,12 +387,26 @@ function Page() {
                     {t("actions.collectFee")}
                   </Button>
                   <Button size="sm" variant="outline" className="min-h-11 rounded-full" asChild>
-                    <a href={reminder(r)} target="_blank" rel="noreferrer">
-                      <MessageCircle strokeWidth={1.75} aria-hidden />
-                      {t("fees.remind")}
+                    <a
+                      href={reminder(r)}
+                      target="_blank"
+                      rel="noreferrer"
+                      onClick={() => reminded.mark(r.booking_id)}
+                    >
+                      {reminded.sent.has(r.booking_id) ? (
+                        <Check strokeWidth={2} aria-hidden />
+                      ) : (
+                        <MessageCircle strokeWidth={1.75} aria-hidden />
+                      )}
+                      {reminded.sent.has(r.booking_id)
+                        ? t("fees.remindPanel.sent")
+                        : t("fees.remind")}
                     </a>
                   </Button>
                 </div>
+                {!whatsappNumber(r.student?.phone) && (
+                  <p className="text-destructive mt-2 text-xs">{t("fees.remindPanel.badPhone")}</p>
+                )}
               </article>
             );
           })}

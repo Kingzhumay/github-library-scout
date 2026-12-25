@@ -80,7 +80,9 @@ export function ViewableAvatar({
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent
           closeLabel={t("libraries.close")}
-          className="w-[min(92vw,22rem)] rounded-[28px] p-4"
+          // Above the seat / student dialogs (z-70), which this can open from.
+          overlayClassName="z-[85]"
+          className="z-[90] w-[min(92vw,22rem)] rounded-[28px] p-4"
         >
           <DialogTitle className="truncate pr-8 text-base">{name}</DialogTitle>
           <div className="bg-muted relative mx-auto aspect-[3/4] w-full overflow-hidden rounded-2xl">

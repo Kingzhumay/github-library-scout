@@ -6,7 +6,6 @@ import {
   LogOut,
   Loader2,
   Snowflake,
-  Square,
   Trash2,
   UserPlus,
   Wallet,
@@ -313,15 +312,6 @@ export function SeatDetailsDialog({
     onClose();
   };
 
-  const changeStatus = async (id: string, status: "ended" | "left", name: string) => {
-    const key = status === "left" ? "fees.leftConfirm" : "fees.endConfirm";
-    if (!window.confirm(t(key, { name }))) return;
-    setBusy(true);
-    const ok = await owner.setBookingStatus(id, status);
-    setBusy(false);
-    if (ok) onClose();
-  };
-
   const shiftText = (mask: number) => {
     const names = bitsInMask(mask).map((b) => {
       const s = shifts.find((x) => x.bit === b);
@@ -450,16 +440,6 @@ export function SeatDetailsDialog({
                     <Button
                       size="sm"
                       variant="outline"
-                      className="min-h-11 rounded-full"
-                      disabled={busy}
-                      onClick={() => changeStatus(b.id, "ended", b.student?.name ?? "")}
-                    >
-                      <Square strokeWidth={1.75} aria-hidden />
-                      {t("fees.endBooking")}
-                    </Button>
-                    <Button
-                      size="sm"
-                      variant="outline"
                       className="text-destructive min-h-11 rounded-full"
                       disabled={busy}
                       onClick={() => {
@@ -468,8 +448,11 @@ export function SeatDetailsDialog({
                       }}
                     >
                       <LogOut strokeWidth={1.75} aria-hidden />
-                      {t("fees.markLeft")}
+                      {t("fees.closeSeat")}
                     </Button>
+                    <p className="text-muted-foreground col-span-2 text-xs leading-snug">
+                      {t("fees.seatHelp")}
+                    </p>
                   </div>
                 )}
                 {moving?.id === b.id && (

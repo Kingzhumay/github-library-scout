@@ -109,7 +109,14 @@ function Shell({ role, children }: { role: Role; children: ReactNode }) {
 
         <div className={admin ? "lg:pl-64" : undefined}>
           <AppHeader role={role} />
-          <main className={cn("mx-auto max-w-3xl px-4 pt-4 pb-[170px]", admin && "lg:pb-10")}>
+          <main
+            className={cn(
+              "mx-auto max-w-3xl px-4 pt-4 pb-[170px]",
+              // Super admin on a laptop: use the space next to the sidebar so the
+              // 3-column library cards and the income table aren't squeezed.
+              admin && "lg:max-w-6xl lg:px-8 lg:pb-10",
+            )}
+          >
             {children}
           </main>
         </div>

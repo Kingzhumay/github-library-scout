@@ -79,7 +79,12 @@ export function AppHeader({ role }: { role: Role }) {
 
   return (
     <header className="bg-background/80 sticky top-0 z-30 backdrop-blur-xl">
-      <div className="mx-auto flex h-16 max-w-3xl items-center gap-2 px-4 pt-[env(safe-area-inset-top)]">
+      <div
+        className={cn(
+          "mx-auto flex h-16 max-w-3xl items-center gap-2 px-4 pt-[env(safe-area-inset-top)]",
+          role === "admin" && "lg:max-w-6xl lg:px-8",
+        )}
+      >
         <div className="flex min-w-0 flex-1 items-center gap-2">
           <Logo showName={false} className={role === "admin" ? "lg:hidden" : undefined} />
           {role === "owner" ? (

@@ -369,6 +369,37 @@ export const hinglish: Translation = {
     },
   },
   fees: {
+    renewMsg:
+      "Namaste {{name}}, {{library}} mein aapki booking {{date}} ko khatam ho rahi hai. Seat rakhni hai to agli fees jama kar dijiye. Dhanyavaad!",
+    closeSeat: "Seat khaali karo",
+    seatHelp:
+      "Chhutti = student kuch din nahi aayega, end date aage badhegi. Seat khaali karo = booking aaj band (time poora, student chala gaya, ya galat/test entry).",
+    remindPanel: {
+      title: "{{count}} WhatsApp reminder bhejne hain",
+      help: "Hara button dabao. WhatsApp message ke saath khulega, bas Send dabao, phir wapas aakar agla bhejo.",
+      next: "{{name}} ko bhejo",
+      allDone: "Aaj ke saare reminder bhej diye",
+      sent: "Bheja",
+      badPhone:
+        "Phone number galat lag raha hai. WhatsApp mein contact khud chuno, ya Students mein number theek karo.",
+    },
+    stop: {
+      title: "Booking kyun band ho rahi hai?",
+      done: "Time poora ho gaya",
+      doneHelp: "Booking normal khatam hui. Seat aaj se khaali.",
+      left: "Student beech mein chhod gaya",
+      leftHelp: "Seat aaj se khaali. Bhare hue bache dinon ke paise ka kya karna hai, aap chuno.",
+      wrong: "Galat ya test entry",
+      wrongHelp:
+        "Galti se ya test ke liye add kiya, ya poore paise wapas de diye. Booking aur uske payments Fees aur Analytics se hat jaayenge.",
+      wrongPay: "Is booking ke {{amount}} ke payments hat jaayenge (poora refund).",
+      wrongNoPay: "Is booking par koi payment nahi hai.",
+      wrongStudent: "{{name}} ko Students se bhi hatao (recycle bin, 30 din tak wapas la sakte ho)",
+      confirm: "Seat khaali karo",
+      confirmWrong: "Entry hatao",
+      wrongDone: "Galat entry hat gayi. Fees aur Analytics theek ho gaye.",
+      wrongFailed: "Entry poori nahi hat payi. Payment history check karke phir try karo.",
+    },
     tab: {
       dues: "Baaki fees",
       history: "Payment history",
@@ -428,13 +459,14 @@ export const hinglish: Translation = {
       "Namaste {{name}}, LibraryPro - {{library}} ko aapki {{amount}} fees {{mode}} se {{date}} ko mil gayi hai. Invoice No: {{invoice}}. Dhanyavaad!",
     reminderMsg:
       "Namaste {{name}}, {{library}} mein aapki {{amount}} fees baaki hai. Aapki booking {{date}} ko khatam hoti hai. Kripya jaldi pay karein. Dhanyavaad!",
-    freeze: "Freeze",
-    freezeTitle: "Booking freeze karein",
-    freezeHelp: "{{label}} — freeze ke din aakhri date mein jud jayenge.",
+    freeze: "Chhutti (pause)",
+    freezeTitle: "Kuch din ki chhutti",
+    freezeHelp:
+      "{{label}} — jab student kuch din nahi aayega (ghar ja raha, bimaar, exam). Utne din uski end date aage badh jaayegi, bhare hue din waste nahi honge. Koi extra fees nahi.",
     reason: "Kaaran (optional)",
     freezeDays: "Aakhri date {{days}} din aage jayegi",
-    freezeSave: "Freeze karein",
-    frozen: "Booking {{days}} din ke liye freeze hui",
+    freezeSave: "Chhutti do",
+    frozen: "{{days}} din ki chhutti · end date aage badh gayi",
     endBooking: "Booking khatam",
     markLeft: "Left mark karein",
     endConfirm: "{{name}} ki booking khatam karein? Seat khali ho jayegi.",
@@ -466,7 +498,7 @@ export const hinglish: Translation = {
       useNow: "{{amount}} is booking mein lagao",
     },
     leave: {
-      title: "{{name}} chhod rahe hain",
+      title: "{{name}} ki seat khaali karo",
       help: "Aaj se seat khaali ho jayegi. Batao pehle se bhare dinon ke paise ka kya karna hai.",
       paid: "Is booking par diya",
       used: "{{days}} mein se {{used}} din use hue",
@@ -667,6 +699,16 @@ export const hinglish: Translation = {
     new_badge: "NAYA",
   },
   analytics: {
+    fix: {
+      title: "Galat ya test entry?",
+      help: "Galti se ya test ke liye ki gayi booking hatao. Uska paisa aur admission in numbers se nikal jaayega.",
+      open: "Entry theek karo",
+      listTitle: "Pichhle 30 din ki bookings",
+      empty: "Pichhle 30 din mein koi booking nahi.",
+      pick: "Hatao",
+      paid: "{{amount}} diye",
+      status: { active: "Chal rahi", ended: "Khatam", left: "Chhod gaya" },
+    },
     branch: "Branch: {{name}}",
     refresh: "Refresh",
     range: "Time range",

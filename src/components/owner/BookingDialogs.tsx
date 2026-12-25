@@ -77,7 +77,12 @@ import { dialogClass } from "./BranchSettingsDialog";
 
 export type PaymentPreset = { student?: StudentLite | undefined; bookingId?: string | undefined };
 export type FreezeTarget = { bookingId: string; label: string };
-export type LeaveTarget = { bookingId: string; name: string };
+export type LeaveTarget = {
+  bookingId: string;
+  name: string;
+  /** Preselected reason, e.g. "wrong" when opened from Analytics → Fix an entry. */
+  reason?: "done" | "left" | "wrong" | undefined;
+};
 
 type OwnerActions = {
   openBooking: (seatId?: string) => void;
@@ -1155,6 +1160,45 @@ function useBookingBalance(bookingId: string | undefined) {
   });
 }
 
+type CloseReason = "done" | "left" | "wrong";
+
+/** A choice card used by the seat-closing dialog. */
+function ChoiceCard({
+  checked,
+  onSelect,
+  title,
+  help,
+}: {
+  checked: boolean;
+  onSelect: () => void;
+  title: string;
+  help: string;
+}) {
+  return (
+    <button
+      type="button"
+      role="radio"
+      aria-checked={checked}
+      onClick={onSelect}
+      className={cn(
+        "rounded-xl border p-3 text-left text-sm",
+        checked ? "border-primary bg-primary/10" : "border-border",
+      )}
+    >
+      <span className="block font-semibold">{title}</span>
+      <span className="text-muted-foreground block text-xs">{help}</span>
+    </button>
+  );
+}
+
+/**
+ * "Free the seat": one place for the three ways a booking stops.
+ * - done  → status ended (time over)
+ * - left  → status left, with keep-as-credit / refund for unused paid days
+ * - wrong → (owner) wrong or test entry: payments removed, booking cancelled,
+ *           optionally the student goes to the recycle bin, so Fees and Analytics
+ *           no longer count it.
+ */
 export function LeaveDialog({
   target,
   onClose,
@@ -1165,38 +1209,83 @@ export function LeaveDialog({
   const { t } = useTranslation();
   const { isOwner, limits } = useBranch();
   const refresh = useRefreshBookings();
+  const queryClient = useQueryClient();
   const row = useBookingBalance(target?.bookingId);
+  const b = row.data;
+  const history = useStudentBookings(b?.student_id, !!target && !!b);
+  const [reason, setReason] = useState<CloseReason>("left");
   const [choice, setChoice] = useState<"keep" | "refund">("keep");
   const [refund, setRefund] = useState("");
+  const [removeStudent, setRemoveStudent] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const today = todayIST();
-  const b = row.data;
   const paid = Number(b?.paid ?? 0);
   const unused = b ? unusedPaid(b, today) : 0;
+  const otherBookings = (history.data ?? []).filter(
+    (x) => x.booking_id !== target?.bookingId && x.status !== "cancelled",
+  ).length;
+  const name = target?.name ?? "";
 
   useEffect(() => {
     if (!target) return;
+    setReason(target.reason === "wrong" && !isOwner ? "left" : (target.reason ?? "left"));
     setChoice("keep");
     setError(null);
-  }, [target]);
+  }, [target, isOwner]);
   useEffect(() => {
     setRefund(unused > 0 ? String(unused) : "");
   }, [unused]);
+  // A student added only for this entry goes too, unless they have other bookings.
+  useEffect(() => {
+    setRemoveStudent(otherBookings === 0);
+  }, [otherBookings, target]);
+
+  const removeWrongEntry = async () => {
+    if (!target || !b) return;
+    const supabase = getSupabase();
+    if (!supabase) return setError(t("fees.err.FAILED"));
+    setBusy(true);
+    setError(null);
+    try {
+      const pay = await supabase.from("payments").delete().eq("booking_id", target.bookingId);
+      if (pay.error) throw pay.error;
+      const bk = await supabase
+        .from("bookings")
+        .update({ status: "cancelled" })
+        .eq("id", target.bookingId);
+      if (bk.error) throw bk.error;
+      if (removeStudent && otherBookings === 0) {
+        const st = await supabase
+          .from("students")
+          .update({ deleted_at: new Date().toISOString() })
+          .eq("id", b.student_id);
+        if (st.error) throw st.error;
+      }
+      toast.success(t("fees.stop.wrongDone"));
+    } catch {
+      toast.error(t("fees.stop.wrongFailed"));
+    }
+    await Promise.all([refresh(), queryClient.invalidateQueries({ queryKey: ["students"] })]);
+    setBusy(false);
+    onClose();
+  };
 
   const onConfirm = async () => {
     if (!target || !b) return;
     if (!limits.writable) return setError(t("fees.err.LOCKED"));
-    const amount = choice === "refund" ? toAmount(refund) : 0;
-    if (choice === "refund" && (amount <= 0 || amount > paid))
+    if (reason === "wrong") return removeWrongEntry();
+    const amount = choice === "refund" && unused > 0 ? toAmount(refund) : 0;
+    if (choice === "refund" && unused > 0 && (amount <= 0 || amount > paid))
       return setError(t("fees.leave.refundInvalid", { max: formatINR(paid) }));
     const supabase = getSupabase();
     if (!supabase) return setError(t("fees.err.FAILED"));
     setBusy(true);
     setError(null);
+    const status = reason === "done" ? "ended" : "left";
     const { error: err } = await supabase
       .from("bookings")
-      .update({ status: "left" })
+      .update({ status })
       .eq("id", target.bookingId);
     if (err) {
       setBusy(false);
@@ -1210,7 +1299,7 @@ export function LeaveDialog({
         toast.error(t("fees.leave.refundFailed"));
       }
     } else {
-      toast.success(t("fees.markedLeft"));
+      toast.success(t(status === "left" ? "fees.markedLeft" : "fees.ended"));
     }
     await refresh();
     setBusy(false);
@@ -1222,78 +1311,106 @@ export function LeaveDialog({
       <DialogContent closeLabel={t("libraries.close")} className={dialogClass}>
         <div className="space-y-4">
           <DialogHeader className="pr-6 text-left">
-            <DialogTitle>{t("fees.leave.title", { name: target?.name ?? "" })}</DialogTitle>
-            <DialogDescription>{t("fees.leave.help")}</DialogDescription>
+            <DialogTitle>{t("fees.leave.title", { name })}</DialogTitle>
+            <DialogDescription>{t("fees.stop.title")}</DialogDescription>
           </DialogHeader>
           {row.isLoading || !b ? (
             <p className="text-muted-foreground text-sm">{t("fees.loading")}</p>
           ) : (
             <>
-              <dl className="bg-muted grid grid-cols-[1fr_auto] gap-x-3 gap-y-1.5 rounded-xl px-4 py-3 text-sm">
-                <dt className="text-muted-foreground">{t("fees.leave.paid")}</dt>
-                <dd className="text-right font-semibold">{formatINR(paid)}</dd>
-                <dt className="text-muted-foreground">
-                  {t("fees.leave.used", { used: usedDays(b, today), days: bookingDays(b) })}
-                </dt>
-                <dd className="text-right font-semibold">{formatINR(usedValue(b, today))}</dd>
-                <dt className="font-semibold">{t("fees.leave.unused")}</dt>
-                <dd className="text-right font-extrabold text-emerald-600 dark:text-emerald-400">
-                  {formatINR(unused)}
-                </dd>
-              </dl>
-              {paid > 0 && (
-                <div
-                  className="grid gap-2"
-                  role="radiogroup"
-                  aria-label={t("fees.leave.title", { name: "" })}
-                >
-                  <button
-                    type="button"
-                    role="radio"
-                    aria-checked={choice === "keep"}
-                    onClick={() => setChoice("keep")}
-                    className={cn(
-                      "rounded-xl border p-3 text-left text-sm",
-                      choice === "keep" ? "border-primary bg-primary/10" : "border-border",
-                    )}
-                  >
-                    <span className="block font-semibold">{t("fees.leave.keep")}</span>
-                    <span className="text-muted-foreground block text-xs">
-                      {t("fees.leave.keepHelp", { name: target?.name ?? "" })}
-                    </span>
-                  </button>
-                  {isOwner && (
-                    <button
-                      type="button"
-                      role="radio"
-                      aria-checked={choice === "refund"}
-                      onClick={() => setChoice("refund")}
-                      className={cn(
-                        "rounded-xl border p-3 text-left text-sm",
-                        choice === "refund" ? "border-primary bg-primary/10" : "border-border",
-                      )}
-                    >
-                      <span className="block font-semibold">{t("fees.leave.refund")}</span>
-                      <span className="text-muted-foreground block text-xs">
-                        {t("fees.leave.refundHelp")}
-                      </span>
-                    </button>
+              <div className="grid gap-2" role="radiogroup" aria-label={t("fees.stop.title")}>
+                <ChoiceCard
+                  checked={reason === "done"}
+                  onSelect={() => setReason("done")}
+                  title={t("fees.stop.done")}
+                  help={t("fees.stop.doneHelp")}
+                />
+                <ChoiceCard
+                  checked={reason === "left"}
+                  onSelect={() => setReason("left")}
+                  title={t("fees.stop.left")}
+                  help={t("fees.stop.leftHelp")}
+                />
+                {isOwner && (
+                  <ChoiceCard
+                    checked={reason === "wrong"}
+                    onSelect={() => setReason("wrong")}
+                    title={t("fees.stop.wrong")}
+                    help={t("fees.stop.wrongHelp")}
+                  />
+                )}
+              </div>
+
+              {reason === "wrong" ? (
+                <div className="bg-destructive/10 space-y-2 rounded-xl px-4 py-3 text-sm">
+                  <p className="font-semibold">
+                    {paid > 0
+                      ? t("fees.stop.wrongPay", { amount: formatINR(paid) })
+                      : t("fees.stop.wrongNoPay")}
+                  </p>
+                  {otherBookings === 0 && !history.isLoading && (
+                    <label className="flex items-start gap-2">
+                      <input
+                        type="checkbox"
+                        className="mt-0.5 size-4 shrink-0"
+                        checked={removeStudent}
+                        onChange={(e) => setRemoveStudent(e.target.checked)}
+                      />
+                      <span>{t("fees.stop.wrongStudent", { name })}</span>
+                    </label>
                   )}
                 </div>
-              )}
-              {choice === "refund" && (
-                <Field id="lv-refund" label={t("fees.leave.refundAmount")}>
-                  <Input
-                    id="lv-refund"
-                    type="number"
-                    inputMode="decimal"
-                    min={0}
-                    max={paid}
-                    value={refund}
-                    onChange={(e) => setRefund(e.target.value)}
-                    className="min-h-11"
-                  />
-                </Field>
+              ) : (
+                <>
+                  <dl className="bg-muted grid grid-cols-[1fr_auto] gap-x-3 gap-y-1.5 rounded-xl px-4 py-3 text-sm">
+                    <dt className="text-muted-foreground">{t("fees.leave.paid")}</dt>
+                    <dd className="text-right font-semibold">{formatINR(paid)}</dd>
+                    <dt className="text-muted-foreground">
+                      {t("fees.leave.used", { used: usedDays(b, today), days: bookingDays(b) })}
+                    </dt>
+                    <dd className="text-right font-semibold">{formatINR(usedValue(b, today))}</dd>
+                    <dt className="font-semibold">{t("fees.leave.unused")}</dt>
+                    <dd className="text-right font-extrabold text-emerald-600 dark:text-emerald-400">
+                      {formatINR(unused)}
+                    </dd>
+                  </dl>
+                  {unused > 0 && (
+                    <div
+                      className="grid gap-2"
+                      role="radiogroup"
+                      aria-label={t("fees.leave.unused")}
+                    >
+                      <ChoiceCard
+                        checked={choice === "keep"}
+                        onSelect={() => setChoice("keep")}
+                        title={t("fees.leave.keep")}
+                        help={t("fees.leave.keepHelp", { name })}
+                      />
+                      {isOwner && (
+                        <ChoiceCard
+                          checked={choice === "refund"}
+                          onSelect={() => setChoice("refund")}
+                          title={t("fees.leave.refund")}
+                          help={t("fees.leave.refundHelp")}
+                        />
+                      )}
+                    </div>
+                  )}
+                  {choice === "refund" && unused > 0 && (
+                    <Field id="lv-refund" label={t("fees.leave.refundAmount")}>
+                      <Input
+                        id="lv-refund"
+                        type="number"
+                        inputMode="decimal"
+                        min={0}
+                        max={paid}
+                        value={refund}
+                        onChange={(e) => setRefund(e.target.value)}
+                        className="min-h-11"
+                      />
+                    </Field>
+                  )}
+                </>
               )}
             </>
           )}
@@ -1314,13 +1431,13 @@ export function LeaveDialog({
             </Button>
             <Button
               type="button"
-              variant="destructive"
+              variant={reason === "done" ? "default" : "destructive"}
               className="min-h-11 rounded-full"
               disabled={busy || !b}
               onClick={onConfirm}
             >
               {busy && <Loader2 className="animate-spin" aria-hidden />}
-              {t("fees.markLeft")}
+              {t(reason === "wrong" ? "fees.stop.confirmWrong" : "fees.stop.confirm")}
             </Button>
           </DialogFooter>
         </div>

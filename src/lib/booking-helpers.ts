@@ -138,9 +138,23 @@ export function receiptVars(p: {
   };
 }
 
-/** wa.me link; Indian 10-digit numbers get the 91 prefix. No number opens the contact picker. */
+/**
+ * Number in the form WhatsApp wants (country code, digits only).
+ * Handles "+91 98765 43210", "098765 43210", "0091…" and plain 10-digit Indian numbers.
+ * Returns "" when it can't be a real number, so WhatsApp opens the contact picker instead
+ * of an "invalid number" error.
+ */
+export function whatsappNumber(phone: string | null | undefined): string {
+  let d = (phone ?? "").replace(/\D/g, "");
+  if (d.startsWith("00")) d = d.slice(2);
+  if (d.length === 11 && d.startsWith("0")) d = d.slice(1);
+  if (d.length === 10) return /^[6-9]/.test(d) ? `91${d}` : "";
+  if (d.length === 12 && d.startsWith("91")) return /^91[6-9]/.test(d) ? d : "";
+  return d.length >= 11 && d.length <= 15 ? d : "";
+}
+
+/** WhatsApp chat link with the message filled in. No usable number opens the contact picker. */
 export function whatsappUrl(phone: string | null | undefined, text: string): string {
-  const digits = (phone ?? "").replace(/\D/g, "");
-  const to = digits.length === 10 ? `91${digits}` : digits;
+  const to = whatsappNumber(phone);
   return `https://wa.me/${to}?text=${encodeURIComponent(text)}`;
 }

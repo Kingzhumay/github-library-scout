@@ -283,7 +283,7 @@ function Page() {
               <a
                 href={whatsappUrl(
                   r.student?.phone,
-                  t("fees.reminderMsg", {
+                  t(Number(r.balance_due) > 0 ? "fees.reminderMsg" : "fees.renewMsg", {
                     name: r.student?.name ?? "",
                     library: libName,
                     amount: formatINR(Math.max(0, Number(r.balance_due))),

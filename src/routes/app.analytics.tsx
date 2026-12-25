@@ -38,6 +38,7 @@ import {
 } from "@/lib/analytics-helpers";
 import { useAnalyticsData, useAnalyticsPermission } from "@/lib/analytics-queries";
 import { useBranch } from "@/lib/branch-context";
+import { FixEntriesCard } from "@/components/owner/FixEntriesDialog";
 import { useShifts } from "@/lib/branch-queries";
 import { formatINR } from "@/lib/booking-helpers";
 import { cn } from "@/lib/utils";
@@ -122,7 +123,7 @@ function Locked({ title, help }: { title: string; help: string }) {
 function Page() {
   const { t, i18n } = useTranslation();
   const qc = useQueryClient();
-  const { branch, role, limits, isLoading, isError } = useBranch();
+  const { branch, role, limits, isLoading, isError, isOwner } = useBranch();
   const [range, setRange] = useState<AnalyticsRange>("this");
   const perm = useAnalyticsPermission(role);
   const allowed = limits.analytics && perm.data === true;
@@ -391,6 +392,8 @@ function Page() {
               ))
             )}
           </Card>
+
+          {isOwner && limits.writable && <FixEntriesCard branchId={branch.id} />}
 
           <p className="text-muted-foreground px-1 text-xs">{t("analytics.note")}</p>
         </>

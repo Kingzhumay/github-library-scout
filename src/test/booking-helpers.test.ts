@@ -94,6 +94,12 @@ describe("booking helpers", () => {
       "https://wa.me/919876543210?text=Hi%20%E2%82%B9",
     );
     expect(whatsappUrl(null, "x")).toBe("https://wa.me/?text=x");
+    // Numbers saved with 0, +91 or 0091 in front still open the right chat.
+    for (const n of ["098765 43210", "+91 98765-43210", "0091 9876543210", "919876543210"])
+      expect(whatsappUrl(n, "x")).toBe("https://wa.me/919876543210?text=x");
+    // Not a real mobile number: open WhatsApp's contact picker instead of an error.
+    expect(whatsappUrl("12345", "x")).toBe("https://wa.me/?text=x");
+    expect(whatsappUrl("0123456789", "x")).toBe("https://wa.me/?text=x");
   });
 
   it("shows the live Fees badge only when something needs attention", () => {

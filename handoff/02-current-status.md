@@ -116,3 +116,12 @@ Home (`src/routes/app.index.tsx`) placeholder se live dashboard bana: metric car
 - Analytics "Students left" ignores students who have an active booking now (rejoined).
 - UI: Home stat-card bubbles removed; date inputs stack on phones + picker icon fixed size; Fees "N days left" badge no longer wraps.
 - No migration (uses existing owner update/delete RLS on payments). Typecheck, build, 80/80 tests. Live owner click-through baaki.
+
+## Update 25 Dec 2026 (2) — Simple words, wrong/test entry, WhatsApp, photo
+- **Seat panel:** "End booking" + "Mark as left" merged into one **Free the seat / Seat khaali karo** button → dialog asks why: *Time is over* (status ended), *Student left in the middle* (status left + keep/refund), *Wrong or test entry* (owner: deletes the booking's payments, status cancelled, optional student → recycle bin when no other bookings). One-line help under the buttons.
+- **Freeze renamed** to Pause (holiday) / Chhutti with plain help text (keys unchanged: `fees.freeze*`).
+- **Analytics → "Wrong or test entry?"** card (owner, writable): lists bookings that started in last 30 days → Remove opens the same dialog on *Wrong entry*. Collected, admissions and left counts drop it.
+- **WhatsApp:** `whatsappNumber()` fixes numbers saved as 0…/+91…/0091…, invalid ones open the contact picker (row shows a warning). Paid-but-ending rows send `fees.renewMsg` instead of "₹0 due". Fees → Pending dues has a green one-by-one reminder queue; "sent" is remembered per device per day (`src/lib/reminder-log.ts`, localStorage). Quick action still opens Fees.
+- **Photo bug:** viewer opened behind the seat dialog (z-50 vs z-70). `DialogContent` now takes `overlayClassName`; viewer uses z-[85]/z-[90].
+- **Super admin on laptop:** main + header widen to `lg:max-w-6xl` (was capped at 3xl next to the sidebar).
+- No migration. Typecheck, build, 80/80 tests. Not clicked through live.
