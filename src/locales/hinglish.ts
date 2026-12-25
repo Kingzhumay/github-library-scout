@@ -1209,6 +1209,16 @@ export const hinglish: Translation = {
       backup_restore: "Backup & restore",
     },
   },
+  subscription: {
+    wa: {
+      hello: "Namaste Admin 🙏",
+      paid: "Maine LibraryPro subscription ka payment kar diya hai.",
+      library: "Library",
+      plan: "Plan",
+      amount: "Amount",
+      verify: "Please verify karke mera plan badha dein.",
+    },
+  },
   common: {
     comingSoon: "Yeh baad ke step mein aayega",
     placeholder: "Yeh screen baad ke step mein banegi.",

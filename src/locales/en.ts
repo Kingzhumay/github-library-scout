@@ -1211,6 +1211,16 @@ export const en = {
       backup_restore: "Backup & restore",
     },
   },
+  subscription: {
+    wa: {
+      hello: "Hello Admin 🙏",
+      paid: "I have paid for the LibraryPro subscription.",
+      library: "Library",
+      plan: "Plan",
+      amount: "Amount",
+      verify: "Please verify and extend my plan.",
+    },
+  },
   common: {
     comingSoon: "Coming in a later step",
     placeholder: "This screen will be built in a later step.",
