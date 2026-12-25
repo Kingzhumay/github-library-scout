@@ -144,7 +144,13 @@ export function usePayments(
   });
 }
 
-export type StudentLite = { id: string; name: string; phone: string | null };
+export type StudentLite = {
+  id: string;
+  name: string;
+  phone: string | null;
+  thumb_path?: string | null;
+  photo_path?: string | null;
+};
 
 /** Active students for pickers (20 at a time, filtered by name/mobile). */
 export function useStudentPicker(branchId: string | undefined, search: string, enabled = true) {
@@ -158,7 +164,7 @@ export function useStudentPicker(branchId: string | undefined, search: string, e
       if (!supabase) return [];
       let q = supabase
         .from("students")
-        .select("id, name, phone")
+        .select("id, name, phone, thumb_path, photo_path")
         .eq("branch_id", branchId!)
         .is("deleted_at", null)
         .eq("status", "active");

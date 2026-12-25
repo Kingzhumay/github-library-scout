@@ -7,6 +7,7 @@ import {
   BarChart3,
   Bell,
   ChevronDown,
+  CalendarClock,
   CircleHelp,
   Languages,
   LogOut,
@@ -46,6 +47,7 @@ const MENU = [
   { key: "menu.announcements", icon: Megaphone },
   { key: "menu.backup", icon: Archive },
   { key: "menu.settings", icon: Settings },
+  { key: "menu.plans", icon: CalendarClock },
   { key: "menu.staff", icon: UserCog },
 ] as const;
 
@@ -64,7 +66,7 @@ export function AppHeader({ role }: { role: Role }) {
   const { branches, branch, setBranchId, setSettingsOpen, isOwner, perms } = useBranch();
   const menu = MENU.filter((m) => {
     if (role === "admin") return m.key !== "menu.staff";
-    if (m.key === "menu.staff") return isOwner;
+    if (m.key === "menu.staff" || m.key === "menu.plans") return isOwner;
     if (m.key === "menu.expenses") return perms.can_view_expenses;
     if (m.key === "menu.analytics") return perms.can_view_analytics;
     if (m.key === "menu.settings" || m.key === "menu.backup") return isOwner;
@@ -170,6 +172,8 @@ export function AppHeader({ role }: { role: Role }) {
                     void navigate({ to: "/app/expenses" });
                   else if (role === "owner" && m.key === "menu.analytics")
                     void navigate({ to: "/app/analytics" });
+                  else if (role === "owner" && m.key === "menu.plans")
+                    void navigate({ to: "/app/plans" });
                   else if (role === "owner" && m.key === "menu.staff")
                     void navigate({ to: "/app/staff" });
                   else if (m.key === "menu.announcements") openFeed();

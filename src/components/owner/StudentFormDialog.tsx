@@ -33,6 +33,7 @@ import {
 import { photoErrorCode } from "@/lib/photo-helpers";
 import { dialogClass } from "./BranchSettingsDialog";
 import { StudentAvatar } from "./StudentAvatar";
+import type { StudentLite } from "@/lib/booking-queries";
 
 const blank = (): StudentInput => ({
   name: "",
@@ -47,12 +48,18 @@ export function StudentFormDialog({
   onOpenChange,
   branchId,
   student,
+  offerBooking = false,
+  onCreated,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   branchId: string;
   /** null = add a new student */
   student: StudentRow | null;
+  /** New student: show "Book a seat now" (on by default). */
+  offerBooking?: boolean;
+  /** Called after a new student is saved; the parent may open the booking form. */
+  onCreated?: ((s: StudentLite, bookNow: boolean) => void) | undefined;
 }) {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
@@ -63,6 +70,7 @@ export function StudentFormDialog({
   const [picked, setPicked] = useState<{ photo: Blob; thumb: Blob } | null>(null);
   const [preview, setPreview] = useState<string | null>(null);
   const [compressing, setCompressing] = useState(false);
+  const [bookNow, setBookNow] = useState(true);
   const cameraRef = useRef<HTMLInputElement>(null);
   const galleryRef = useRef<HTMLInputElement>(null);
   const current = useStudentPhotoUrls(open && student ? [student] : [], "full");
@@ -78,6 +86,7 @@ export function StudentFormDialog({
     setPicked(null);
     setPreview(null);
     setStatus(student?.status ?? "active");
+    setBookNow(true);
     setForm(
       student
         ? {
@@ -159,6 +168,22 @@ export function StudentFormDialog({
       queryClient.invalidateQueries({ queryKey: ["students", branchId] }),
       queryClient.invalidateQueries({ queryKey: ["student-photos"] }),
     ]);
+    if (!student && studentId && onCreated) {
+      const { data: fresh } = await supabase
+        .from("students")
+        .select("id, name, phone, thumb_path, photo_path")
+        .eq("id", studentId)
+        .maybeSingle();
+      onCreated(
+        (fresh as StudentLite | null) ?? {
+          id: studentId,
+          name: payload.name,
+          phone: payload.phone,
+        },
+        offerBooking ? bookNow : true,
+      );
+      return;
+    }
     onOpenChange(false);
   };
 
@@ -276,6 +301,17 @@ export function StudentFormDialog({
               </div>
             </div>
           )}
+          {!student && offerBooking && (
+            <label className="bg-primary/5 flex min-h-12 items-center gap-3 rounded-xl px-3 text-sm font-medium">
+              <input
+                type="checkbox"
+                className="accent-primary size-5"
+                checked={bookNow}
+                onChange={(e) => setBookNow(e.target.checked)}
+              />
+              {t("admit.bookNow")}
+            </label>
+          )}
           {error && (
             <p className="text-destructive text-sm" role="alert">
               {error}
@@ -288,7 +324,7 @@ export function StudentFormDialog({
               disabled={busy || compressing}
             >
               {busy && <Loader2 className="animate-spin" aria-hidden />}
-              {t("students.save")}
+              {!student && offerBooking && bookNow ? t("admit.saveNext") : t("students.save")}
             </Button>
           </DialogFooter>
         </form>

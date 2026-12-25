@@ -29,7 +29,14 @@ import {
   purgeDaysLeft,
   type StudentRow,
 } from "@/lib/student-helpers";
-import { useStudents, type StudentView } from "@/lib/student-queries";
+import {
+  useStudentMoney,
+  useStudents,
+  type StudentMoney,
+  type StudentView,
+} from "@/lib/student-queries";
+import { useOwnerActions } from "@/components/owner/BookingDialogs";
+import { formatINR } from "@/lib/booking-helpers";
 import { getSupabase } from "@/lib/supabase";
 import { cn } from "@/lib/utils";
 
@@ -65,6 +72,11 @@ function Page() {
   const students = useStudents(branch?.id, view, search, page);
   const canEdit = limits.writable && perms.can_add_students;
   const photos = useStudentPhotoUrls(students.data?.rows ?? [], "thumb");
+  const owner = useOwnerActions();
+  const money = useStudentMoney(
+    branch?.id,
+    view === "bin" ? [] : (students.data?.rows ?? []).map((s) => s.id),
+  );
 
   useEffect(() => {
     const id = setTimeout(() => {
@@ -256,6 +268,7 @@ function Page() {
                     .filter(Boolean)
                     .join(" · ")}
                 </p>
+                {money.data?.[s.id] && <MoneyChips m={money.data[s.id]!} />}
                 {s.deleted_at && (
                   <p className="text-destructive text-xs">
                     {t("students.purgeIn", { days: purgeDaysLeft(s.deleted_at) })}
@@ -353,6 +366,11 @@ function Page() {
         onOpenChange={setFormOpen}
         branchId={branch.id}
         student={editing}
+        offerBooking={!editing}
+        onCreated={(st, bookNow) => {
+          setFormOpen(false);
+          if (bookNow) owner.openBooking(undefined, st);
+        }}
       />
 
       <Dialog open={!!confirm} onOpenChange={(o) => !o && !busy && setConfirm(null)}>
@@ -392,6 +410,37 @@ function Page() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+    </div>
+  );
+}
+
+/** Paid so far, still due, seat, locker and valid-till for one student. */
+function MoneyChips({ m }: { m: StudentMoney }) {
+  const { t, i18n } = useTranslation();
+  const chip = "rounded-full px-2 py-0.5 text-[11px] font-medium";
+  return (
+    <div className="mt-1 flex flex-wrap gap-1">
+      <span className={cn(chip, "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400")}>
+        {t("students.money.paid", { amount: formatINR(m.paid) })}
+      </span>
+      {m.due > 0 && (
+        <span className={cn(chip, "bg-amber-500/15 text-amber-700 dark:text-amber-400")}>
+          {t("students.money.due", { amount: formatINR(m.due) })}
+        </span>
+      )}
+      {m.seat && (
+        <span className={cn(chip, "bg-muted")}>{t("seats.seatTitle", { seat: m.seat })}</span>
+      )}
+      {m.locker > 0 && (
+        <span className={cn(chip, "bg-sky-500/10 text-sky-700 dark:text-sky-400")}>
+          {t("students.money.locker", { amount: formatINR(m.locker) })}
+        </span>
+      )}
+      {m.till && (
+        <span className={cn(chip, "bg-muted")}>
+          {t("students.money.till", { date: formatDate(m.till, i18n.language) })}
+        </span>
+      )}
     </div>
   );
 }

@@ -1,5 +1,10 @@
 import {
   ArrowRightLeft,
+  CalendarClock,
+  Hourglass,
+  Send,
+  Sun,
+  UserPlus,
   CircleOff,
   Eraser,
   HandCoins,
@@ -21,6 +26,11 @@ import { dialogClass } from "./BranchSettingsDialog";
 
 /** One row per feature: icon, name, one short plain-language line. */
 const ITEMS: { key: string; icon: LucideIcon }[] = [
+  { key: "admission", icon: UserPlus },
+  { key: "plans", icon: CalendarClock },
+  { key: "fullDay", icon: Sun },
+  { key: "paidTrial", icon: Hourglass },
+  { key: "receipt", icon: Send },
   { key: "collectFee", icon: Wallet },
   { key: "moveSeat", icon: ArrowRightLeft },
   { key: "closeBooking", icon: CircleOff },

@@ -28,6 +28,7 @@ import {
   type ShiftRow,
 } from "@/lib/seat-helpers";
 import { getSupabase } from "@/lib/supabase";
+import { overlappingShift } from "@/lib/fee-plan-helpers";
 
 export const dialogClass =
   "bg-card z-[70] max-h-[90dvh] w-[calc(100%-2rem)] overflow-y-auto rounded-lg border-0 shadow-pill";
@@ -211,7 +212,7 @@ export function BranchSettingsDialog() {
   );
 }
 
-function ShiftsSection({
+export function ShiftsSection({
   branchId,
   canEdit,
   maxShifts,
@@ -380,6 +381,14 @@ function ShiftDialog({
     if (name.trim().length < 2) return setError(t("shifts.errName"));
     if (!start || !end) return setError(t("shifts.errTime"));
     if (start === end) return setError(t("shifts.errSame"));
+    const clash = overlappingShift(shifts, { start_time: start, end_time: end }, editing?.id);
+    if (clash)
+      return setError(
+        t("shifts.errOverlap", {
+          name: clash.name,
+          time: `${hhmm(clash.start_time)}–${hhmm(clash.end_time)}`,
+        }),
+      );
     if (!bit) return setError(t("setup.err.LP_LIMIT_SHIFTS"));
     const supabase = getSupabase();
     if (!supabase) return setError(t("auth.notConfigured"));

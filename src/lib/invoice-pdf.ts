@@ -12,6 +12,13 @@ export type InvoiceData = {
   paidOn: string; // YYYY-MM-DD
   periodFrom?: string | null | undefined;
   periodTo?: string | null | undefined;
+  /** Optional booking details printed on the receipt. */
+  seat?: string | null | undefined;
+  shift?: string | null | undefined;
+  plan?: string | null | undefined;
+  lockerFee?: number | null | undefined;
+  totalFee?: number | null | undefined;
+  balanceDue?: number | null | undefined;
 };
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
@@ -85,6 +92,11 @@ export async function buildInvoicePdf(d: InvoiceData): Promise<Blob> {
   if (d.studentPhone) row("Mobile", d.studentPhone);
   if (d.periodFrom && d.periodTo)
     row("Fee for", `${invoiceDate(d.periodFrom)} to ${invoiceDate(d.periodTo)}`);
+  if (d.plan) row("Plan", d.plan);
+  if (d.seat) row("Seat", d.seat);
+  if (d.shift) row("Shift", d.shift);
+  if (d.lockerFee && d.lockerFee > 0) row("Locker", invoiceAmount(d.lockerFee));
+  if (d.totalFee != null && d.totalFee > 0) row("Total fee", invoiceAmount(d.totalFee));
   row("Paid by", d.mode === "upi" ? "UPI" : "Cash");
 
   // Amount box
@@ -105,6 +117,10 @@ export async function buildInvoicePdf(d: InvoiceData): Promise<Blob> {
   doc.setFontSize(9);
   doc.setTextColor(60, 140, 60);
   doc.text("PAID — Thank you!", M, y);
+  if (d.balanceDue != null && d.balanceDue > 0) {
+    doc.setTextColor(200, 90, 20);
+    doc.text(`Balance due: ${invoiceAmount(d.balanceDue)}`, W - M, y, { align: "right" });
+  }
 
   // Footer
   const H = doc.internal.pageSize.getHeight();
