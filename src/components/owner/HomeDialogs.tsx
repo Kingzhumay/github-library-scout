@@ -1,4 +1,5 @@
 import { useEffect, useState, type FormEvent } from "react";
+import { useNavigate } from "@tanstack/react-router";
 import { AdminQr } from "./AdminQr";
 import { useQueryClient } from "@tanstack/react-query";
 import { AlertTriangle, Copy, Lock, MessageCircle } from "lucide-react";
@@ -103,9 +104,13 @@ export function AdminPayDialog({
 /** Amber (expiring) / red (expired) plan banner. Renders nothing when the plan is fine. */
 export function PlanBanner({ only }: { only?: "soon" | "expired" } = {}) {
   const { t } = useTranslation();
-  const { limits, limitsReady, isLoading, branch } = useBranch();
+  const { limits, limitsReady, isLoading, branch, isOwner, viewAs } = useBranch();
   const [open, setOpen] = useState(false);
+  const navigate = useNavigate();
   const today = useTodayIST();
+  // Owners renew on the Subscription page (Step 13D-2c); staff / view mode see the UPI details.
+  const renew = () =>
+    isOwner && !viewAs ? void navigate({ to: "/app/subscription" }) : setOpen(true);
   if (isLoading || !limitsReady || !branch) return null;
   const state = planWarning(limits.plan_expiry, today);
   if (!state || (only && state !== only)) return null;
@@ -126,7 +131,7 @@ export function PlanBanner({ only }: { only?: "soon" | "expired" } = {}) {
             {state === "expired" ? t("home.plan.expired") : t("home.plan.soon")}
           </p>
         </div>
-        <Button className="min-h-11 shrink-0 rounded-full" onClick={() => setOpen(true)}>
+        <Button className="min-h-11 shrink-0 rounded-full" onClick={renew}>
           {state === "expired" ? t("home.plan.renew") : t("home.plan.pay")}
         </Button>
       </div>
@@ -139,12 +144,16 @@ export function PlanBanner({ only }: { only?: "soon" | "expired" } = {}) {
 export function UpgradeCard({ title, help }: { title?: string; help?: string } = {}) {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
+  const { isOwner, viewAs } = useBranch();
+  const navigate = useNavigate();
+  const upgrade = () =>
+    isOwner && !viewAs ? void navigate({ to: "/app/subscription" }) : setOpen(true);
   return (
     <section className="bg-card shadow-soft rounded-[20px] px-6 py-10 text-center">
       <Lock className="text-primary mx-auto size-10" strokeWidth={1.75} aria-hidden />
       <h2 className="mt-3 text-lg font-bold">{title ?? t("expenses.upgradeTitle")}</h2>
       <p className="text-muted-foreground mt-2 text-sm">{help ?? t("expenses.upgradeHelp")}</p>
-      <Button className="mt-5 min-h-11 rounded-full" onClick={() => setOpen(true)}>
+      <Button className="mt-5 min-h-11 rounded-full" onClick={upgrade}>
         {t("home.plan.pay")}
       </Button>
       <AdminPayDialog open={open} onOpenChange={setOpen} />

@@ -24,6 +24,7 @@ export const hinglish: Translation = {
     addLibrary: "Library jodein",
   },
   menu: {
+    subscription: "Subscription",
     help: "Help",
     open: "Account menu",
     analytics: "Analytics",
@@ -1262,6 +1263,47 @@ export const hinglish: Translation = {
     deleteFailed: "Offer nahi hata.",
   },
   subscription: {
+    title: "Subscription",
+    subtitle:
+      "Apna LibraryPro plan renew karein ya badlein. UPI se pay karein, phir UTR yahan bhejein.",
+    ownerOnly: "Subscription sirf library owner renew kar sakte hain. Owner se kahein.",
+    loadError: "Subscription ki details load nahi hui.",
+    currentPlan: "Abhi ka plan",
+    validTill: "Valid till",
+    suspended: "Super Admin ne yeh library suspend ki hai. Payment ke baad unse contact karein.",
+    notReady:
+      "Online renew jaldi shuru hoga. Abhi Super Admin ko UPI se pay karein aur WhatsApp par screenshot bhejein.",
+    pendingNote_one: "Aapka payment Super Admin ke verify karne ka wait kar raha hai.",
+    pendingNote_other: "{{count}} payments Super Admin ke verify karne ka wait kar rahe hain.",
+    step1: "1. Plan chunein",
+    noPlans: "Abhi koi plan available nahi. Super Admin se contact karein.",
+    yourPlan: "Aapka plan",
+    perDays: "{{days}} din ke liye",
+    price: "Plan price ({{days}} din)",
+    toPay: "Dena hai",
+    newExpiry: "Verify ke baad nayi expiry",
+    expiryNote:
+      "Agar plan abhi chal raha hai to naye din uske khatam hone ke baad shuru honge. Warna aaj se.",
+    step2: "2. UPI se {{amount}} pay karein",
+    openUpi: "UPI app mein {{amount}} pay karein",
+    step3: "3. UTR bhejein",
+    utr: "UTR / UPI reference number",
+    utrHelp:
+      "12 digit, payment ke baad UPI app mein dikhta hai (UPI Ref No / Transaction ID bhi kehte hain).",
+    submit: "Verify ke liye bhejein",
+    errUtr: "UPI app mein dikha 12 digit ka UTR sahi-sahi daalein.",
+    errZero:
+      "Is plan ke liye kuch dena nahi hai. Chalu karwane ke liye Super Admin se contact karein.",
+    errDuplicate: "Yeh UTR pehle hi bheja ja chuka hai. UPI app mein number check karein.",
+    errSave: "Bheja nahi gaya. Internet check karke dobara try karein.",
+    sent: "Verify ke liye bhej diya",
+    sentTitle: "Payment verify ke liye bhej diya",
+    sentHelp:
+      "Super Admin UTR check karke aapka plan badha denge. Jaldi ke liye WhatsApp par bata dein.",
+    tellAdmin: "WhatsApp par Admin ko batayein",
+    done: "Theek hai",
+    history: "Aapke payments",
+    req: { pending: "Pending", verified: "Verified", rejected: "Reject hua" },
     wa: {
       hello: "Namaste Admin 🙏",
       paid: "Maine LibraryPro subscription ka payment kar diya hai.",

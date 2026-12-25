@@ -2,6 +2,10 @@ import { describe, expect, it } from "vitest";
 import type { TFunction } from "i18next";
 import {
   PLAN_DAYS,
+  expiryAfterPurchase,
+  isDuplicateUtr,
+  isMissingPaymentTables,
+  upiPayUrl,
   adminWhatsAppMessage,
   bestOffer,
   finalAmount,
@@ -115,5 +119,37 @@ describe("adminWhatsAppMessage", () => {
     expect(msg).toContain("Basic");
     expect(msg).toContain("₹1,299");
     expect(msg).toContain("UTR: *123456789012*");
+  });
+});
+
+describe("expiryAfterPurchase (same as lp_verify_payment_request)", () => {
+  it("running plan continues after its expiry", () => {
+    expect(expiryAfterPurchase("2026-12-31", 30, "2026-12-25")).toBe("2027-01-30");
+    expect(expiryAfterPurchase("2026-12-25", 30, "2026-12-25")).toBe("2027-01-24");
+  });
+  it("expired or missing plan starts today, end inclusive", () => {
+    expect(expiryAfterPurchase("2026-12-20", 30, "2026-12-25")).toBe("2027-01-23");
+    expect(expiryAfterPurchase(null, 1, "2026-12-25")).toBe("2026-12-25");
+  });
+});
+
+describe("upiPayUrl", () => {
+  it("fills amount and encodes spaces", () => {
+    const u = upiPayUrl({ upi: "a@b", name: "Mohd Arsh", amount: 499, note: "LibraryPro Basic" });
+    expect(u).toBe("upi://pay?pa=a%40b&pn=Mohd%20Arsh&cu=INR&am=499.00&tn=LibraryPro%20Basic");
+  });
+  it("no amount when 0", () => {
+    expect(upiPayUrl({ upi: "a@b", name: "X", amount: 0 })).not.toContain("am=");
+  });
+});
+
+describe("payment errors", () => {
+  it("duplicate UTR", () => {
+    expect(isDuplicateUtr({ code: "23505", message: "" })).toBe(true);
+    expect(isDuplicateUtr({ code: "42501", message: "" })).toBe(false);
+  });
+  it("missing tables", () => {
+    expect(isMissingPaymentTables({ code: "PGRST205", message: "" })).toBe(true);
+    expect(isMissingPaymentTables(null)).toBe(false);
   });
 });

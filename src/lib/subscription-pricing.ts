@@ -105,3 +105,42 @@ export function adminWhatsAppMessage(
     t("subscription.wa.verify", o),
   ].join("\n");
 }
+
+/**
+ * Expiry after the Super Admin verifies a purchase of `days` days. Same rule as
+ * public.lp_verify_payment_request: a running plan (expiry >= today, IST) continues
+ * from the day after it ends, otherwise the new period starts today; end is inclusive.
+ */
+export function expiryAfterPurchase(expiry: string | null, days: number, today: string): string {
+  const add = (date: string, n: number) => {
+    const d = new Date(`${date}T00:00:00Z`);
+    d.setUTCDate(d.getUTCDate() + n);
+    return d.toISOString().slice(0, 10);
+  };
+  return expiry && expiry >= today ? add(expiry, days) : add(today, days - 1);
+}
+
+/** UPI deep link that opens the payer's UPI app with the amount filled in. */
+export function upiPayUrl(p: { upi: string; name: string; amount: number; note?: string }): string {
+  const q = new URLSearchParams({ pa: p.upi, pn: p.name, cu: "INR" });
+  if (p.amount > 0) q.set("am", p.amount.toFixed(2));
+  if (p.note) q.set("tn", p.note);
+  return `upi://pay?${q.toString().replace(/\+/g, "%20")}`;
+}
+
+export type PaymentRequestStatus = "pending" | "verified" | "rejected";
+
+/** Supabase error for a UTR that was already submitted (unique constraint). */
+export function isDuplicateUtr(err: { code?: string; message?: string } | null): boolean {
+  return !!err && (err.code === "23505" || /payment_requests_utr_key/.test(err.message ?? ""));
+}
+
+/** payment_requests / offers missing until the 13D-1 migration runs. */
+export function isMissingPaymentTables(err: { code?: string; message?: string } | null): boolean {
+  return (
+    !!err &&
+    (err.code === "42P01" ||
+      err.code === "PGRST205" ||
+      /payment_requests|'public\.offers'/.test(err.message ?? ""))
+  );
+}

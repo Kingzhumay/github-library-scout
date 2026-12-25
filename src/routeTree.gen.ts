@@ -27,6 +27,7 @@ import { Route as AppPlansRouteImport } from './routes/app.plans'
 import { Route as AppSeatsRouteImport } from './routes/app.seats'
 import { Route as AppStaffRouteImport } from './routes/app.staff'
 import { Route as AppStudentsRouteImport } from './routes/app.students'
+import { Route as AppSubscriptionRouteImport } from './routes/app.subscription'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -118,6 +119,11 @@ const AppStudentsRoute = AppStudentsRouteImport.update({
   path: '/students',
   getParentRoute: () => AppRoute,
 } as any)
+const AppSubscriptionRoute = AppSubscriptionRouteImport.update({
+  id: '/subscription',
+  path: '/subscription',
+  getParentRoute: () => AppRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -136,6 +142,7 @@ export interface FileRoutesByFullPath {
   '/app/seats': typeof AppSeatsRoute
   '/app/staff': typeof AppStaffRoute
   '/app/students': typeof AppStudentsRoute
+  '/app/subscription': typeof AppSubscriptionRoute
   '/admin/': typeof AdminIndexRoute
   '/app/': typeof AppIndexRoute
 }
@@ -154,6 +161,7 @@ export interface FileRoutesByTo {
   '/app/seats': typeof AppSeatsRoute
   '/app/staff': typeof AppStaffRoute
   '/app/students': typeof AppStudentsRoute
+  '/app/subscription': typeof AppSubscriptionRoute
   '/admin': typeof AdminIndexRoute
   '/app': typeof AppIndexRoute
 }
@@ -175,6 +183,7 @@ export interface FileRoutesById {
   '/app/seats': typeof AppSeatsRoute
   '/app/staff': typeof AppStaffRoute
   '/app/students': typeof AppStudentsRoute
+  '/app/subscription': typeof AppSubscriptionRoute
   '/admin/': typeof AdminIndexRoute
   '/app/': typeof AppIndexRoute
 }
@@ -197,6 +206,7 @@ export interface FileRouteTypes {
     | '/app/seats'
     | '/app/staff'
     | '/app/students'
+    | '/app/subscription'
     | '/admin/'
     | '/app/'
   fileRoutesByTo: FileRoutesByTo
@@ -215,6 +225,7 @@ export interface FileRouteTypes {
     | '/app/seats'
     | '/app/staff'
     | '/app/students'
+    | '/app/subscription'
     | '/admin'
     | '/app'
   id:
@@ -235,6 +246,7 @@ export interface FileRouteTypes {
     | '/app/seats'
     | '/app/staff'
     | '/app/students'
+    | '/app/subscription'
     | '/admin/'
     | '/app/'
   fileRoutesById: FileRoutesById
@@ -375,6 +387,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppStudentsRouteImport
       parentRoute: typeof AppRoute
     }
+    '/app/subscription': {
+      id: '/app/subscription'
+      path: '/subscription'
+      fullPath: '/app/subscription'
+      preLoaderRoute: typeof AppSubscriptionRouteImport
+      parentRoute: typeof AppRoute
+    }
   }
 }
 
@@ -404,6 +423,7 @@ interface AppRouteChildren {
   AppSeatsRoute: typeof AppSeatsRoute
   AppStaffRoute: typeof AppStaffRoute
   AppStudentsRoute: typeof AppStudentsRoute
+  AppSubscriptionRoute: typeof AppSubscriptionRoute
   AppIndexRoute: typeof AppIndexRoute
 }
 
@@ -415,6 +435,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppSeatsRoute: AppSeatsRoute,
   AppStaffRoute: AppStaffRoute,
   AppStudentsRoute: AppStudentsRoute,
+  AppSubscriptionRoute: AppSubscriptionRoute,
   AppIndexRoute: AppIndexRoute,
 }
 
