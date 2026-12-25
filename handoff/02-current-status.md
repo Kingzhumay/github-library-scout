@@ -83,3 +83,8 @@ Home (`src/routes/app.index.tsx`) placeholder se live dashboard bana: metric car
 - Owner ko karna hai: R2 bucket, API token, 4 Worker secrets, CORS rule — `handoff/06-r2-photos.md`.
 - Typecheck, build, 46/46 tests pass. Koi migration nahi. Live R2 ke saath test nahi hua.
 - Agla: owner ne "Step 8" kaha, par Step 8 (Bookings + Fees) pehle ho chuka — owner se confirm karna hai.
+
+
+## Deployment
+
+Cloudflare Worker `librarypro-foundation` now builds from this repo (`Kingzhumay/github-library-scout`, branch `main`) with `bun run build` + `npx wrangler deploy`. Build variables: `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY`. Runtime secrets: R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY, R2_BUCKET_NAME (or R2_BUCKET), SUPABASE_SERVICE_ROLE_KEY.
