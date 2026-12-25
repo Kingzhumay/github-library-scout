@@ -184,3 +184,9 @@ Agla: Step 13E-3 (referral discount on the Subscription page).
 - Helpers in `src/lib/subscription-pricing.ts` (`referralUse`, `MIN_PAY`, `isMissingReferral`, `isReferralRefused`), `src/lib/payreq-helpers.ts` (`PAYREQ_FIELDS_BASE`). Tests `src/test/referral-discount.test.ts`.
 - Checks: 180 tests, typecheck, lint, build, 5 SQL tests + owner insert check on local Postgres. No migration. Not clicked through live.
 - **Live DB (checked 25 Dec night with the public key, read-only):** migrations `20261225160000`, `20261225170000`, `20261225180000`, `20261225190000` are NOT applied. Owner must run them in the SQL Editor in that order.
+
+## Update 25 Dec 2026 — Step 13E-4a owner "My referrals" page
+- New `/app/referrals` (account menu, owner only): referral code + copy, `/join?ref=CODE` link + copy, Share on WhatsApp / Share, counts (joined, waiting, ₹ ready), "use on subscription" link, how-it-works, and the `lp_my_referrals()` list with status badges and dates.
+- Super Admin view-as reads `referral_rewards` directly (RPC is owner-only). Before the 13E-1 migration the page shows a "database update pending" note.
+- Checks: 187 tests, typecheck, lint, build; owner read of code + list + available checked on local Postgres. Not clicked through live.
+- Next: 13E-4b Super Admin referrals list.

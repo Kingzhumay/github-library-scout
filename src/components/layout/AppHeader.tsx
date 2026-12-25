@@ -9,6 +9,7 @@ import {
   ChevronDown,
   CalendarClock,
   CreditCard,
+  Gift,
   CircleHelp,
   Download,
   Languages,
@@ -54,6 +55,7 @@ const MENU = [
   { key: "menu.settings", icon: Settings },
   { key: "menu.plans", icon: CalendarClock },
   { key: "menu.subscription", icon: CreditCard },
+  { key: "menu.referrals", icon: Gift },
   { key: "menu.staff", icon: UserCog },
 ] as const;
 
@@ -73,8 +75,13 @@ export function AppHeader({ role }: { role: Role }) {
     useBranch();
   const orgLogo = useMyOrgLogo(role !== "admin" ? branch?.org_id : null);
   const menu = MENU.filter((m) => {
-    if (role === "admin") return m.key !== "menu.staff";
-    if (m.key === "menu.staff" || m.key === "menu.plans" || m.key === "menu.subscription")
+    if (role === "admin") return m.key !== "menu.staff" && m.key !== "menu.referrals";
+    if (
+      m.key === "menu.staff" ||
+      m.key === "menu.plans" ||
+      m.key === "menu.subscription" ||
+      m.key === "menu.referrals"
+    )
       return isOwner;
     if (m.key === "menu.expenses") return perms.can_view_expenses;
     if (m.key === "menu.analytics") return perms.can_view_analytics;
@@ -198,6 +205,8 @@ export function AppHeader({ role }: { role: Role }) {
                     void navigate({ to: "/app/plans" });
                   else if (role === "owner" && m.key === "menu.subscription")
                     void navigate({ to: "/app/subscription" });
+                  else if (role === "owner" && m.key === "menu.referrals")
+                    void navigate({ to: "/app/referrals" });
                   else if (role === "owner" && m.key === "menu.staff")
                     void navigate({ to: "/app/staff" });
                   else if (m.key === "menu.announcements") openFeed();

@@ -48,3 +48,92 @@ export function readJoinPrefill(search: string): JoinDetails | null {
 }
 
 export const JOIN_PARAMS = ["join", "ref", "lib", "owner", "mobile", "city"] as const;
+
+// ---- Step 13E-4: owner's "My referrals" page ------------------------------------------
+
+/** The link a library shares: /join?ref=CODE on this site. */
+export function referralLink(origin: string, code: string): string {
+  return `${origin.replace(/\/$/, "")}/join?ref=${encodeURIComponent(normalizeRefCode(code))}`;
+}
+
+export type ReferralStatus = "pending" | "earned" | "used" | "void";
+
+export type ReferralRow = {
+  id: string;
+  library_name: string | null;
+  city: string | null;
+  joined_at: string | null;
+  status: ReferralStatus;
+  amount: number;
+  earned_at: string | null;
+  used_at: string | null;
+};
+
+const STATUSES: readonly ReferralStatus[] = ["pending", "earned", "used", "void"];
+
+type RawReferral = Partial<Record<keyof ReferralRow, unknown>>;
+
+/** Rows from lp_my_referrals() (or the Super Admin's direct read), cleaned up. */
+export function toReferralRows(data: unknown): ReferralRow[] {
+  if (!Array.isArray(data)) return [];
+  return (data as RawReferral[]).map((r) => {
+    const status = STATUSES.includes(r.status as ReferralStatus)
+      ? (r.status as ReferralStatus)
+      : "pending";
+    const amount = Number(r.amount);
+    return {
+      id: String(r.id ?? ""),
+      library_name: (r.library_name as string | null) ?? null,
+      city: (r.city as string | null) ?? null,
+      joined_at: (r.joined_at as string | null) ?? null,
+      status,
+      amount: Number.isFinite(amount) && amount > 0 ? amount : 0,
+      earned_at: (r.earned_at as string | null) ?? null,
+      used_at: (r.used_at as string | null) ?? null,
+    };
+  });
+}
+
+export type ReferralSummary = {
+  joined: number;
+  pending: number;
+  earned: number;
+  used: number;
+  /** ₹ earned and not yet used (before subtracting pending payment requests). */
+  earnedAmount: number;
+  /** ₹ already taken off this library's own payments. */
+  usedAmount: number;
+};
+
+export function summarizeReferrals(rows: readonly ReferralRow[]): ReferralSummary {
+  const s: ReferralSummary = {
+    joined: 0,
+    pending: 0,
+    earned: 0,
+    used: 0,
+    earnedAmount: 0,
+    usedAmount: 0,
+  };
+  for (const r of rows) {
+    if (r.status === "void") continue;
+    s.joined += 1;
+    if (r.status === "pending") s.pending += 1;
+    if (r.status === "earned") {
+      s.earned += 1;
+      s.earnedAmount += r.amount;
+    }
+    if (r.status === "used") {
+      s.used += 1;
+      s.usedAmount += r.amount;
+    }
+  }
+  return s;
+}
+
+/** YYYY-MM-DD in India time from a timestamp, for formatDate(). */
+export function istDate(ts: string | null | undefined): string | null {
+  if (!ts) return null;
+  const d = new Date(ts);
+  if (Number.isNaN(d.getTime())) return null;
+  return new Date(d.getTime() + 330 * 60 * 1000).toISOString().slice(0, 10);
+}
