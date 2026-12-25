@@ -45,6 +45,31 @@ export const hinglish: Translation = {
     logout: "Log out",
     plans: "Plans & shifts",
   },
+  install: {
+    button: "App download karo",
+    title: "LibraryPro ko phone mein install karo",
+    intro: "Ye home screen se normal app ki tarah khulega. Play Store ki zarurat nahi.",
+    done: "App install ho gaya. Home screen se kholo.",
+    steps: {
+      ios: [
+        "Ye site Safari mein kholo.",
+        "Neeche Share button (teer wala square) dabao.",
+        "Neeche scroll karke “Add to Home Screen” dabao.",
+        "“Add” dabao. LibraryPro ka icon home screen pe aa jayega.",
+      ],
+      android: [
+        "Ye site Chrome mein kholo.",
+        "Upar right mein ⋮ menu dabao.",
+        "“Install app” ya “Add to Home screen” dabao.",
+        "“Install” dabao. LibraryPro ka icon home screen pe aa jayega.",
+      ],
+      desktop: [
+        "Ye site Chrome ya Edge mein kholo.",
+        "Address bar ke right side install icon dabao, ya ⋮ menu kholo.",
+        "“Install LibraryPro” chuno.",
+      ],
+    },
+  },
   header: {
     branch: "Main Branch",
     switchBranch: "Branch badlein",

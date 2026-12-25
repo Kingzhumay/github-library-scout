@@ -16,6 +16,7 @@ import { Toaster } from "@/components/ui/sonner";
 import { THEME_INIT_SCRIPT } from "@/lib/theme";
 import { restoreLanguage } from "@/lib/i18n";
 import { registerServiceWorker } from "@/lib/register-sw";
+import { listenForInstallPrompt } from "@/lib/install-app";
 
 function NotFoundComponent() {
   return (
@@ -86,14 +87,20 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1, viewport-fit=cover" },
       { title: "LibraryPro" },
-      { name: "description", content: "Run your study library from your phone: seats, students and fees in one place." },
+      {
+        name: "description",
+        content: "Run your study library from your phone: seats, students and fees in one place.",
+      },
       { name: "theme-color", content: "#F2F2F0", media: "(prefers-color-scheme: light)" },
       { name: "theme-color", content: "#1A1A1A", media: "(prefers-color-scheme: dark)" },
       { name: "apple-mobile-web-app-capable", content: "yes" },
       { name: "mobile-web-app-capable", content: "yes" },
       { name: "apple-mobile-web-app-title", content: "LibraryPro" },
       { property: "og:title", content: "LibraryPro" },
-      { property: "og:description", content: "Run your study library from your phone: seats, students and fees in one place." },
+      {
+        property: "og:description",
+        content: "Run your study library from your phone: seats, students and fees in one place.",
+      },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
@@ -137,6 +144,7 @@ function RootShell({ children }: { children: ReactNode }) {
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
   useEffect(() => {
+    listenForInstallPrompt();
     restoreLanguage();
     void registerServiceWorker();
   }, []);

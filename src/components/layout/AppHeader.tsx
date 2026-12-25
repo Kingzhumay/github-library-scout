@@ -9,6 +9,7 @@ import {
   ChevronDown,
   CalendarClock,
   CircleHelp,
+  Download,
   Languages,
   LogOut,
   Megaphone,
@@ -41,6 +42,7 @@ import { Logo } from "./Logo";
 import { useMyOrgLogo } from "@/lib/org-logo";
 import { AnnouncementsSheet, useUnreadAnnouncements } from "./AnnouncementsSheet";
 import { HelpDialog } from "@/components/owner/HelpDialog";
+import { useInstallAction } from "./InstallApp";
 
 const MENU = [
   { key: "menu.analytics", icon: BarChart3 },
@@ -81,6 +83,7 @@ export function AppHeader({ role }: { role: Role }) {
   const { unread } = useUnreadAnnouncements(orgId);
   const [feedOpen, setFeedOpen] = useState(false);
   const [helpOpen, setHelpOpen] = useState(false);
+  const install = useInstallAction();
   const openFeed = () =>
     role === "admin" ? void navigate({ to: "/admin/announce" }) : setFeedOpen(true);
 
@@ -200,6 +203,12 @@ export function AppHeader({ role }: { role: Role }) {
                 {t("menu.help")}
               </DropdownMenuItem>
             )}
+            {install.visible && (
+              <DropdownMenuItem className={itemClass} onSelect={() => void install.run()}>
+                <Download className="size-5" strokeWidth={1.75} aria-hidden />
+                {t("install.button")}
+              </DropdownMenuItem>
+            )}
             <DropdownMenuSub>
               <DropdownMenuSubTrigger className={itemClass}>
                 <Languages className="size-5" strokeWidth={1.75} aria-hidden />
@@ -276,6 +285,7 @@ export function AppHeader({ role }: { role: Role }) {
           </DropdownMenuContent>
         </DropdownMenu>
       </div>
+      {install.dialog}
       {role !== "admin" && <HelpDialog open={helpOpen} onClose={() => setHelpOpen(false)} />}
       {role === "owner" && (
         <AnnouncementsSheet orgId={orgId} open={feedOpen} onOpenChange={setFeedOpen} />

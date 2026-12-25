@@ -45,6 +45,31 @@ export const hi: Translation = {
     logout: "लॉग आउट",
     plans: "प्लान और शिफ्ट",
   },
+  install: {
+    button: "ऐप डाउनलोड करें",
+    title: "LibraryPro को फ़ोन में इंस्टॉल करें",
+    intro: "यह होम स्क्रीन से आम ऐप की तरह खुलेगा। Play Store की ज़रूरत नहीं।",
+    done: "ऐप इंस्टॉल हो गया। होम स्क्रीन से खोलें।",
+    steps: {
+      ios: [
+        "यह साइट Safari में खोलें।",
+        "नीचे Share बटन (तीर वाला चौकोर) दबाएँ।",
+        "नीचे स्क्रॉल करके “Add to Home Screen” दबाएँ।",
+        "“Add” दबाएँ। LibraryPro का आइकन होम स्क्रीन पर आ जाएगा।",
+      ],
+      android: [
+        "यह साइट Chrome में खोलें।",
+        "ऊपर दाएँ ⋮ मेनू दबाएँ।",
+        "“Install app” या “Add to Home screen” दबाएँ।",
+        "“Install” दबाएँ। LibraryPro का आइकन होम स्क्रीन पर आ जाएगा।",
+      ],
+      desktop: [
+        "यह साइट Chrome या Edge में खोलें।",
+        "एड्रेस बार के दाएँ सिरे पर इंस्टॉल आइकन दबाएँ, या ⋮ मेनू खोलें।",
+        "“Install LibraryPro” चुनें।",
+      ],
+    },
+  },
   header: {
     branch: "मुख्य शाखा",
     switchBranch: "शाखा बदलें",

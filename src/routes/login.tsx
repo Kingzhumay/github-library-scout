@@ -1,3 +1,4 @@
+import { InstallAppButton } from "@/components/layout/InstallApp";
 import { useEffect, useState, type FormEvent } from "react";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { Eye, EyeOff, Loader2, MessageCircle } from "lucide-react";
@@ -177,6 +178,7 @@ function LoginPage() {
             <MessageCircle className="size-5 shrink-0" strokeWidth={1.75} aria-hidden />
             {t("login.forgot")}
           </a>
+          <InstallAppButton className="mt-3" />
         </div>
       </main>
     </div>

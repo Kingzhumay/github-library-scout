@@ -43,6 +43,31 @@ export const en = {
     logout: "Log out",
     plans: "Plans & shifts",
   },
+  install: {
+    button: "Download app",
+    title: "Install LibraryPro on your phone",
+    intro: "It opens like a normal app, straight from your home screen. No Play Store needed.",
+    done: "App installed. Open it from your home screen.",
+    steps: {
+      ios: [
+        "Open this site in Safari.",
+        "Tap the Share button (square with an arrow) at the bottom.",
+        "Scroll down and tap “Add to Home Screen”.",
+        "Tap “Add”. The LibraryPro icon appears on your home screen.",
+      ],
+      android: [
+        "Open this site in Chrome.",
+        "Tap the ⋮ menu at the top right.",
+        "Tap “Install app” or “Add to Home screen”.",
+        "Tap “Install”. The LibraryPro icon appears on your home screen.",
+      ],
+      desktop: [
+        "Open this site in Chrome or Edge.",
+        "Click the install icon at the right end of the address bar, or open the ⋮ menu.",
+        "Choose “Install LibraryPro”.",
+      ],
+    },
+  },
   header: {
     branch: "Main Branch",
     switchBranch: "Switch branch",
