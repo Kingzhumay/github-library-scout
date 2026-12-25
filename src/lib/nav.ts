@@ -9,6 +9,7 @@ import {
   Layers,
   Megaphone,
   MessageCircle,
+  Receipt,
   UserPlus,
   Users,
   Wallet,
@@ -24,6 +25,7 @@ export type NavPath =
   | "/admin"
   | "/admin/plans"
   | "/admin/offers"
+  | "/admin/payments"
   | "/admin/announce"
   | "/admin/income";
 
@@ -41,11 +43,19 @@ export const OWNER_TABS: readonly NavItem[] = [
 
 export const ADMIN_TABS: readonly NavItem[] = [
   { to: "/admin", labelKey: "nav.libraries", icon: Building2 },
+  { to: "/admin/payments", labelKey: "nav.payments", icon: Receipt },
   { to: "/admin/plans", labelKey: "nav.plans", icon: Layers },
   { to: "/admin/offers", labelKey: "nav.offers", icon: BadgePercent },
   { to: "/admin/announce", labelKey: "nav.announce", icon: Megaphone },
   { to: "/admin/income", labelKey: "nav.income", icon: IndianRupee },
 ];
+
+/** Super Admin tabs with the pending owner payments badge on Payments. */
+export function adminTabs(pendingPayments: number): NavItem[] {
+  return ADMIN_TABS.map((t) =>
+    t.to === "/admin/payments" && pendingPayments > 0 ? { ...t, badge: pendingPayments } : t,
+  );
+}
 
 export const OWNER_ACTIONS: readonly QuickAction[] = [
   { labelKey: "actions.addStudent", icon: UserPlus },

@@ -18,6 +18,7 @@ import { Route as AdminIndexRouteImport } from './routes/admin.index'
 import { Route as AdminAnnounceRouteImport } from './routes/admin.announce'
 import { Route as AdminIncomeRouteImport } from './routes/admin.income'
 import { Route as AdminOffersRouteImport } from './routes/admin.offers'
+import { Route as AdminPaymentsRouteImport } from './routes/admin.payments'
 import { Route as AdminPlansRouteImport } from './routes/admin.plans'
 import { Route as AppIndexRouteImport } from './routes/app.index'
 import { Route as AppAnalyticsRouteImport } from './routes/app.analytics'
@@ -72,6 +73,11 @@ const AdminIncomeRoute = AdminIncomeRouteImport.update({
 const AdminOffersRoute = AdminOffersRouteImport.update({
   id: '/offers',
   path: '/offers',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminPaymentsRoute = AdminPaymentsRouteImport.update({
+  id: '/payments',
+  path: '/payments',
   getParentRoute: () => AdminRoute,
 } as any)
 const AdminPlansRoute = AdminPlansRouteImport.update({
@@ -134,6 +140,7 @@ export interface FileRoutesByFullPath {
   '/admin/announce': typeof AdminAnnounceRoute
   '/admin/income': typeof AdminIncomeRoute
   '/admin/offers': typeof AdminOffersRoute
+  '/admin/payments': typeof AdminPaymentsRoute
   '/admin/plans': typeof AdminPlansRoute
   '/app/analytics': typeof AppAnalyticsRoute
   '/app/expenses': typeof AppExpensesRoute
@@ -153,6 +160,7 @@ export interface FileRoutesByTo {
   '/admin/announce': typeof AdminAnnounceRoute
   '/admin/income': typeof AdminIncomeRoute
   '/admin/offers': typeof AdminOffersRoute
+  '/admin/payments': typeof AdminPaymentsRoute
   '/admin/plans': typeof AdminPlansRoute
   '/app/analytics': typeof AppAnalyticsRoute
   '/app/expenses': typeof AppExpensesRoute
@@ -175,6 +183,7 @@ export interface FileRoutesById {
   '/admin/announce': typeof AdminAnnounceRoute
   '/admin/income': typeof AdminIncomeRoute
   '/admin/offers': typeof AdminOffersRoute
+  '/admin/payments': typeof AdminPaymentsRoute
   '/admin/plans': typeof AdminPlansRoute
   '/app/analytics': typeof AppAnalyticsRoute
   '/app/expenses': typeof AppExpensesRoute
@@ -198,6 +207,7 @@ export interface FileRouteTypes {
     | '/admin/announce'
     | '/admin/income'
     | '/admin/offers'
+    | '/admin/payments'
     | '/admin/plans'
     | '/app/analytics'
     | '/app/expenses'
@@ -217,6 +227,7 @@ export interface FileRouteTypes {
     | '/admin/announce'
     | '/admin/income'
     | '/admin/offers'
+    | '/admin/payments'
     | '/admin/plans'
     | '/app/analytics'
     | '/app/expenses'
@@ -238,6 +249,7 @@ export interface FileRouteTypes {
     | '/admin/announce'
     | '/admin/income'
     | '/admin/offers'
+    | '/admin/payments'
     | '/admin/plans'
     | '/app/analytics'
     | '/app/expenses'
@@ -324,6 +336,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminOffersRouteImport
       parentRoute: typeof AdminRoute
     }
+    '/admin/payments': {
+      id: '/admin/payments'
+      path: '/payments'
+      fullPath: '/admin/payments'
+      preLoaderRoute: typeof AdminPaymentsRouteImport
+      parentRoute: typeof AdminRoute
+    }
     '/admin/plans': {
       id: '/admin/plans'
       path: '/plans'
@@ -401,6 +420,7 @@ interface AdminRouteChildren {
   AdminAnnounceRoute: typeof AdminAnnounceRoute
   AdminIncomeRoute: typeof AdminIncomeRoute
   AdminOffersRoute: typeof AdminOffersRoute
+  AdminPaymentsRoute: typeof AdminPaymentsRoute
   AdminPlansRoute: typeof AdminPlansRoute
   AdminIndexRoute: typeof AdminIndexRoute
 }
@@ -409,6 +429,7 @@ const AdminRouteChildren: AdminRouteChildren = {
   AdminAnnounceRoute: AdminAnnounceRoute,
   AdminIncomeRoute: AdminIncomeRoute,
   AdminOffersRoute: AdminOffersRoute,
+  AdminPaymentsRoute: AdminPaymentsRoute,
   AdminPlansRoute: AdminPlansRoute,
   AdminIndexRoute: AdminIndexRoute,
 }

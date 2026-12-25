@@ -6,7 +6,7 @@ import { stopViewAs } from "@/lib/view-as";
 import { useTranslation } from "react-i18next";
 import {
   ADMIN_ACTIONS,
-  ADMIN_TABS,
+  adminTabs,
   OWNER_ACTIONS,
   OWNER_TABS,
   isActivePath,
@@ -21,6 +21,8 @@ import { QuickActionsSheet } from "./QuickActionsSheet";
 import { LibraryDialog, LibraryFormContext } from "./LibraryDialog";
 import { BranchProvider, useBranch } from "@/lib/branch-context";
 import { useAttentionCount } from "@/lib/booking-queries";
+import { usePendingPaymentCount } from "@/lib/payreq-queries";
+import { pendingBadge } from "@/lib/payreq-helpers";
 import { OwnerActionsProvider, useOwnerActions } from "@/components/owner/BookingDialogs";
 import { BranchSettingsDialog } from "@/components/owner/BranchSettingsDialog";
 import { PlanBanner } from "@/components/owner/HomeDialogs";
@@ -51,8 +53,9 @@ function Shell({ role, children }: { role: Role; children: ReactNode }) {
   const queryClient = useQueryClient();
   const owner = useOwnerActions();
   const attention = useAttentionCount(admin ? undefined : branch?.id);
+  const pendingPayments = usePendingPaymentCount(admin);
   const tabs = admin
-    ? ADMIN_TABS
+    ? adminTabs(pendingBadge(pendingPayments.data))
     : isOwner
       ? attention.data
         ? ownerTabs(attention.data)
@@ -106,7 +109,12 @@ function Shell({ role, children }: { role: Role; children: ReactNode }) {
                       fill={active ? "currentColor" : "none"}
                       aria-hidden
                     />
-                    {t(item.labelKey)}
+                    <span className="flex-1">{t(item.labelKey)}</span>
+                    {item.badge ? (
+                      <span className="bg-destructive text-destructive-foreground flex h-5 min-w-5 items-center justify-center rounded-full px-1.5 text-[11px] leading-none font-bold">
+                        {item.badge}
+                      </span>
+                    ) : null}
                   </Link>
                 );
               })}
