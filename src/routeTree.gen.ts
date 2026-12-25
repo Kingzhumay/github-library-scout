@@ -13,6 +13,7 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as AdminRouteImport } from './routes/admin'
 import { Route as AppRouteImport } from './routes/app'
 import { Route as ChangePasswordRouteImport } from './routes/change-password'
+import { Route as JoinRouteImport } from './routes/join'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as AdminIndexRouteImport } from './routes/admin.index'
 import { Route as AdminAnnounceRouteImport } from './routes/admin.announce'
@@ -48,6 +49,11 @@ const AppRoute = AppRouteImport.update({
 const ChangePasswordRoute = ChangePasswordRouteImport.update({
   id: '/change-password',
   path: '/change-password',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const JoinRoute = JoinRouteImport.update({
+  id: '/join',
+  path: '/join',
   getParentRoute: () => rootRouteImport,
 } as any)
 const LoginRoute = LoginRouteImport.update({
@@ -136,6 +142,7 @@ export interface FileRoutesByFullPath {
   '/admin': typeof AdminRouteWithChildren
   '/app': typeof AppRouteWithChildren
   '/change-password': typeof ChangePasswordRoute
+  '/join': typeof JoinRoute
   '/login': typeof LoginRoute
   '/admin/announce': typeof AdminAnnounceRoute
   '/admin/income': typeof AdminIncomeRoute
@@ -156,6 +163,7 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/change-password': typeof ChangePasswordRoute
+  '/join': typeof JoinRoute
   '/login': typeof LoginRoute
   '/admin/announce': typeof AdminAnnounceRoute
   '/admin/income': typeof AdminIncomeRoute
@@ -179,6 +187,7 @@ export interface FileRoutesById {
   '/admin': typeof AdminRouteWithChildren
   '/app': typeof AppRouteWithChildren
   '/change-password': typeof ChangePasswordRoute
+  '/join': typeof JoinRoute
   '/login': typeof LoginRoute
   '/admin/announce': typeof AdminAnnounceRoute
   '/admin/income': typeof AdminIncomeRoute
@@ -203,6 +212,7 @@ export interface FileRouteTypes {
     | '/admin'
     | '/app'
     | '/change-password'
+    | '/join'
     | '/login'
     | '/admin/announce'
     | '/admin/income'
@@ -223,6 +233,7 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/change-password'
+    | '/join'
     | '/login'
     | '/admin/announce'
     | '/admin/income'
@@ -245,6 +256,7 @@ export interface FileRouteTypes {
     | '/admin'
     | '/app'
     | '/change-password'
+    | '/join'
     | '/login'
     | '/admin/announce'
     | '/admin/income'
@@ -268,6 +280,7 @@ export interface RootRouteChildren {
   AdminRoute: typeof AdminRouteWithChildren
   AppRoute: typeof AppRouteWithChildren
   ChangePasswordRoute: typeof ChangePasswordRoute
+  JoinRoute: typeof JoinRoute
   LoginRoute: typeof LoginRoute
 }
 
@@ -299,6 +312,13 @@ declare module '@tanstack/react-router' {
       path: '/change-password'
       fullPath: '/change-password'
       preLoaderRoute: typeof ChangePasswordRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/join': {
+      id: '/join'
+      path: '/join'
+      fullPath: '/join'
+      preLoaderRoute: typeof JoinRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/login': {
@@ -467,6 +487,7 @@ const rootRouteChildren: RootRouteChildren = {
   AdminRoute: AdminRouteWithChildren,
   AppRoute: AppRouteWithChildren,
   ChangePasswordRoute: ChangePasswordRoute,
+  JoinRoute: JoinRoute,
   LoginRoute: LoginRoute,
 }
 export const routeTree = rootRouteImport

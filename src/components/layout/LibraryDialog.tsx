@@ -1,4 +1,4 @@
-import { createContext, useState, type FormEvent } from "react";
+import { createContext, useEffect, useState, type FormEvent } from "react";
 import { PaymentFields } from "@/components/admin/PaymentFields";
 import { DEFAULT_PAYMENT, normalizePayment, type PaymentDraft } from "@/lib/income-helpers";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -24,11 +24,25 @@ import { useSaveOrgLogo } from "@/lib/org-logo";
 import { OrgLogoPicker } from "@/components/admin/OrgLogoPicker";
 import { PlanFeatures, type PlanWithFeatures } from "@/components/admin/PlanFeatures";
 import { cn } from "@/lib/utils";
+import {
+  JOIN_PARAMS,
+  isValidRefCode,
+  normalizeRefCode,
+  readJoinPrefill,
+} from "@/lib/referral-helpers";
 
 export const LibraryFormContext = createContext<() => void>(() => {});
 
 type Plan = PlanWithFeatures & { id: string; name: string; price: number };
-const empty = { libraryName: "", ownerName: "", mobile: "", city: "", planId: "", planExpiry: "" };
+const empty = {
+  libraryName: "",
+  ownerName: "",
+  mobile: "",
+  city: "",
+  planId: "",
+  planExpiry: "",
+  referralCode: "",
+};
 const fields = [
   ["libraryName", "name", "text"],
   ["ownerName", "owner", "text"],
@@ -72,6 +86,26 @@ export function LibraryDialog({
     },
   });
 
+  // Opened from a referral WhatsApp link (/admin?join=1&ref=...): fill the form once,
+  // then drop the details from the address bar.
+  useEffect(() => {
+    if (!open) return;
+    const pre = readJoinPrefill(window.location.search);
+    if (!pre) return;
+    setCreds(null);
+    setForm((f) => ({
+      ...f,
+      libraryName: pre.libraryName || f.libraryName,
+      ownerName: pre.ownerName || f.ownerName,
+      mobile: pre.mobile || f.mobile,
+      city: pre.city || f.city,
+      referralCode: pre.ref || f.referralCode,
+    }));
+    const url = new URL(window.location.href);
+    JOIN_PARAMS.forEach((k) => url.searchParams.delete(k));
+    window.history.replaceState(window.history.state, "", url.pathname + url.search + url.hash);
+  }, [open]);
+
   const close = (next: boolean) => {
     if (busy) return;
     if (!next) {
@@ -97,6 +131,8 @@ export function LibraryDialog({
     if (form.libraryName.trim().length < 2) return setError(t("libraries.errName"));
     if (form.ownerName.trim().length < 2) return setError(t("libraries.errOwner"));
     if (!MOBILE_RE.test(form.mobile)) return setError(t("login.invalidMobile"));
+    if (form.referralCode && !isValidRefCode(form.referralCode))
+      return setError(t("libraries.err.LP_REFERRAL_INVALID"));
     if (!form.planId) return setError(t("libraries.errPlan"));
     if (!form.planExpiry) return setError(t("libraries.errExpiry"));
     const pay = normalizePayment(payment);
@@ -254,6 +290,24 @@ export function LibraryDialog({
                       />
                     </div>
                   ))}
+                </div>
+                <div className="grid gap-2 sm:max-w-xs">
+                  <label htmlFor="library-referralCode" className="text-sm font-medium">
+                    {t("libraries.referralCode")}
+                  </label>
+                  <Input
+                    id="library-referralCode"
+                    name="referralCode"
+                    maxLength={6}
+                    autoComplete="off"
+                    autoCapitalize="characters"
+                    value={form.referralCode}
+                    onChange={(e) =>
+                      setForm((f) => ({ ...f, referralCode: normalizeRefCode(e.target.value) }))
+                    }
+                    className="min-h-11 rounded-xl font-mono tracking-widest uppercase"
+                  />
+                  <p className="text-muted-foreground text-xs">{t("libraries.referralHelp")}</p>
                 </div>
               </section>
               <section className="grid gap-3" aria-labelledby="library-plan-title">

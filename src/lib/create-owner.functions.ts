@@ -41,6 +41,21 @@ export const createOwner = createServerFn({ method: "POST" })
       .maybeSingle();
     if (!plan) throw new Error("LP_INVALID_PLAN");
 
+    // 2b. Referral code (Step 13E-2): must belong to a live library with another phone.
+    // The DB trigger lp_guard_referral checks the same rules again on insert.
+    let referredBy: string | null = null;
+    if (data.referralCode) {
+      const { data: ref, error: refError } = await admin
+        .from("organizations")
+        .select("id, phone, deleted_at")
+        .eq("referral_code", data.referralCode)
+        .maybeSingle();
+      if (refError || !ref || ref.deleted_at) throw new Error("LP_REFERRAL_INVALID");
+      const last10 = (p: string | null) => (p ?? "").replace(/\D/g, "").slice(-10);
+      if (last10(ref.phone as string | null) === data.mobile) throw new Error("LP_REFERRAL_SELF");
+      referredBy = ref.id as string;
+    }
+
     // 3. Auth user for the owner.
     const password = generateTempPassword();
     const { data: created, error: userError } = await admin.auth.admin.createUser({
@@ -71,6 +86,7 @@ export const createOwner = createServerFn({ method: "POST" })
           plan_id: data.planId,
           plan_expiry: data.planExpiry,
           suspended: false,
+          ...(referredBy ? { referred_by: referredBy } : {}),
         })
         .select("id")
         .single();

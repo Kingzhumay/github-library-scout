@@ -7,6 +7,7 @@ import { getSupabase } from "@/lib/supabase";
 import { getViewAs } from "@/lib/view-as";
 import { planActive, useTodayIST } from "@/lib/expiry-timer";
 import { isMissingDeletedAt } from "@/lib/library-delete";
+import { isMissingColumn } from "@/lib/db-errors";
 import { NO_PERMS, effectivePerms, planAllowsStaff, type StaffPerms } from "@/lib/staff-helpers";
 
 export type BranchRow = {
@@ -18,6 +19,8 @@ export type BranchRow = {
   general_seats: number;
   default_fee: number | null;
   upi_id: string | null;
+  /** Text of the owner's own UPI QR (Step 13E-2b). undefined = migration not run yet. */
+  upi_qr?: string | null;
   wifi_text: string | null;
   rules_text: string | null;
   reminder_days: number;
@@ -115,12 +118,17 @@ export function BranchProvider({ children }: { children: ReactNode }) {
     queryFn: async (): Promise<BranchRow[]> => {
       const supabase = getSupabase();
       if (!supabase) return [];
-      let q = supabase.from("branches").select(BRANCH_FIELDS);
-      // Super admin sees every branch through RLS; narrow to the library being viewed.
-      if (viewOrg) q = q.eq("org_id", viewOrg);
-      const { data, error } = await q.order("created_at");
-      if (error) throw error;
-      return (data ?? []) as BranchRow[];
+      const load = (fields: string) => {
+        let q = supabase.from("branches").select(fields);
+        // Super admin sees every branch through RLS; narrow to the library being viewed.
+        if (viewOrg) q = q.eq("org_id", viewOrg);
+        return q.order("created_at");
+      };
+      let res = await load(`${BRANCH_FIELDS}, upi_qr`);
+      // Before the 20261225190000_branch_upi_qr migration runs, load without the QR column.
+      if (res.error && isMissingColumn(res.error, "upi_qr")) res = await load(BRANCH_FIELDS);
+      if (res.error) throw res.error;
+      return (res.data ?? []) as unknown as BranchRow[];
     },
   });
 

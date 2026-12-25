@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { Link, useLocation, useNavigate } from "@tanstack/react-router";
 import { Eye, LogOut, Plus, Trash2 } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
@@ -14,6 +14,7 @@ import {
   type Role,
 } from "@/lib/nav";
 import { cn } from "@/lib/utils";
+import { readJoinPrefill } from "@/lib/referral-helpers";
 import { AppHeader } from "./AppHeader";
 import { Logo } from "./Logo";
 import { PillNav } from "./PillNav";
@@ -54,6 +55,10 @@ function Shell({ role, children }: { role: Role; children: ReactNode }) {
   const owner = useOwnerActions();
   const attention = useAttentionCount(admin ? undefined : branch?.id);
   const pendingPayments = usePendingPaymentCount(admin);
+  // Referral WhatsApp link (/admin?join=1&...) opens Add library already filled (Step 13E-2).
+  useEffect(() => {
+    if (admin && readJoinPrefill(window.location.search)) setLibraryOpen(true);
+  }, [admin]);
   const tabs = admin
     ? adminTabs(pendingBadge(pendingPayments.data))
     : isOwner

@@ -847,9 +847,10 @@ export function BookingDialog({
             {paid > 0 && <ModeToggle value={mode} onChange={setMode} />}
             {paid > 0 &&
               mode === "upi" &&
-              (branch.upi_id ? (
+              (branch.upi_id || branch.upi_qr ? (
                 <UpiQr
                   upiId={branch.upi_id}
+                  qr={branch.upi_qr}
                   payee={library.data || branch.name}
                   amount={paid}
                   note={student?.name}

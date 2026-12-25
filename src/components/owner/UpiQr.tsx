@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { formatINR } from "@/lib/booking-helpers";
+import { parseUpiQr, upiPayFromQr } from "@/lib/upi-qr";
 
 /** upi://pay link any UPI app (GPay, PhonePe, Paytm) opens with the amount filled in. */
 function upiLink(p: { upiId: string; payee: string; amount?: number; note?: string }) {
@@ -10,15 +11,21 @@ function upiLink(p: { upiId: string; payee: string; amount?: number; note?: stri
   return `upi://pay?${q.toString()}`;
 }
 
-/** The library's own UPI QR, made from its UPI ID. Shows the amount when given. */
+/**
+ * The library's UPI QR. Uses the owner's own uploaded QR (branches.upi_qr) when set,
+ * else one made from the UPI ID. Shows the amount when given.
+ */
 export function UpiQr({
   upiId,
+  qr,
   payee,
   amount,
   note,
   size = 176,
 }: {
   upiId: string | null | undefined;
+  /** Text inside the owner's own QR (upi://pay?...). */
+  qr?: string | null | undefined;
   payee: string;
   amount?: number | undefined;
   note?: string | undefined;
@@ -26,7 +33,13 @@ export function UpiQr({
 }) {
   const { t } = useTranslation();
   const [src, setSrc] = useState<string | null>(null);
-  const link = upiId ? upiLink({ upiId, payee, amount: amount ?? 0, note: note ?? "" }) : "";
+  const own = parseUpiQr(qr);
+  const shownId = own?.pa ?? upiId ?? "";
+  const link = own
+    ? upiPayFromQr(own.payload, { amount, note })
+    : upiId
+      ? upiLink({ upiId, payee, amount: amount ?? 0, note: note ?? "" })
+      : "";
 
   useEffect(() => {
     if (!link) return setSrc(null);
@@ -43,11 +56,11 @@ export function UpiQr({
     };
   }, [link, size]);
 
-  if (!upiId) return null;
+  if (!shownId) return null;
   return (
     <figure className="bg-background mx-auto flex w-fit flex-col items-center gap-1 rounded-2xl border p-3">
       {src ? (
-        <img src={src} width={size} height={size} alt={t("feePlans.qrAlt", { upi: upiId })} />
+        <img src={src} width={size} height={size} alt={t("feePlans.qrAlt", { upi: shownId })} />
       ) : (
         <div style={{ width: size, height: size }} className="bg-muted animate-pulse rounded-lg" />
       )}
@@ -55,7 +68,8 @@ export function UpiQr({
         {amount && amount > 0 ? (
           <span className="block text-base font-semibold">{formatINR(amount)}</span>
         ) : null}
-        <span className="text-muted-foreground">{upiId}</span>
+        <span className="text-muted-foreground">{shownId}</span>
+        {own?.pn ? <span className="text-muted-foreground block">{own.pn}</span> : null}
       </figcaption>
     </figure>
   );

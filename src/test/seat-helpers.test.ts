@@ -7,6 +7,7 @@ import {
   freeBits,
   fullMask,
   joinWifi,
+  seatPeople,
   seatState,
   setupErrorCode,
   splitWifi,
@@ -86,5 +87,28 @@ describe("misc", () => {
     expect(setupErrorCode({ code: "23505", message: "dup" })).toBe("DUPLICATE");
     expect(setupErrorCode({ code: "42501", message: "" })).toBe("LOCKED");
     expect(setupErrorCode(new Error("x"))).toBe("FAILED");
+  });
+});
+
+describe("seatPeople (Step 13E-2c)", () => {
+  const b = (id: string, student: string, mask: number, end: string) => ({
+    id,
+    seat_id: "s1",
+    student_id: student,
+    slot_mask: mask,
+    start_date: "2026-12-01",
+    end_date: end,
+    student: { name: student },
+  });
+  it("one per student, morning shift first", () => {
+    const out = seatPeople([
+      b("2", "evening", 4, "2027-01-05"),
+      b("1", "morning", 1, "2027-01-20"),
+    ]);
+    expect(out.map((x) => x.student_id)).toEqual(["morning", "evening"]);
+  });
+  it("same student twice → the booking ending last", () => {
+    const out = seatPeople([b("1", "a", 1, "2027-01-01"), b("2", "a", 1, "2027-02-01")]);
+    expect(out.map((x) => x.id)).toEqual(["2"]);
   });
 });

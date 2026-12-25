@@ -73,6 +73,23 @@ export function seatState(
   return { kind: "booked", bookings: hits, partial };
 }
 
+/**
+ * People on one seat tile: one entry per student (their booking ending last), earliest
+ * shift first, so a morning + evening seat shows both students with their own timer.
+ */
+export function seatPeople(bookings: BookingRow[]): BookingRow[] {
+  const byStudent = new Map<string, BookingRow>();
+  for (const b of bookings) {
+    const key = b.student_id ?? `booking:${b.id}`;
+    const prev = byStudent.get(key);
+    if (!prev || b.end_date > prev.end_date) byStudent.set(key, b);
+  }
+  const low = (m: number) => m & -m;
+  return [...byStudent.values()].sort(
+    (a, b) => low(a.slot_mask) - low(b.slot_mask) || a.end_date.localeCompare(b.end_date),
+  );
+}
+
 /** Days from today to end date, inclusive of today = 0 left on the last day. */
 export function daysLeft(endDate: string, today: string): number {
   const ms = Date.parse(`${endDate}T00:00:00Z`) - Date.parse(`${today}T00:00:00Z`);

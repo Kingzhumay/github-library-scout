@@ -36,6 +36,7 @@ import {
   type StudentView,
 } from "@/lib/student-queries";
 import { useOwnerActions } from "@/components/owner/BookingDialogs";
+import { StudentTimer } from "@/components/owner/StudentTimer";
 import { formatINR } from "@/lib/booking-helpers";
 import { getSupabase } from "@/lib/supabase";
 import { cn } from "@/lib/utils";
@@ -417,6 +418,7 @@ function Page() {
 /** Paid so far, still due, seat, locker and valid-till for one student. */
 function MoneyChips({ m }: { m: StudentMoney }) {
   const { t, i18n } = useTranslation();
+  const soonDays = useBranch().branch?.reminder_days ?? 5;
   const chip = "rounded-full px-2 py-0.5 text-[11px] font-medium";
   return (
     <div className="mt-1 flex flex-wrap gap-1">
@@ -436,6 +438,7 @@ function MoneyChips({ m }: { m: StudentMoney }) {
           {t("students.money.locker", { amount: formatINR(m.locker) })}
         </span>
       )}
+      {m.till && <StudentTimer end={m.till} soonDays={soonDays} />}
       {m.till && (
         <span className={cn(chip, "bg-muted")}>
           {t("students.money.till", { date: formatDate(m.till, i18n.language) })}

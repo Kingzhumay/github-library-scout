@@ -11,6 +11,13 @@ export const createOwnerInput = z.object({
   city: z.string().trim().max(80).optional().default(""),
   planId: z.uuid(),
   planExpiry: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+  /** Referral code of the library that sent this one (Step 13E-2). Blank = none. */
+  referralCode: z
+    .string()
+    .optional()
+    .default("")
+    .transform((v) => v.toUpperCase().replace(/[^A-Z0-9]/g, ""))
+    .refine((v) => v === "" || /^[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]{6}$/.test(v)),
   /** First subscription entry, saved to Income (plan_history) with the library. */
   payment: z
     .object({
@@ -47,6 +54,8 @@ export const OWNER_ERRORS = [
   "LP_DUPLICATE_MOBILE",
   "LP_NO_OWNER",
   "LP_WEAK_PASSWORD",
+  "LP_REFERRAL_INVALID",
+  "LP_REFERRAL_SELF",
   "LP_FAILED",
 ] as const;
 export type OwnerErrorCode = (typeof OWNER_ERRORS)[number];

@@ -6,14 +6,15 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { AddSeatsDialog, SeatDetailsDialog } from "@/components/owner/SeatDialogs";
 import { StudentAvatar } from "@/components/owner/StudentAvatar";
+import { StudentTimer } from "@/components/owner/StudentTimer";
 import { useStudentPhotoUrls } from "@/lib/student-photos";
 import { todayIST } from "@/lib/admin-data";
 import { useBranch } from "@/lib/branch-context";
 import { useActiveBookings, useSeats, useShifts } from "@/lib/branch-queries";
 import {
-  daysLeft,
   fullMask,
   isCurrent,
+  seatPeople,
   seatState,
   type SeatRow,
   type ShiftBit,
@@ -46,6 +47,7 @@ function Page() {
   const [selected, setSelected] = useState<SeatRow | null>(null);
   const today = todayIST();
   const canEdit = isOwner && limits.writable;
+  const soonDays = branch?.reminder_days ?? 5;
 
   const shiftList = shifts.data ?? [];
   const seatList = useMemo(() => seats.data ?? [], [seats.data]);
@@ -202,8 +204,11 @@ function Page() {
         <ul className="grid grid-cols-[repeat(auto-fill,minmax(4.5rem,1fr))] gap-2">
           {seatList.map((seat) => {
             const st = states.get(seat.id);
-            const booking = st?.kind === "booked" ? st.bookings[0] : undefined;
-            const name = booking?.student?.name ?? "";
+            const booked = st?.kind === "booked" ? seatPeople(st.bookings) : [];
+            const booking = booked[0];
+            const name = booked.map((b) => b.student?.name ?? "").join(", ");
+            const shown = booked.slice(0, 2);
+            const more = booked.length - shown.length;
             return (
               <li key={seat.id}>
                 <button
@@ -225,16 +230,24 @@ function Page() {
                 >
                   <span className="text-sm leading-none font-bold">{seat.seat_no}</span>
                   {booking ? (
-                    <>
-                      <StudentAvatar
-                        name={name}
-                        url={booking.student_id ? photos.data?.[booking.student_id] : null}
-                        className="ring-background/70 size-8 text-[11px] ring-2"
-                      />
-                      <span className="text-[10px] leading-none opacity-80">
-                        {t("seats.daysShort", { days: daysLeft(booking.end_date, today) })}
-                      </span>
-                    </>
+                    <span className="flex items-start justify-center gap-1">
+                      {shown.map((b) => (
+                        <span key={b.id} className="flex flex-col items-center gap-0.5">
+                          <StudentAvatar
+                            name={b.student?.name ?? ""}
+                            url={b.student_id ? photos.data?.[b.student_id] : null}
+                            className={cn(
+                              "ring-background/70 text-[10px] ring-2",
+                              shown.length > 1 ? "size-7" : "size-8",
+                            )}
+                          />
+                          <StudentTimer end={b.end_date} soonDays={soonDays} variant="tile" />
+                        </span>
+                      ))}
+                      {more > 0 && (
+                        <span className="self-center text-[10px] font-semibold">+{more}</span>
+                      )}
+                    </span>
                   ) : (
                     <span className="text-[10px] font-medium text-emerald-600 dark:text-emerald-400">
                       {t("seats.free")}

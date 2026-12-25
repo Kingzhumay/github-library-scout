@@ -18,6 +18,7 @@ import {
 import { ShiftsSection, dialogClass } from "@/components/owner/BranchSettingsDialog";
 import { HelpTip } from "@/components/owner/HelpTip";
 import { UpiQr } from "@/components/owner/UpiQr";
+import { OwnQrUpload } from "@/components/owner/OwnQrUpload";
 import { useBranch } from "@/lib/branch-context";
 import { useShifts } from "@/lib/branch-queries";
 import { formatINR, slotMask, toAmount, toggleBit } from "@/lib/booking-helpers";
@@ -238,7 +239,12 @@ function UpiSection({ canEdit }: { canEdit: boolean }) {
     setError(null);
     const { error: err } = await supabase
       .from("branches")
-      .update({ upi_id: v || null })
+      // A new UPI ID replaces the uploaded QR, so the two never point to different accounts.
+      .update(
+        branch.upi_qr && (v || null) !== branch.upi_id
+          ? { upi_id: v || null, upi_qr: null }
+          : { upi_id: v || null },
+      )
       .eq("id", branch.id);
     setBusy(false);
     if (err) return setError(t(`setup.err.${setupErrorCode(err)}`));
@@ -285,8 +291,9 @@ function UpiSection({ canEdit }: { canEdit: boolean }) {
           {error}
         </p>
       )}
-      {branch.upi_id ? (
-        <UpiQr upiId={branch.upi_id} payee={branch.name} />
+      <OwnQrUpload branch={branch} canEdit={canEdit} />
+      {branch.upi_id || branch.upi_qr ? (
+        <UpiQr upiId={branch.upi_id} qr={branch.upi_qr} payee={branch.name} />
       ) : (
         <p className="text-muted-foreground text-sm">{t("feePlans.qrEmpty")}</p>
       )}
