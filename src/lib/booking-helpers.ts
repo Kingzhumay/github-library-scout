@@ -158,3 +158,31 @@ export function whatsappUrl(phone: string | null | undefined, text: string): str
   const to = whatsappNumber(phone);
   return `https://wa.me/${to}?text=${encodeURIComponent(text)}`;
 }
+
+export type DiscountKind = "rs" | "pct";
+
+/**
+ * Discount in rupees. "pct" is a percent (0–100) of fee + locker, rounded to the
+ * nearest rupee; "rs" is the amount as typed. Never negative, never above the base.
+ */
+export function discountAmount(kind: DiscountKind, value: number, base: number): number {
+  const v = Math.max(0, toAmount(value));
+  const b = Math.max(0, toAmount(base));
+  if (kind === "pct") return Math.round((b * Math.min(v, 100)) / 100);
+  return v;
+}
+
+/**
+ * "Half day" shift groups: shifts sorted by start time, split into a first and
+ * second half. Only for 3+ shifts (with 2 shifts a half day is just one shift).
+ * Groups are made of existing shifts, so they never overlap each other.
+ */
+export function halfDayMasks<S extends { bit: number; start_time: string }>(
+  shifts: S[],
+): [number, number] | null {
+  if (shifts.length < 3) return null;
+  const sorted = [...shifts].sort((a, b) => a.start_time.localeCompare(b.start_time));
+  const cut = Math.ceil(sorted.length / 2);
+  const mask = (list: S[]) => list.reduce((m, s) => m | s.bit, 0);
+  return [mask(sorted.slice(0, cut)), mask(sorted.slice(cut))];
+}

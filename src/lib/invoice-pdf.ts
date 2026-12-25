@@ -17,6 +17,7 @@ export type InvoiceData = {
   shift?: string | null | undefined;
   plan?: string | null | undefined;
   lockerFee?: number | null | undefined;
+  discount?: number | null | undefined;
   totalFee?: number | null | undefined;
   balanceDue?: number | null | undefined;
 };
@@ -96,6 +97,7 @@ export async function buildInvoicePdf(d: InvoiceData): Promise<Blob> {
   if (d.seat) row("Seat", d.seat);
   if (d.shift) row("Shift", d.shift);
   if (d.lockerFee && d.lockerFee > 0) row("Locker", invoiceAmount(d.lockerFee));
+  if (d.discount && d.discount > 0) row("Discount", `- ${invoiceAmount(d.discount)}`);
   if (d.totalFee != null && d.totalFee > 0) row("Total fee", invoiceAmount(d.totalFee));
   row("Paid by", d.mode === "upi" ? "UPI" : "Cash");
 

@@ -20,10 +20,13 @@ import { useActiveBookings, useSeats, useShifts } from "@/lib/branch-queries";
 import {
   bookingErrorCode,
   bookingTotal,
+  discountAmount,
   formatINR,
+  halfDayMasks,
   slotMask,
   toAmount,
   toggleBit,
+  type DiscountKind,
   type PaymentMode,
 } from "@/lib/booking-helpers";
 import { useLibraryName, type StudentLite } from "@/lib/booking-queries";
@@ -95,6 +98,7 @@ export function BookingDialog({
   const [fee, setFee] = useState("");
   const [locker, setLocker] = useState("");
   const [discount, setDiscount] = useState("");
+  const [discountKind, setDiscountKind] = useState<DiscountKind>("rs");
   const [paidNow, setPaidNow] = useState("");
   const [mode, setMode] = useState<PaymentMode>("cash");
   const [useCredit, setUseCredit] = useState(true);
@@ -184,6 +188,7 @@ export function BookingDialog({
     setCustomEnd(endAfterMonths(todayIST(), 1));
     setLocker("");
     setDiscount("");
+    setDiscountKind("rs");
     setPaidNow("");
     setMode("cash");
     setTrialDays("3");
@@ -243,10 +248,17 @@ export function BookingDialog({
 
   const mask = shiftList.length ? slotMask(bits) : 1;
   const isFullDay = shiftList.length > 1 && mask === dayMask;
+  const halves = halfDayMasks(shiftList);
+  const halfIndex = halves ? halves.indexOf(mask) : -1;
+  const discountRs = discountAmount(
+    discountKind,
+    toAmount(discount),
+    toAmount(fee) + toAmount(locker),
+  );
   const total = bookingTotal({
     fee: toAmount(fee),
     locker_fee: toAmount(locker),
-    discount: toAmount(discount),
+    discount: discountRs,
   });
   const creditUsed =
     useCredit && available > 0 ? Math.min(toAmount(credit), available, Math.max(0, total)) : 0;
@@ -255,12 +267,14 @@ export function BookingDialog({
   const due = Math.max(0, total - paid - creditUsed - trialUsed);
   const shiftLabel = isFullDay
     ? t("admit.fullDay")
-    : shiftList.length
-      ? bitsInMask(mask)
-          .map((b) => shiftList.find((s) => s.bit === b)?.name ?? "")
-          .filter(Boolean)
-          .join(" + ")
-      : t("fees.fullDay");
+    : halfIndex >= 0
+      ? t(halfIndex === 0 ? "admit.halfFirst" : "admit.halfSecond")
+      : shiftList.length
+        ? bitsInMask(mask)
+            .map((b) => shiftList.find((s) => s.bit === b)?.name ?? "")
+            .filter(Boolean)
+            .join(" + ")
+        : t("fees.fullDay");
 
   const onSubmit = async (e: FormEvent) => {
     e.preventDefault();
@@ -269,6 +283,8 @@ export function BookingDialog({
     if (mask === 0) return setError(t("fees.invalid.shift"));
     if (isFullDay && !seat) return setError(t("admit.fullDaySeat"));
     if (!start || !end || end < start) return setError(t("fees.invalid.dates"));
+    if (discountKind === "pct" && toAmount(discount) > 100)
+      return setError(t("admit.discountPctMax"));
     if (total < 0) return setError(t("fees.invalid.discount"));
     if (dups.length > 0 && !confirmDup) return setError(t("fees.dup.confirmFirst"));
     if (paid + creditUsed + trialUsed > total)
@@ -303,7 +319,7 @@ export function BookingDialog({
         end_date: end,
         fee: toAmount(fee),
         locker_fee: toAmount(locker),
-        discount: toAmount(discount),
+        discount: discountRs,
         token_amount: paid,
       })
       .select("id")
@@ -390,6 +406,7 @@ export function BookingDialog({
         shift: shiftLabel,
         plan: plan ? planLabel(plan) : null,
         lockerFee: toAmount(locker),
+        discount: discountRs,
         totalFee: total,
         balanceDue: due,
       });
@@ -608,9 +625,39 @@ export function BookingDialog({
                       </span>
                     </button>
                   )}
+                  {halves?.map((hm, i) => {
+                    const taken = bitsInMask(hm).some((b) => holders.has(b));
+                    const names = bitsInMask(hm)
+                      .map((b) => shiftList.find((x) => x.bit === b))
+                      .filter((x): x is NonNullable<typeof x> => !!x)
+                      .sort((a, b) => a.start_time.localeCompare(b.start_time));
+                    const from = names[0];
+                    const to = names[names.length - 1];
+                    return (
+                      <button
+                        key={`half-${i}`}
+                        type="button"
+                        aria-pressed={halfIndex === i}
+                        disabled={taken}
+                        className={tile(halfIndex === i, taken)}
+                        onClick={() => setBits(bitsInMask(hm))}
+                      >
+                        <span className="font-semibold">
+                          {t(i === 0 ? "admit.halfFirst" : "admit.halfSecond")}
+                        </span>
+                        <span className="text-muted-foreground text-xs">
+                          {taken
+                            ? t("admit.partlyTaken")
+                            : from && to
+                              ? `${hhmm(from.start_time)}–${hhmm(to.end_time)}`
+                              : ""}
+                        </span>
+                      </button>
+                    );
+                  })}
                   {shiftList.map((s) => {
                     const by = holders.get(s.bit);
-                    const on = bits.includes(s.bit) && !isFullDay;
+                    const on = bits.includes(s.bit) && !isFullDay && halfIndex < 0;
                     return (
                       <button
                         key={s.id}
@@ -618,7 +665,11 @@ export function BookingDialog({
                         aria-pressed={bits.includes(s.bit)}
                         disabled={!!by}
                         className={tile(on, !!by)}
-                        onClick={() => setBits((b) => (isFullDay ? [s.bit] : toggleBit(b, s.bit)))}
+                        onClick={() =>
+                          setBits((b) =>
+                            isFullDay || halfIndex >= 0 ? [s.bit] : toggleBit(b, s.bit),
+                          )
+                        }
                       >
                         <span className="font-semibold">{s.name}</span>
                         <span className="text-muted-foreground text-xs">
@@ -737,7 +788,48 @@ export function BookingDialog({
             <div className="grid grid-cols-2 gap-4">
               {money("bk-fee", t("fees.fee"), fee, setFee)}
               {money("bk-locker", t("fees.locker"), locker, setLocker)}
-              {money("bk-discount", t("fees.discount"), discount, setDiscount)}
+              <Field
+                id="bk-discount"
+                label={discountKind === "pct" ? t("admit.discountPct") : t("fees.discount")}
+              >
+                <div className="flex gap-2">
+                  <Input
+                    id="bk-discount"
+                    type="number"
+                    inputMode="decimal"
+                    min={0}
+                    max={discountKind === "pct" ? 100 : undefined}
+                    value={discount}
+                    onChange={(e) => setDiscount(e.target.value)}
+                    className="min-h-11 min-w-0 flex-1"
+                  />
+                  <div
+                    role="group"
+                    aria-label={t("admit.discountType")}
+                    className="bg-muted flex shrink-0 rounded-full p-1"
+                  >
+                    {(["rs", "pct"] as const).map((k) => (
+                      <button
+                        key={k}
+                        type="button"
+                        aria-pressed={discountKind === k}
+                        onClick={() => setDiscountKind(k)}
+                        className={cn(
+                          "min-h-9 min-w-9 rounded-full px-2 text-sm font-semibold",
+                          discountKind === k ? "bg-background shadow-sm" : "text-muted-foreground",
+                        )}
+                      >
+                        {k === "rs" ? "₹" : "%"}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+                {discountKind === "pct" && discountRs > 0 && (
+                  <span className="text-muted-foreground mt-1 block text-xs">
+                    {t("admit.discountIs", { amount: formatINR(discountRs) })}
+                  </span>
+                )}
+              </Field>
               {money("bk-paid", t("admit.paidNow"), paidNow, setPaidNow)}
             </div>
             {due > 0 && (

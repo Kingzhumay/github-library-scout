@@ -13,6 +13,7 @@ export type ReceiptInfo = {
   shift?: string | null | undefined;
   plan?: string | null | undefined;
   lockerFee?: number | null | undefined;
+  discount?: number | null | undefined;
   totalFee?: number | null | undefined;
   balanceDue?: number | null | undefined;
 };
@@ -41,6 +42,7 @@ export function receiptMessage(
       r.period_to &&
       `🗓️ ${t("receipt.msg.valid")}: ${p.formatDate(r.period_from)} – ${p.formatDate(r.period_to)}`,
     !!r.lockerFee && r.lockerFee > 0 && `🔐 ${t("receipt.msg.locker")}: ${formatINR(r.lockerFee)}`,
+    !!r.discount && r.discount > 0 && `🎁 ${t("receipt.msg.discount")}: ${formatINR(r.discount)}`,
     r.balanceDue != null &&
       (r.balanceDue > 0
         ? `⚠️ ${t("receipt.msg.balance")}: *${formatINR(r.balanceDue)}*`

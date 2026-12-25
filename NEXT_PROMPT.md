@@ -26,6 +26,8 @@ Tum LibraryPro par kaam kar rahe ho: India ki study libraries ke liye phone-firs
 ~~Purana Step 1 text:~~
 owner se unke Supabase project ka URL aur anon/publishable key secure tarike se lo (public client env vars). Service role key browser mein kabhi nahi. Phir owner ko bolo Supabase SQL editor mein yeh chalayein: migration file → `supabase/tests/foundation_rules.test.sql` (expect `ALL TESTS PASSED`) → `supabase/seed_super_admin.sql` (placeholders bhar ke). Agar owner abhi connect nahi kar sakta, toh Step 1 skip karke kuch fake mat banao — sirf yeh poochho.
 
+**25 Dec (Step 13A, chat agent):** New admission: Half day tiles (1st/2nd half = existing shifts grouped by start time, 3+ shifts, never overlap), discount ₹/% toggle (stored as ₹ in bookings.discount, shown on receipt + PDF), WhatsApp receipt is now 2 taps (1. message opens student chat via wa.me, 2. PDF via share sheet; message also copied) because WhatsApp drops text when a file is shared. No migration. Next: Step 13B (app install, super admin password reset, read-only owner dashboard).
+
 **25 Dec (3):** Pause button hataya, "Close booking" naam, Help + ⓘ tips, payment Refund/Remove, Analytics Refunds card. Naya migration `20261225120000_refunds.sql` (refunds table) — owner check kare ki Supabase par apply hua. Detail `handoff/02-current-status.md`.
 
 **25 Dec (4):** New admission ek screen, Plans & shifts page (`/app/plans`), UPI QR, Full day, paid trial adjust, receipt PDF + message share, students list paid/due chips. Naya migration `20261225140000_fee_plans.sql` — owner check kare. Detail `handoff/02-current-status.md`.

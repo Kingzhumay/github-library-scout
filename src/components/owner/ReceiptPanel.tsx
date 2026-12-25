@@ -38,6 +38,7 @@ export function ReceiptPanel({
     formatDate: (d) => formatDate(d, i18n.language),
   });
   const pdfData: InvoiceData = {
+    discount: receipt.discount ?? null,
     invoiceNo: receipt.invoice,
     library,
     branch: branch.name,
@@ -57,19 +58,25 @@ export function ReceiptPanel({
     balanceDue: receipt.balanceDue,
   };
   const wa = whatsappUrl(receipt.student.phone, message);
+  const [msgSent, setMsgSent] = useState(false);
 
-  // PDF + message together through the phone's share sheet (WhatsApp shows both).
-  // Where files can't be shared (most laptops), the PDF downloads and WhatsApp opens
-  // with the message, so the owner just attaches the downloaded file.
-  const sendBoth = async () => {
+  // WhatsApp drops the text when a file is shared with it, so sending is two taps:
+  // 1) the message opens straight in the student's chat, 2) the PDF goes through
+  // the share sheet. The message is also copied, to paste as a PDF caption.
+  const sendPdf = async () => {
     setBusy("send");
     try {
+      try {
+        await navigator.clipboard.writeText(message);
+      } catch {
+        // copying is only a bonus
+      }
       const blob = await buildInvoicePdf(pdfData);
       const file = new File([blob], invoiceFileName(pdfData), { type: "application/pdf" });
       const nav = navigator as Navigator & { canShare?: (d: ShareData) => boolean };
-      if (nav.canShare?.({ files: [file], text: message })) {
+      if (nav.canShare?.({ files: [file] })) {
         try {
-          await nav.share({ files: [file], text: message, title: file.name });
+          await nav.share({ files: [file], title: file.name });
           return;
         } catch (err) {
           if ((err as Error)?.name === "AbortError") return;
@@ -83,7 +90,6 @@ export function ReceiptPanel({
       a.click();
       a.remove();
       setTimeout(() => URL.revokeObjectURL(url), 10_000);
-      window.open(wa, "_blank", "noopener");
       toast(t("receipt.attachHint"));
     } catch {
       toast.error(t("fees.pdfFailed"));
@@ -129,26 +135,31 @@ export function ReceiptPanel({
       <pre className="bg-muted/60 max-h-48 overflow-y-auto rounded-xl px-4 py-3 text-left font-sans text-xs leading-relaxed whitespace-pre-wrap">
         {message}
       </pre>
-      <Button
-        type="button"
-        className="min-h-12 w-full rounded-full text-base"
-        disabled={!!busy}
-        onClick={sendBoth}
-      >
-        {busy === "send" ? (
-          <Loader2 className="animate-spin" aria-hidden />
-        ) : (
-          <Send strokeWidth={1.75} aria-hidden />
-        )}
-        {t("receipt.sendBoth")}
-      </Button>
-      <div className="grid grid-cols-3 gap-2">
-        <Button asChild variant="outline" className="min-h-11 rounded-full px-2 text-xs">
-          <a href={wa} target="_blank" rel="noreferrer">
+      <div className="grid gap-2">
+        <Button asChild className="min-h-12 w-full rounded-full text-base">
+          <a href={wa} target="_blank" rel="noreferrer" onClick={() => setMsgSent(true)}>
             <MessageCircle strokeWidth={1.75} aria-hidden />
-            {t("receipt.textOnly")}
+            {t("receipt.step1")}
+            {msgSent && <CheckCircle2 className="size-4" aria-hidden />}
           </a>
         </Button>
+        <Button
+          type="button"
+          variant={msgSent ? "default" : "outline"}
+          className="min-h-12 w-full rounded-full text-base"
+          disabled={!!busy}
+          onClick={sendPdf}
+        >
+          {busy === "send" ? (
+            <Loader2 className="animate-spin" aria-hidden />
+          ) : (
+            <Send strokeWidth={1.75} aria-hidden />
+          )}
+          {t("receipt.step2")}
+        </Button>
+        <p className="text-muted-foreground text-center text-xs">{t("receipt.twoStepHelp")}</p>
+      </div>
+      <div className="grid grid-cols-2 gap-2">
         <Button
           type="button"
           variant="outline"
@@ -161,7 +172,7 @@ export function ReceiptPanel({
           ) : (
             <FileDown strokeWidth={1.75} aria-hidden />
           )}
-          {t("receipt.pdfOnly")}
+          {t("receipt.download")}
         </Button>
         <Button
           type="button"
