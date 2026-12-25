@@ -68,6 +68,11 @@ export const en = {
       ],
     },
   },
+  viewAs: {
+    open: "Open dashboard",
+    banner: "Viewing {{name}} — read only",
+    exit: "Back to admin",
+  },
   resetPw: {
     button: "Reset password",
     title: "Reset owner password",

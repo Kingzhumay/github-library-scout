@@ -1,4 +1,5 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { startViewAs } from "@/lib/view-as";
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   Building2,
@@ -7,6 +8,7 @@ import {
   ChevronRight,
   Eye,
   KeyRound,
+  LayoutDashboard,
   Loader2,
   Plus,
   Power,
@@ -62,6 +64,7 @@ function Page() {
   const logos = useOrgLogos();
   const openForm = useContext(LibraryFormContext);
   const queryClient = useQueryClient();
+  const navigate = useNavigate();
   const [page, setPage] = useState(0);
   const [details, setDetails] = useState<LibraryRow | null>(null);
   const [extending, setExtending] = useState<LibraryRow | null>(null);
@@ -236,6 +239,20 @@ function Page() {
                     >
                       <CalendarPlus strokeWidth={1.75} aria-hidden />
                       {t("libraries.extend")}
+                    </Button>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      className="min-h-10 rounded-full"
+                      onClick={() => {
+                        startViewAs({ id: org.id, name: org.name });
+                        queryClient.removeQueries({ queryKey: ["branches"] });
+                        queryClient.removeQueries({ queryKey: ["my-org"] });
+                        void navigate({ to: "/app" });
+                      }}
+                    >
+                      <LayoutDashboard strokeWidth={1.75} aria-hidden />
+                      {t("viewAs.open")}
                     </Button>
                     <Button
                       variant="outline"

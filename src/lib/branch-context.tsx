@@ -4,6 +4,7 @@ import { fetchMyProfile, type AppRole } from "@/lib/auth";
 import { todayIST } from "@/lib/admin-data";
 import { planAllowsAnalytics } from "@/lib/analytics-helpers";
 import { getSupabase } from "@/lib/supabase";
+import { getViewAs } from "@/lib/view-as";
 import { NO_PERMS, effectivePerms, planAllowsStaff, type StaffPerms } from "@/lib/staff-helpers";
 
 export type BranchRow = {
@@ -43,6 +44,8 @@ type BranchCtx = {
   limits: OrgLimits;
   isLoading: boolean;
   isError: boolean;
+  /** Super admin looking at a library in read-only mode. */
+  viewAs: { id: string; name: string } | null;
   setBranchId: (id: string) => void;
   settingsOpen: boolean;
   setSettingsOpen: (open: boolean) => void;
@@ -68,6 +71,7 @@ const Ctx = createContext<BranchCtx>({
   limits: NO_LIMITS,
   isLoading: false,
   isError: false,
+  viewAs: null,
   setBranchId: noop,
   settingsOpen: false,
   setSettingsOpen: noop,
@@ -85,26 +89,29 @@ export function BranchProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const me = useQuery({ queryKey: ["me"], staleTime: 5 * 60 * 1000, queryFn: fetchMyProfile });
+  const viewAs = me.data?.role === "super_admin" ? getViewAs() : null;
+  const viewOrg = viewAs?.id ?? null;
 
   // RLS returns only branches this user may access (owner: all of the org; staff: assigned).
   const branches = useQuery({
-    queryKey: ["branches"],
+    queryKey: ["branches", viewOrg],
+    enabled: me.isSuccess,
     staleTime: 5 * 60 * 1000,
     queryFn: async (): Promise<BranchRow[]> => {
       const supabase = getSupabase();
       if (!supabase) return [];
-      const { data, error } = await supabase
-        .from("branches")
-        .select(BRANCH_FIELDS)
-        .order("created_at");
+      let q = supabase.from("branches").select(BRANCH_FIELDS);
+      // Super admin sees every branch through RLS; narrow to the library being viewed.
+      if (viewOrg) q = q.eq("org_id", viewOrg);
+      const { data, error } = await q.order("created_at");
       if (error) throw error;
       return (data ?? []) as BranchRow[];
     },
   });
 
-  const orgId = me.data?.org_id ?? null;
+  const orgId = viewOrg ?? me.data?.org_id ?? null;
   const org = useQuery({
-    queryKey: ["my-org", orgId],
+    queryKey: ["my-org", orgId, !!viewOrg],
     enabled: !!orgId,
     staleTime: 5 * 60 * 1000,
     queryFn: async (): Promise<OrgLimits> => {
@@ -128,7 +135,8 @@ export function BranchProvider({ children }: { children: ReactNode }) {
       return {
         max_seats: row?.plan?.max_seats ?? null,
         max_shifts: row?.plan?.max_shifts ?? null,
-        writable: !!row && !row.suspended && !!row.plan_expiry && row.plan_expiry >= todayIST(),
+        writable:
+          !viewOrg && !!row && !row.suspended && !!row.plan_expiry && row.plan_expiry >= todayIST(),
         plan_expiry: row?.plan_expiry ?? null,
         expenses: row?.plan?.features?.["expenses"] === true,
         analytics: !!row && planAllowsAnalytics(row.plan?.features),
@@ -165,14 +173,15 @@ export function BranchProvider({ children }: { children: ReactNode }) {
     const list = isStaff ? all.filter((b) => (myPerms.data?.branch_ids ?? []).includes(b.id)) : all;
     const branch = list.find((b) => b.id === branchId) ?? list[0] ?? null;
     return {
-      role: me.data?.role ?? null,
-      isOwner: me.data?.role === "owner",
-      perms: effectivePerms(me.data?.role, myPerms.data),
+      role: viewOrg ? "owner" : (me.data?.role ?? null),
+      isOwner: !!viewOrg || me.data?.role === "owner",
+      perms: effectivePerms(viewOrg ? "owner" : me.data?.role, myPerms.data),
       branches: list,
       branch,
       limits: org.data ?? NO_LIMITS,
       isLoading: branches.isLoading || me.isLoading || (isStaff && myPerms.isLoading),
       isError: branches.isError,
+      viewAs,
       setBranchId: (id: string) => {
         window.localStorage.setItem(STORAGE_KEY, id);
         setBranchIdState(id);
@@ -192,6 +201,7 @@ export function BranchProvider({ children }: { children: ReactNode }) {
     org.data,
     branchId,
     settingsOpen,
+    viewOrg,
   ]);
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;

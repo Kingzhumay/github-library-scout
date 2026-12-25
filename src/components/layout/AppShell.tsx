@@ -1,6 +1,8 @@
 import { useState, type ReactNode } from "react";
 import { Link, useLocation, useNavigate } from "@tanstack/react-router";
-import { Plus } from "lucide-react";
+import { Eye, Plus } from "lucide-react";
+import { useQueryClient } from "@tanstack/react-query";
+import { stopViewAs } from "@/lib/view-as";
 import { useTranslation } from "react-i18next";
 import {
   ADMIN_ACTIONS,
@@ -41,7 +43,8 @@ function Shell({ role, children }: { role: Role; children: ReactNode }) {
   const pathname = useLocation({ select: (l) => l.pathname });
   const navigate = useNavigate();
   const admin = role === "admin";
-  const { branch, perms, isOwner } = useBranch();
+  const { branch, perms, isOwner, viewAs } = useBranch();
+  const queryClient = useQueryClient();
   const owner = useOwnerActions();
   const attention = useAttentionCount(admin ? undefined : branch?.id);
   const tabs = admin
@@ -108,6 +111,23 @@ function Shell({ role, children }: { role: Role; children: ReactNode }) {
         ) : null}
 
         <div className={admin ? "lg:pl-64" : undefined}>
+          {viewAs && (
+            <div className="bg-primary text-primary-foreground flex flex-wrap items-center justify-center gap-3 px-4 py-2 text-sm">
+              <Eye className="size-4" strokeWidth={1.75} aria-hidden />
+              <span>{t("viewAs.banner", { name: viewAs.name })}</span>
+              <button
+                type="button"
+                className="rounded-full bg-white/20 px-3 py-1 font-semibold"
+                onClick={() => {
+                  stopViewAs();
+                  queryClient.clear();
+                  void navigate({ to: "/admin" });
+                }}
+              >
+                {t("viewAs.exit")}
+              </button>
+            </div>
+          )}
           <AppHeader role={role} />
           <main
             className={cn(

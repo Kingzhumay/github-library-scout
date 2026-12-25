@@ -70,6 +70,11 @@ export const hinglish: Translation = {
       ],
     },
   },
+  viewAs: {
+    open: "Dashboard kholo",
+    banner: "{{name}} dekh rahe ho — sirf view",
+    exit: "Admin par wapas",
+  },
   resetPw: {
     button: "Password reset",
     title: "Owner ka password reset karo",

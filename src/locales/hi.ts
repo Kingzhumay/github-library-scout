@@ -70,6 +70,11 @@ export const hi: Translation = {
       ],
     },
   },
+  viewAs: {
+    open: "डैशबोर्ड खोलें",
+    banner: "{{name}} देख रहे हैं — सिर्फ़ देखने के लिए",
+    exit: "एडमिन पर वापस",
+  },
   resetPw: {
     button: "पासवर्ड रीसेट",
     title: "मालिक का पासवर्ड रीसेट करें",
