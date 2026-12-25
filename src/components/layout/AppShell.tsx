@@ -109,7 +109,7 @@ function Shell({ role, children }: { role: Role; children: ReactNode }) {
 
         <div className={admin ? "lg:pl-64" : undefined}>
           <AppHeader role={role} />
-          <main className={cn("mx-auto max-w-3xl px-4 pt-4 pb-[120px]", admin && "lg:pb-10")}>
+          <main className={cn("mx-auto max-w-3xl px-4 pt-4 pb-[170px]", admin && "lg:pb-10")}>
             {children}
           </main>
         </div>

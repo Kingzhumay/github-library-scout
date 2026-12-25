@@ -41,7 +41,7 @@ import { getSupabase } from "@/lib/supabase";
 import { dialogClass } from "./BranchSettingsDialog";
 import { bookingErrorCode } from "@/lib/booking-helpers";
 import { selectClass, useOwnerActions } from "./BookingDialogs";
-import { StudentAvatar } from "./StudentAvatar";
+import { ViewableAvatar } from "./StudentAvatar";
 
 const MAX_BULK = 500;
 
@@ -377,9 +377,18 @@ export function SeatDetailsDialog({
             {state.bookings.map((b) => (
               <li key={b.id} className="bg-muted grid gap-1 rounded-xl p-4">
                 <div className="flex items-center gap-3">
-                  <StudentAvatar
+                  <ViewableAvatar
                     name={b.student?.name ?? ""}
                     url={b.student_id ? photos?.[b.student_id] : null}
+                    student={
+                      b.student_id && b.student
+                        ? {
+                            id: b.student_id,
+                            thumb_path: b.student.thumb_path ?? null,
+                            photo_path: b.student.photo_path ?? null,
+                          }
+                        : null
+                    }
                     className="size-12"
                   />
                   <div className="min-w-0">

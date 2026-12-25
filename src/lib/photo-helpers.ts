@@ -2,7 +2,7 @@
 
 export const PHOTO_MAX_PX = 480;
 export const PHOTO_MAX_BYTES = 40 * 1024;
-export const THUMB_MAX_PX = 96;
+export const THUMB_MAX_PX = 128;
 export const THUMB_MAX_BYTES = 8 * 1024;
 /** Signed URL lifetimes (seconds). */
 export const UPLOAD_URL_TTL = 10 * 60;

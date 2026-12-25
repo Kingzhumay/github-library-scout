@@ -29,6 +29,14 @@ export const hinglish: Translation = {
     announcements: "Suchnayein",
     backup: "Backup",
     settings: "Settings",
+    colourTheme: "Colour theme",
+    accent: {
+      orange: "Orange",
+      blue: "Blue",
+      green: "Green",
+      purple: "Purple",
+      rose: "Pink",
+    },
     staff: "Staff",
     language: "Bhasha",
     darkMode: "Dark mode",
@@ -288,6 +296,8 @@ export const hinglish: Translation = {
     noBranch: "Aapke account ki koi branch nahi mili. Admin se baat karein.",
   },
   students: {
+    viewPhoto: "{{name}} ki photo dekho",
+    photoFailed: "Photo load nahi hui.",
     add: "Student jodein",
     addTitle: "Student jodein",
     editTitle: "Student badlein",
@@ -451,6 +461,7 @@ export const hinglish: Translation = {
     },
   },
   home: {
+    daysShort: "din",
     open: "Chalu",
     locked: "Lock",
     occupancy: "Seat bharav",

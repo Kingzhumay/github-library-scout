@@ -372,7 +372,9 @@ function Page() {
                 </p>
               </div>
               <div className="text-right">
-                <p className="font-bold">{formatINR(Number(p.amount))}</p>
+                <p className="font-extrabold text-emerald-600 dark:text-emerald-400">
+                  {formatINR(Number(p.amount))}
+                </p>
                 <span
                   className={cn(
                     "inline-block rounded-full px-2 py-0.5 text-[11px] font-semibold",

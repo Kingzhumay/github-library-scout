@@ -28,10 +28,10 @@ async function shrink(file: File | Blob, px: number, bytes: number): Promise<Blo
   });
 }
 
-/** 480px WebP under 40 KB, and a 96px thumbnail under 8 KB (made from the small one). */
+/** 480px WebP under 40 KB, and a 128px thumbnail under 8 KB made from the original so it stays sharp. */
 export async function compressStudentPhoto(file: File): Promise<{ photo: Blob; thumb: Blob }> {
   const photo = await shrink(file, PHOTO_MAX_PX, PHOTO_MAX_BYTES);
-  const thumb = await shrink(photo, THUMB_MAX_PX, THUMB_MAX_BYTES);
+  const thumb = await shrink(file, THUMB_MAX_PX, THUMB_MAX_BYTES);
   if (photo.size > PHOTO_MAX_BYTES || thumb.size > THUMB_MAX_BYTES) throw new Error("LP_TOO_BIG");
   return { photo, thumb };
 }
@@ -71,6 +71,7 @@ export async function removeStudentForever(studentId: string) {
 export function useStudentPhotoUrls(
   students: { id: string; thumb_path: string | null; photo_path: string | null }[],
   size: "thumb" | "full",
+  enabled = true,
 ) {
   const ids = students
     .filter((s) => (size === "thumb" ? s.thumb_path : s.photo_path))
@@ -78,7 +79,7 @@ export function useStudentPhotoUrls(
     .sort();
   return useQuery({
     queryKey: ["student-photos", size, ids],
-    enabled: ids.length > 0,
+    enabled: enabled && ids.length > 0,
     staleTime: 50 * 60 * 1000,
     gcTime: 55 * 60 * 1000,
     retry: false,

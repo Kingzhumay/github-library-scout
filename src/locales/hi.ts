@@ -29,6 +29,14 @@ export const hi: Translation = {
     announcements: "सूचनाएँ",
     backup: "बैकअप",
     settings: "सेटिंग्स",
+    colourTheme: "रंग थीम",
+    accent: {
+      orange: "नारंगी",
+      blue: "नीला",
+      green: "हरा",
+      purple: "बैंगनी",
+      rose: "गुलाबी",
+    },
     staff: "स्टाफ",
     language: "भाषा",
     darkMode: "डार्क मोड",
@@ -287,6 +295,8 @@ export const hi: Translation = {
     noBranch: "आपके खाते की कोई शाखा नहीं मिली। एडमिन से संपर्क करें।",
   },
   students: {
+    viewPhoto: "{{name}} की फ़ोटो देखें",
+    photoFailed: "फ़ोटो लोड नहीं हुई।",
     add: "छात्र जोड़ें",
     addTitle: "छात्र जोड़ें",
     editTitle: "छात्र बदलें",
@@ -450,6 +460,7 @@ export const hi: Translation = {
     },
   },
   home: {
+    daysShort: "दिन",
     open: "चालू",
     locked: "लॉक",
     occupancy: "सीट भराव",

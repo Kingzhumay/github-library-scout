@@ -31,7 +31,8 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { LANGUAGES, setLanguage, type LanguageCode } from "@/lib/i18n";
 import type { Role } from "@/lib/nav";
-import { isDark, setDark } from "@/lib/theme";
+import { cn } from "@/lib/utils";
+import { ACCENTS, getAccent, isDark, setAccent, setDark, type Accent } from "@/lib/theme";
 import { signOut } from "@/lib/auth";
 import { useBranch } from "@/lib/branch-context";
 import { Logo } from "./Logo";
@@ -52,7 +53,11 @@ export function AppHeader({ role }: { role: Role }) {
   const { t, i18n } = useTranslation();
   const navigate = useNavigate();
   const [dark, setDarkState] = useState(false);
-  useEffect(() => setDarkState(isDark()), []);
+  const [accent, setAccentState] = useState<Accent>("orange");
+  useEffect(() => {
+    setDarkState(isDark());
+    setAccentState(getAccent());
+  }, []);
 
   const { branches, branch, setBranchId, setSettingsOpen, isOwner, perms } = useBranch();
   const menu = MENU.filter((m) => {
@@ -203,6 +208,33 @@ export function AppHeader({ role }: { role: Role }) {
               )}
               {dark ? t("menu.lightMode") : t("menu.darkMode")}
             </DropdownMenuItem>
+            <div className="px-3 pt-2 pb-1">
+              <p className="text-muted-foreground mb-2 text-xs font-semibold">
+                {t("menu.colourTheme")}
+              </p>
+              <div className="flex items-center justify-between gap-1" role="radiogroup">
+                {ACCENTS.map((a) => (
+                  <button
+                    key={a}
+                    type="button"
+                    role="radio"
+                    aria-checked={accent === a}
+                    aria-label={t(`menu.accent.${a}`)}
+                    data-accent={a}
+                    onClick={() => {
+                      setAccent(a);
+                      setAccentState(a);
+                    }}
+                    className={cn(
+                      "bg-brand-gradient size-9 rounded-full transition-transform active:scale-90",
+                      accent === a
+                        ? "ring-foreground ring-offset-popover ring-2 ring-offset-2"
+                        : "opacity-90",
+                    )}
+                  />
+                ))}
+              </div>
+            </div>
             <DropdownMenuSeparator />
             <DropdownMenuItem
               className={`${itemClass} text-destructive focus:text-destructive`}

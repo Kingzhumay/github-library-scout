@@ -99,3 +99,10 @@ Home (`src/routes/app.index.tsx`) placeholder se live dashboard bana: metric car
 - Bug fixes: fee dialog dates (saaf labels, box ke andar), invoice PDF download, seat par photo, seat move + same seat par doosra student, bottom nav mein Analytics.
 - Verified: typecheck, build, 68/68 tests. Live owner/staff login se click-through baaki.
 - Limits: staff remove = permissions + profile + auth user delete (unke banaye records rehte hain). Seat move sirf same branch ke andar. PDF browser mein banta hai (server par store nahi).
+
+## Update 25 Dec 2026 — Design pass (colour themes, nav, photo viewer)
+- Colour theme: avatar menu → 5 swatches (Orange default, Blue, Green, Purple, Rose). `data-accent` on `<html>`, saved in localStorage `lp-accent` (`src/lib/theme.ts`), tokens in `src/styles.css` end. Primary buttons/chips/active tabs ab theme colour mein (pehle black/white); light + dark dono mein halka tint.
+- Bottom bar: saare tabs barabar width, "+" ab bar ke upar right side floating (koi label kat-ta nahi). Active tab theme colour pill.
+- Home: rangeen stat cards (occupancy theme, students blue, collection green, pending red), aaj ke payments green "+₹" + UPI/Cash chip, due-soon rows mein din ka badge, WhatsApp green button.
+- Student photo: avatar tap → full photo viewer (sirf khulne par full photo mangata hai; thumbnail blur placeholder). Naye uploads ka thumbnail 128px (pehle 96) aur original se banta hai — sharp dikhega. Purane thumbnails dobara upload karne par hi badlenge.
+- Typecheck, build, 68/68 tests. Live phone par visual check baaki.

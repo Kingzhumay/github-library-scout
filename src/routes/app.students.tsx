@@ -22,7 +22,7 @@ import { useBranch } from "@/lib/branch-context";
 import { setupErrorCode } from "@/lib/seat-helpers";
 import { photoErrorCode } from "@/lib/photo-helpers";
 import { removeStudentForever, useStudentPhotoUrls } from "@/lib/student-photos";
-import { StudentAvatar } from "@/components/owner/StudentAvatar";
+import { ViewableAvatar } from "@/components/owner/StudentAvatar";
 import {
   STUDENTS_PAGE_SIZE,
   canPermanentlyDeleteStudent,
@@ -245,7 +245,7 @@ function Page() {
               key={s.id}
               className="bg-card shadow-soft flex items-center gap-3 rounded-[20px] px-4 py-3"
             >
-              <StudentAvatar name={s.name} url={photos.data?.[s.id]} />
+              <ViewableAvatar name={s.name} url={photos.data?.[s.id]} student={s} />
               <div className="min-w-0 flex-1">
                 <p className="truncate font-semibold">{s.name}</p>
                 <p className="text-muted-foreground truncate text-xs">

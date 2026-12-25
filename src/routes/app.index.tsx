@@ -1,3 +1,4 @@
+import { initials } from "@/lib/seat-helpers";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import {
   AlertTriangle,
@@ -55,23 +56,60 @@ function Metric({
   label,
   value,
   sub,
-  tone,
+  tone = "brand",
 }: {
   icon: LucideIcon;
   label: string;
   value: string;
   sub?: string;
-  tone?: string;
+  tone?: Tone;
 }) {
+  const c = TONES[tone];
   return (
-    <div className="bg-card shadow-soft rounded-[20px] p-4">
-      <Icon className={cn("size-5", tone)} strokeWidth={1.75} aria-hidden />
-      <p className="mt-3 text-2xl leading-tight font-bold">{value}</p>
-      <p className="text-muted-foreground text-xs leading-tight">{label}</p>
+    <div className={cn("bg-card shadow-soft relative overflow-hidden rounded-[20px] p-4", c.ring)}>
+      <div
+        aria-hidden
+        className={cn("pointer-events-none absolute -top-8 -right-8 size-24 rounded-full", c.glow)}
+      />
+      <span className={cn("flex size-10 items-center justify-center rounded-2xl", c.chip)}>
+        <Icon className="size-5" strokeWidth={2} aria-hidden />
+      </span>
+      <p className={cn("mt-3 text-2xl leading-tight font-extrabold tracking-tight", c.text)}>
+        {value}
+      </p>
+      <p className="text-foreground/80 mt-0.5 text-xs leading-tight font-semibold">{label}</p>
       {sub && <p className="text-muted-foreground mt-1 text-xs">{sub}</p>}
     </div>
   );
 }
+
+type Tone = "brand" | "blue" | "green" | "red";
+const TONES: Record<Tone, { chip: string; text: string; glow: string; ring: string }> = {
+  brand: {
+    chip: "bg-primary/12 text-primary",
+    text: "text-foreground",
+    glow: "bg-primary/10",
+    ring: "",
+  },
+  blue: {
+    chip: "bg-sky-500/12 text-sky-600 dark:text-sky-400",
+    text: "text-foreground",
+    glow: "bg-sky-500/10",
+    ring: "",
+  },
+  green: {
+    chip: "bg-emerald-500/12 text-emerald-600 dark:text-emerald-400",
+    text: "text-emerald-600 dark:text-emerald-400",
+    glow: "bg-emerald-500/10",
+    ring: "",
+  },
+  red: {
+    chip: "bg-rose-500/12 text-rose-600 dark:text-rose-400",
+    text: "text-rose-600 dark:text-rose-400",
+    glow: "bg-rose-500/10",
+    ring: "",
+  },
+};
 
 function Page() {
   const { t, i18n } = useTranslation();
@@ -162,25 +200,26 @@ function Page() {
             total,
             shift: shiftName ?? t("home.allShifts"),
           })}
-          tone="text-primary"
+          tone="brand"
         />
         <Metric
           icon={Users}
           label={t("home.activeStudents")}
           value={students.isLoading ? "…" : String(students.data ?? 0)}
+          tone="blue"
         />
         <Metric
           icon={TrendingUp}
           label={t("fees.thisMonth")}
           value={month.isLoading ? "…" : formatINR(month.data ?? 0)}
-          tone="text-primary"
+          tone="green"
         />
         <Metric
           icon={AlertTriangle}
           label={t("home.pending")}
           value={dues.isLoading ? "…" : formatINR(overdueAmount)}
           sub={t("home.pendingSub", { count: dueRows.length })}
-          tone="text-destructive"
+          tone="red"
         />
       </div>
 
@@ -195,7 +234,7 @@ function Page() {
                 onClick={a.onClick}
                 className="bg-card shadow-soft flex min-h-11 flex-col items-center gap-2 rounded-[20px] p-3 text-center text-xs font-semibold"
               >
-                <span className="bg-primary text-primary-foreground flex size-11 items-center justify-center rounded-full">
+                <span className="bg-brand-gradient text-brand-foreground shadow-glow flex size-11 items-center justify-center rounded-2xl">
                   <a.icon className="size-5" strokeWidth={1.75} aria-hidden />
                 </span>
                 {t(a.key)}
@@ -224,6 +263,17 @@ function Page() {
           )}
           {(soon.data ?? []).map((r) => (
             <div key={r.booking_id} className="flex items-center gap-3 px-4 py-3">
+              <span
+                className={cn(
+                  "flex size-10 shrink-0 flex-col items-center justify-center rounded-2xl leading-none font-extrabold",
+                  r.days_left === 0
+                    ? "bg-rose-500/12 text-rose-600 dark:text-rose-400"
+                    : "bg-amber-500/15 text-amber-700 dark:text-amber-400",
+                )}
+              >
+                <span className="text-base">{r.days_left}</span>
+                <span className="text-[9px] font-bold uppercase">{t("home.daysShort")}</span>
+              </span>
               <div className="min-w-0 flex-1">
                 <p className="truncate font-semibold">{r.student?.name ?? "—"}</p>
                 <p className="text-muted-foreground text-xs">
@@ -248,7 +298,7 @@ function Page() {
                 target="_blank"
                 rel="noreferrer"
                 aria-label={t("fees.remind")}
-                className="bg-muted flex size-11 shrink-0 items-center justify-center rounded-full"
+                className="flex size-11 shrink-0 items-center justify-center rounded-full bg-[#25D366]/15 text-[#128C4A] dark:text-[#4ADE80]"
               >
                 <MessageCircle className="size-5" strokeWidth={1.75} aria-hidden />
               </a>
@@ -268,13 +318,28 @@ function Page() {
           )}
           {(today.data ?? []).map((p) => (
             <div key={p.id} className="flex items-center gap-3 px-4 py-3">
+              <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-emerald-500/12 text-sm font-bold text-emerald-600 dark:text-emerald-400">
+                {initials(p.student?.name ?? "") || "₹"}
+              </span>
               <div className="min-w-0 flex-1">
                 <p className="truncate font-semibold">{p.student?.name ?? "—"}</p>
-                <p className="text-muted-foreground text-xs">
-                  {p.invoice_no ?? "—"} · {t(`fees.${p.mode}`)}
+                <p className="text-muted-foreground flex items-center gap-1.5 text-xs">
+                  <span className="truncate">{p.invoice_no ?? "—"}</span>
+                  <span
+                    className={cn(
+                      "rounded-full px-1.5 py-0.5 text-[10px] font-bold uppercase",
+                      p.mode === "upi"
+                        ? "bg-violet-500/12 text-violet-600 dark:text-violet-400"
+                        : "bg-amber-500/15 text-amber-700 dark:text-amber-400",
+                    )}
+                  >
+                    {t(`fees.${p.mode}`)}
+                  </span>
                 </p>
               </div>
-              <p className="font-bold">{formatINR(Number(p.amount))}</p>
+              <p className="shrink-0 font-extrabold text-emerald-600 dark:text-emerald-400">
+                +{formatINR(Number(p.amount))}
+              </p>
             </div>
           ))}
         </div>

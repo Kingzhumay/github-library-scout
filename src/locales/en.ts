@@ -27,6 +27,14 @@ export const en = {
     announcements: "Announcements",
     backup: "Backup",
     settings: "Settings",
+    colourTheme: "Colour theme",
+    accent: {
+      orange: "Orange",
+      blue: "Blue",
+      green: "Green",
+      purple: "Purple",
+      rose: "Rose",
+    },
     staff: "Staff",
     language: "Language",
     darkMode: "Dark mode",
@@ -283,6 +291,8 @@ export const en = {
     noBranch: "No branch found for your account. Contact the admin.",
   },
   students: {
+    viewPhoto: "View photo of {{name}}",
+    photoFailed: "Couldn't load the photo.",
     add: "Add student",
     addTitle: "Add student",
     editTitle: "Edit student",
@@ -446,6 +456,7 @@ export const en = {
     },
   },
   home: {
+    daysShort: "days",
     open: "Open",
     locked: "Locked",
     occupancy: "Occupancy",
