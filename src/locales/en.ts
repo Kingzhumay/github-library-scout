@@ -1500,6 +1500,81 @@ export const en = {
       void: "Cancelled",
     },
   },
+  footer: {
+    support: "WhatsApp support",
+    supportText: "Hello, I need help with LibraryPro.",
+    privacy: "Privacy",
+    terms: "Terms",
+    legal: "Legal",
+    version: "Version {{version}}",
+    madeBy: "Designed & built by",
+    maker: "Team Pixel Domain Lab",
+    makerAbout: "Websites and apps for small businesses in India.",
+    website: "Website",
+    email: "Email",
+    instagram: "Instagram",
+  },
+  legal: {
+    back: "Back",
+    updated: "Last updated: {{date}}",
+    privacy: {
+      title: "Privacy policy",
+      intro:
+        "LibraryPro helps study library owners manage seats, students, fees and expenses. This page explains what the app stores and why.",
+      s1: {
+        title: "What we store",
+        text: "Library and owner details (name, city, mobile number). Student details the library adds: name, mobile, address, target exam and photo, along with bookings, fees and payments. Expenses and staff accounts the library creates.",
+      },
+      s2: {
+        title: "Why we store it",
+        text: "Only to run the library's work in the app: seats, fees, receipts, reminders and reports.",
+      },
+      s3: {
+        title: "Who can see it",
+        text: "Each library sees only its own data. Staff see only the branches they are given. The LibraryPro admin can see library data to give support and manage subscriptions.",
+      },
+      s4: {
+        title: "Where it is kept",
+        text: "The database runs on Supabase in the Mumbai (India) region. Student photos are kept in private Cloudflare R2 storage. The app itself runs on Cloudflare.",
+      },
+      s5: {
+        title: "WhatsApp messages",
+        text: "Reminders, receipts and other messages open in your own WhatsApp. The app does not send messages on its own.",
+      },
+      s6: {
+        title: "Deleting data",
+        text: "Deleted students and libraries first go to a recycle bin, where they can be restored or deleted forever. To ask for your data to be removed, contact us on WhatsApp.",
+      },
+    },
+    terms: {
+      title: "Terms of use",
+      intro: "By using LibraryPro you agree to these terms.",
+      s1: {
+        title: "Accounts",
+        text: "Accounts are created by the LibraryPro admin; there is no public sign-up. Keep your password private. You are responsible for what is done from your account and your staff accounts.",
+      },
+      s2: {
+        title: "Plans and payments",
+        text: "Each plan has an expiry date. UPI payments are checked by the admin using the 12-digit UTR number before the plan is extended. After expiry the app becomes read-only until you renew.",
+      },
+      s3: {
+        title: "Your data",
+        text: "Enter only correct information that you are allowed to keep about your students and staff.",
+      },
+      s4: {
+        title: "Referrals",
+        text: "When a library you refer makes its first paid entry, you earn a ₹100 reward. It is used as a discount on your next verified payment.",
+      },
+      s5: {
+        title: "Service",
+        text: "We work to keep the app running, but it may be briefly unavailable during updates or problems with the network or hosting.",
+      },
+      s6: {
+        title: "Changes",
+        text: "These terms may change. The date at the top shows the last update.",
+      },
+    },
+  },
   common: {
     comingSoon: "Coming in a later step",
     placeholder: "This screen will be built in a later step.",

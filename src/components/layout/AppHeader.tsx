@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import { useNavigate } from "@tanstack/react-router";
+import { Link, useNavigate } from "@tanstack/react-router";
+import { APP_VERSION, MAKER } from "@/lib/app-info";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import {
@@ -304,6 +305,29 @@ export function AppHeader({ role }: { role: Role }) {
               <LogOut className="size-5" strokeWidth={1.75} aria-hidden />
               {t("menu.logout")}
             </DropdownMenuItem>
+            <div className="text-muted-foreground px-3 pt-1 pb-1 text-[11px] leading-5">
+              <div className="flex items-center gap-2">
+                <Link to="/privacy" className="hover:text-foreground hover:underline">
+                  {t("footer.privacy")}
+                </Link>
+                <span aria-hidden>·</span>
+                <Link to="/terms" className="hover:text-foreground hover:underline">
+                  {t("footer.terms")}
+                </Link>
+              </div>
+              <p>LibraryPro · {t("footer.version", { version: APP_VERSION })}</p>
+              <p>
+                {t("footer.madeBy")}{" "}
+                <a
+                  href={MAKER.url}
+                  target="_blank"
+                  rel="noopener"
+                  className="text-foreground font-medium hover:underline"
+                >
+                  Pixel Domain Lab
+                </a>
+              </p>
+            </div>
           </DropdownMenuContent>
         </DropdownMenu>
       </div>

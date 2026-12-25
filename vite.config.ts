@@ -10,8 +10,14 @@
 import { defineConfig } from "@lovable.dev/vite-tanstack-config";
 import { VitePWA } from "vite-plugin-pwa";
 
+// Version shown in the footer: build date (UTC) + short commit on Cloudflare Workers Builds.
+const buildSha = (process.env["WORKERS_CI_COMMIT_SHA"] ?? "").slice(0, 7);
+const buildDay = new Date().toISOString().slice(0, 10).replaceAll("-", ".");
+const APP_VERSION = buildSha ? `${buildDay} (${buildSha})` : buildDay;
+
 export default defineConfig({
   vite: {
+    define: { __APP_VERSION__: JSON.stringify(APP_VERSION) },
     plugins: [
       // Offline support. The worker is registered only by src/lib/register-sw.ts.
       VitePWA({

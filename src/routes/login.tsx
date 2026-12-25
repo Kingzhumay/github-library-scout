@@ -4,11 +4,14 @@ import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { Eye, EyeOff, Loader2, MessageCircle } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { LanguageToggle } from "@/components/layout/LanguageToggle";
+import { SiteFooter } from "@/components/layout/SiteFooter";
 import { Logo } from "@/components/layout/Logo";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { fetchMyProfile, homeFor, signOut } from "@/lib/auth";
 import { getSupabase, isSupabaseConfigured, mobileToEmail } from "@/lib/supabase";
+import { whatsappUrl } from "@/lib/booking-helpers";
+import { useSupportContact } from "@/lib/use-support-contact";
 
 export const Route = createFileRoute("/login")({
   head: () => ({
@@ -41,6 +44,7 @@ function LoginPage() {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const navigate = useNavigate();
+  const supportContact = useSupportContact();
 
   // Already signed in: go straight to the right panel.
   useEffect(() => {
@@ -86,7 +90,8 @@ function LoginPage() {
     }
   };
 
-  const whatsappHref = `https://wa.me/?text=${encodeURIComponent(t("login.whatsappText"))}`;
+  // Opens the Super Admin's chat when the public number is set; otherwise the contact picker.
+  const whatsappHref = whatsappUrl(supportContact, t("login.whatsappText"));
 
   return (
     <div className="bg-background flex min-h-dvh flex-col px-4 pt-[calc(1rem+env(safe-area-inset-top))] pb-[calc(1.5rem+env(safe-area-inset-bottom))]">
@@ -181,6 +186,7 @@ function LoginPage() {
           <InstallAppButton className="mt-3" />
         </div>
       </main>
+      <SiteFooter />
     </div>
   );
 }

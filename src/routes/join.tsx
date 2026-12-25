@@ -4,6 +4,7 @@ import { Gift, Loader2, MessageCircle } from "lucide-react";
 import { useEffect, useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { LanguageToggle } from "@/components/layout/LanguageToggle";
+import { SiteFooter } from "@/components/layout/SiteFooter";
 import { Logo } from "@/components/layout/Logo";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -172,6 +173,7 @@ function JoinPage() {
           )}
         </div>
       </main>
+      <SiteFooter />
     </div>
   );
 }

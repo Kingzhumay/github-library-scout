@@ -1501,6 +1501,81 @@ export const hinglish: Translation = {
       void: "Cancel",
     },
   },
+  footer: {
+    support: "WhatsApp support",
+    supportText: "Hello, mujhe LibraryPro mein help chahiye.",
+    privacy: "Privacy",
+    terms: "Terms",
+    legal: "Legal",
+    version: "Version {{version}}",
+    madeBy: "Design aur develop kiya",
+    maker: "Team Pixel Domain Lab",
+    makerAbout: "India ke small businesses ke liye websites aur apps.",
+    website: "Website",
+    email: "Email",
+    instagram: "Instagram",
+  },
+  legal: {
+    back: "Wapas",
+    updated: "Last update: {{date}}",
+    privacy: {
+      title: "Privacy policy",
+      intro:
+        "LibraryPro study library owners ko seats, students, fees aur kharche sambhalne mein madad karta hai. Yahan likha hai ki app kya save karta hai aur kyun.",
+      s1: {
+        title: "Hum kya save karte hain",
+        text: "Library aur owner ki details (naam, city, mobile number). Library jo student details daalti hai: naam, mobile, address, target exam aur photo, saath mein bookings, fees aur payments. Library ke kharche aur staff accounts.",
+      },
+      s2: {
+        title: "Kyun save karte hain",
+        text: "Sirf library ka kaam app mein chalane ke liye: seats, fees, receipts, reminders aur reports.",
+      },
+      s3: {
+        title: "Kaun dekh sakta hai",
+        text: "Har library sirf apna data dekhti hai. Staff sirf unko di gayi branches dekhta hai. LibraryPro admin support dene aur subscription sambhalne ke liye library data dekh sakta hai.",
+      },
+      s4: {
+        title: "Data kahan rehta hai",
+        text: "Database Supabase par Mumbai (India) region mein hai. Student photos private Cloudflare R2 storage mein rehti hain. App khud Cloudflare par chalta hai.",
+      },
+      s5: {
+        title: "WhatsApp messages",
+        text: "Reminders, receipts aur baaki messages aapke apne WhatsApp mein khulte hain. App khud se koi message nahi bhejta.",
+      },
+      s6: {
+        title: "Data delete karna",
+        text: "Delete kiye students aur libraries pehle recycle bin mein jaate hain, jahan se restore ya hamesha ke liye delete ho sakte hain. Apna data hatwane ke liye WhatsApp par contact karo.",
+      },
+    },
+    terms: {
+      title: "Terms of use",
+      intro: "LibraryPro use karke aap in terms se agree karte ho.",
+      s1: {
+        title: "Accounts",
+        text: "Accounts LibraryPro admin banata hai; public sign-up nahi hai. Apna password kisi ko mat batao. Aapke account aur aapke staff accounts se jo bhi hota hai, uski zimmedari aapki hai.",
+      },
+      s2: {
+        title: "Plans aur payments",
+        text: "Har plan ki expiry date hoti hai. UPI payment admin 12-digit UTR number se check karta hai, uske baad plan badhta hai. Expiry ke baad renew hone tak app sirf dekhne (read-only) ke liye rehta hai.",
+      },
+      s3: {
+        title: "Aapka data",
+        text: "Apne students aur staff ki sirf sahi jaankari daalo, jo rakhne ki aapko permission hai.",
+      },
+      s4: {
+        title: "Referrals",
+        text: "Aapki refer ki hui library jab pehli paid entry karti hai, aapko ₹100 reward milta hai. Yeh aapke agle verified payment par discount ban jaata hai.",
+      },
+      s5: {
+        title: "Service",
+        text: "Hum app ko chalu rakhne ki poori koshish karte hain, par update ya network/hosting problem ke waqt app thodi der band ho sakta hai.",
+      },
+      s6: {
+        title: "Badlav",
+        text: "Yeh terms badal sakte hain. Upar ki date last update batati hai.",
+      },
+    },
+  },
   common: {
     comingSoon: "Yeh baad ke step mein aayega",
     placeholder: "Yeh screen baad ke step mein banegi.",

@@ -17,7 +17,7 @@ Tum LibraryPro par kaam kar rahe ho: India ki study libraries ke liye phone-firs
 
 ## Agla step — yahin se shuru karo
 
-**Ab agla: Step 13E-5** — footer/polish (neeche dated entries dekho). Steps 1–12, 7b, 13A–13D, 13E-1, 13E-2 (+ apna QR, seat/student timers), 13E-3 (subscription par referral discount), 13E-4a (owner "Mere referrals" page) aur 13E-4b (Super Admin referrals list) ho chuke.
+**Ab agla: Step 14** — B2 backup, data import, 30-din recycle-bin auto purge. **Spec owner se lo, khud mat banao.** Steps 1–12, 7b, 13A–13D, 13E-1 se 13E-5 (footer/polish) ho chuke (neeche dated entries dekho).
 
 **⚠️ Live database check (25 Dec raat, public key se read-only):** live Supabase mein `20261225160000_library_soft_delete.sql`, `20261225170000_offers_payment_requests.sql`, `20261225180000_referrals.sql`, `20261225190000_branch_upi_qr.sql` **apply nahi hue the** (refunds, fee_plans, library_logo lage hue the). Supabase GitHub auto-apply in files ke liye nahi chala. Owner ko SQL Editor mein yeh 4 files isi order mein chalani hain. Tab tak in features ka fallback chalta hai (Offers/Payments "Database update needed", Subscription purana dialog, referral/QR chhupe). Step 7b R2 photos ho gaya (25 Dec); live chalane ke liye owner ko `handoff/06-r2-photos.md` ke steps (bucket, token, 4 Worker secrets, CORS) karne hain.
 
@@ -62,7 +62,16 @@ owner se unke Supabase project ka URL aur anon/publishable key secure tarike se 
 
 **25 Dec (Step 13E-4b):** Super Admin referrals list `/admin/referrals`. Laptop par sidebar mein "Referrals" (Gift icon, Income ke neeche); phone par bottom bar mein nahi (`NavItem.sidebarOnly`, `PillNav` filter karta hai, 6 tabs hi rehte hain) — account menu mein "Referrals". Data: `referral_rewards` + `organizations!referral_rewards_referrer_org_id_fkey(id, name, city, referral_code, deleted_at)` + `organizations!referral_rewards_referred_org_id_fkey(id, name, city, phone, referred_at, deleted_at)`, newest first, limit 2000 (RLS `super_admin_all`). 4 boxes: Referrals (kitni libraries se), Pehli payment ka intezaar, Reward jo abhi use nahi hue (₹), Use hue reward (₹); void gine nahi jaate. Filter chips Sab/Intezaar/Ready/Use hua/Cancel (count ke saath) + search (dono library naam, city, code, 4+ digit phone). Card: laane wali library (city · #CODE) → status badge + ₹ + earned/used date → judi library (city · joined date); delete hui library par "(delete hui)". Migration na ho → "Database update baaki hai" + `20261225180000_referrals.sql`. Helpers `toAdminReferralRows`, `summarizeAdminReferrals`, `filterAdminReferrals` (`src/lib/referral-helpers.ts`), tests `src/test/admin-referrals.test.ts`. Koi migration nahi. Checks: 27 files / 191 tests, typecheck, lint, build; local Postgres par FK naam aur columns match. **Live click-through nahi hua.**
 
-**Agla: Step 13E-5** — footer/polish. Phir Step 14 (owner se spec lo).
+~~Purana:~~ **Agla: Step 13E-5** — footer/polish. Phir Step 14 (owner se spec lo).
+
+**26 Dec (Step 13E-5, footer/polish):** Owner ne kaha: footer login par (baaki jagah "jo professional lage"), usme naam + © saal, Privacy/Terms, app version, WhatsApp support, aur "created by team Pixel Domain Lab" + uski info. Bana:
+- `src/components/layout/SiteFooter.tsx` — login, `/join`, `/privacy`, `/terms` par: WhatsApp support button (Super Admin ka public number `getJoinInfo` se; number set na ho to button chhupa), Privacy · Terms links, "Designed & built by Team Pixel Domain Lab" + pixeldomainlab.in, info@pixeldomainlab.in, Instagram (owner ki di hui site se liye), "© {saal} LibraryPro · Version {date (sha)}".
+- Naye public pages `src/routes/privacy.tsx`, `src/routes/terms.tsx` (`src/components/layout/LegalPage.tsx`, 6 sections each, text `legal.*` teeno languages mein). Text sirf wahi batata hai jo app sach mein karta hai (kya save hota hai, RLS, Supabase Mumbai, R2, WhatsApp khud khulta hai, recycle bin, UTR verify, read-only after expiry, ₹100 referral). Auto-purge ya "data nahi bechte" jaisa vaada nahi likha. **Owner ko text padh kar confirm karna hai; legal advice nahi hai.** Date `POLICY_UPDATED` (`src/lib/app-info.ts`) text badlne par update karo.
+- Version: `vite.config.ts` mein `define.__APP_VERSION__` = build date (UTC) + `WORKERS_CI_COMMIT_SHA` ke 7 chars (Cloudflare build mein), local par sirf date. `src/lib/app-info.ts` `APP_VERSION` (na mile to "dev").
+- Polish: login ka "Forgot password? WhatsApp" ab seedha Super Admin ka chat kholta hai (pehle contact picker); `src/lib/use-support-contact.ts` (ek page load par ek fetch). Account menu (owner/staff/admin) ke neeche chhota Privacy · Terms · version · "Designed & built by Pixel Domain Lab".
+- Locale keys `footer.*`, `legal.*` (en/hi/hinglish). Test `src/test/site-footer.test.tsx`. Koi migration nahi. Checks: 28 files / 194 tests, typecheck, lint (0/0), build; phone-size screenshot local dev par dekha (login + privacy). **Live click-through nahi hua.**
+
+**Agla: Step 14** — B2 backup, data import, 30-din recycle-bin auto purge. Spec owner se lo.
 
 ~~Purana:~~ **Agla: Step 13E-4b** — Super Admin referrals list (kaun kisko laya, status, ₹). Phir 13E-5 (footer/polish), phir Step 14 (owner se spec lo).
 

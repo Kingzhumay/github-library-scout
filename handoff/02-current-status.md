@@ -196,3 +196,12 @@ Agla: Step 13E-3 (referral discount on the Subscription page).
 - Reads `referral_rewards` joined to both organizations. Before the 13E-1 migration it shows "Database update needed".
 - Checks: 191 tests, typecheck, lint, build; FK names and columns checked on local Postgres. No migration. Not clicked through live.
 - Next: 13E-5 footer/polish, then Step 14 (spec needed).
+
+## Update 26 Dec 2026 — Step 13E-5 footer/polish
+- `SiteFooter` on login, `/join`, `/privacy`, `/terms`: WhatsApp support (Super Admin's public number, hidden when not set), Privacy · Terms, credit "Designed & built by Team Pixel Domain Lab" with website / email / Instagram, "© year LibraryPro · Version date (sha)".
+- New public pages `/privacy` and `/terms` (`LegalPage`, text in `legal.*`, three languages). Text only describes what the app really does; owner must review it.
+- Version from `vite.config.ts` `define.__APP_VERSION__` (build date + Cloudflare `WORKERS_CI_COMMIT_SHA`), read via `src/lib/app-info.ts`.
+- Login "Forgot password" WhatsApp now opens the Super Admin's chat (`useSupportContact`). Account menu ends with Privacy · Terms · version · maker credit.
+- Checks: 28 files / 194 tests, typecheck, lint, build; local phone-size screenshot. No migration. Not clicked through live.
+- Next: Step 14 (B2 backup, import, recycle-bin purge), spec from owner first.
+
