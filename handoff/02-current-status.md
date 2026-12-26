@@ -216,3 +216,9 @@ Agla: Step 13E-3 (referral discount on the Subscription page).
 - Owner ko 10, 5, 2 din pehle in-app reminder: banner + bell card, "Backup lo" → `/app/backup`. Is phone par baad ka backup ho to reminder nahi.
 - 30 files / 208 tests, typecheck, lint, build pass. Koi migration nahi. Live login se check baaki.
 - Next: Step 14C import (select / select all). Detail `NEXT_PROMPT.md`.
+
+## Update 26 Dec 2026 — Step 14C restore from backup
+- Backup page par "Backup se wapas lao": file chuno, items tick karo ya "Sab chuno", confirm. Owner sirf apni library ki file; Super Admin koi bhi (`src/lib/restore.ts`, `RestorePanel.tsx`).
+- Sirf missing rows wapas aati hain, existing data kabhi overwrite nahi. Students ki photo wapas nahi aati; bin wale students naye 30 din ke saath bin mein; payments ko naya receipt number; restored libraries bina owner login.
+- 32 files / 224 tests, typecheck, lint, build pass. Koi migration nahi. Live login se check baaki.
+- Next: owner se poochho (Step 14 poora). Detail `NEXT_PROMPT.md`.

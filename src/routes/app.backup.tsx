@@ -3,6 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { Skeleton } from "@/components/ui/skeleton";
 import { BackupPanel } from "@/components/layout/BackupPanel";
+import { RestorePanel } from "@/components/layout/RestorePanel";
 import { useBranch } from "@/lib/branch-context";
 import { getSupabase } from "@/lib/supabase";
 
@@ -23,7 +24,7 @@ export const Route = createFileRoute("/app/backup")({
 
 function Page() {
   const { t } = useTranslation();
-  const { branch, isOwner, viewAs, isLoading, role } = useBranch();
+  const { branch, isOwner, viewAs, isLoading, role, limits, limitsReady } = useBranch();
   const orgId = branch?.org_id;
   const org = useQuery({
     queryKey: ["backup-org-name", orgId],
@@ -52,6 +53,15 @@ function Page() {
         scope={{ kind: "org", orgId, orgName: org.data ?? viewAs?.name ?? null }}
         audit={!viewAs}
       />
+      {/* Super Admin "view" mode is read-only: restore is on /admin/backup instead. */}
+      {!viewAs && (
+        <RestorePanel
+          isAdmin={false}
+          orgId={orgId}
+          writable={!limitsReady || limits.writable}
+          audit
+        />
+      )}
     </div>
   );
 }
