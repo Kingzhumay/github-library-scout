@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
-import { Pencil, Phone, Plus, RotateCcw, Search, Trash2, Users } from "lucide-react";
+import { Eye, Pencil, Phone, Plus, RotateCcw, Search, Trash2, Users } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
@@ -17,6 +17,7 @@ import {
 } from "@/components/ui/dialog";
 import { dialogClass } from "@/components/owner/BranchSettingsDialog";
 import { StudentFormDialog } from "@/components/owner/StudentFormDialog";
+import { StudentDetailsDialog } from "@/components/owner/StudentDetailsDialog";
 import { formatDate } from "@/lib/admin-data";
 import { useBranch } from "@/lib/branch-context";
 import { setupErrorCode } from "@/lib/seat-helpers";
@@ -68,6 +69,7 @@ function Page() {
   const [page, setPage] = useState(0);
   const [formOpen, setFormOpen] = useState(false);
   const [editing, setEditing] = useState<StudentRow | null>(null);
+  const [viewing, setViewing] = useState<StudentRow | null>(null);
   const [confirm, setConfirm] = useState<Confirm>(null);
   const [busy, setBusy] = useState(false);
   const students = useStudents(branch?.id, view, search, page);
@@ -207,7 +209,7 @@ function Page() {
         />
       </div>
 
-      <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1" role="tablist">
+      <div className="lp-chip-scroll relative -mx-4 flex gap-2 overflow-x-auto px-4" role="tablist">
         {(["active", "left", "bin"] as const).map((v) => (
           <button
             key={v}
@@ -222,7 +224,7 @@ function Page() {
               "min-h-11 shrink-0 rounded-full px-4 text-sm font-semibold transition-colors",
               view === v
                 ? "bg-primary text-primary-foreground"
-                : "bg-card shadow-soft text-muted-foreground hover:text-foreground",
+                : "bg-card text-muted-foreground hover:text-foreground border border-black/5 dark:border-white/10",
             )}
           >
             {t(`students.tab.${v}`)}
@@ -265,7 +267,12 @@ function Page() {
               className="bg-card shadow-soft flex items-center gap-3 rounded-[20px] px-4 py-3"
             >
               <ViewableAvatar name={s.name} url={photos.data?.[s.id]} student={s} />
-              <div className="min-w-0 flex-1">
+              <button
+                type="button"
+                className="min-w-0 flex-1 cursor-pointer rounded-xl text-left focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                onClick={() => setViewing(s)}
+                aria-label={t("x26.student.open", { name: s.name })}
+              >
                 <p className="truncate font-semibold">{s.name}</p>
                 <p className="text-muted-foreground truncate text-xs">
                   {[
@@ -281,8 +288,17 @@ function Page() {
                     {t("students.purgeIn", { days: purgeDaysLeft(s.deleted_at) })}
                   </p>
                 )}
-              </div>
+              </button>
               <div className="flex shrink-0 gap-1">
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="size-11 rounded-full"
+                  aria-label={t("x26.student.view")}
+                  onClick={() => setViewing(s)}
+                >
+                  <Eye strokeWidth={1.75} aria-hidden />
+                </Button>
                 {s.phone && view !== "bin" && (
                   <Button asChild variant="ghost" size="icon" className="size-11 rounded-full">
                     <a href={`tel:+91${s.phone}`} aria-label={t("students.call", { name: s.name })}>
@@ -367,6 +383,19 @@ function Page() {
           </Button>
         </div>
       )}
+
+      <StudentDetailsDialog
+        student={viewing}
+        photoUrl={viewing ? photos.data?.[viewing.id] : undefined}
+        money={viewing ? money.data?.[viewing.id] : undefined}
+        soonDays={branch.reminder_days ?? 5}
+        canEdit={canEdit}
+        onOpenChange={(o) => !o && setViewing(null)}
+        onEdit={(st) => {
+          setEditing(st);
+          setFormOpen(true);
+        }}
+      />
 
       <StudentFormDialog
         open={formOpen}

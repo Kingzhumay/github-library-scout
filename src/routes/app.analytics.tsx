@@ -34,7 +34,6 @@ import {
   rangeBounds,
   shiftOccupancy,
   total,
-  trendMax,
   type AnalyticsRange,
 } from "@/lib/analytics-helpers";
 import { useAnalyticsData, useAnalyticsPermission, windowStart } from "@/lib/analytics-queries";
@@ -45,6 +44,8 @@ import { useShifts } from "@/lib/branch-queries";
 import { formatINR } from "@/lib/booking-helpers";
 import { cn } from "@/lib/utils";
 import { byCategory } from "@/lib/home-helpers";
+import { IncomeMeter } from "@/components/charts/IncomeMeter";
+import { CHART_COLORS, Donut, IncomeSpentChart } from "@/components/charts/MoneyCharts";
 
 export const Route = createFileRoute("/app/analytics")({
   head: () => ({
@@ -177,7 +178,6 @@ function Page() {
   const joined = d ? newAdmissions(d.students, from, to) : 0;
   const left = d ? leftInRange(d.left, from, to, d.current) : 0;
   const trend = d ? monthlyTrend(d.payments, d.expenses, lastMonths(today)) : [];
-  const max = trendMax(trend);
   const occ = shiftOccupancy(shifts.data ?? [], d?.running ?? [], branch.total_seats);
   const exams = d ? examBreakdown(d.students) : [];
   const spentBy = byCategory(
@@ -218,7 +218,7 @@ function Page() {
       <div
         role="tablist"
         aria-label={t("analytics.range")}
-        className="bg-card shadow-soft flex gap-1 overflow-x-auto rounded-full p-1"
+        className="bg-card shadow-soft relative flex gap-1 overflow-x-auto rounded-full p-1 [scrollbar-width:none]"
       >
         {ANALYTICS_RANGES.map((r) => (
           <button
@@ -278,7 +278,29 @@ function Page() {
             </div>
           </Card>
 
+          <IncomeMeter
+            title={t("x26.meter.ownerTitle")}
+            help={t("x26.meter.ownerHelp")}
+            countLabel={t("x26.meter.students")}
+            feeLabel={t("x26.meter.fee")}
+            initialCount={d?.current.length ?? 0}
+            initialFee={Number(branch.default_fee) || perSeat || 500}
+            capacity={branch.total_seats * Math.max(1, (shifts.data ?? []).length)}
+          />
+
           <Card icon={Receipt} title={t("analytics.expensesBy")}>
+            {spentBy.length > 0 && (
+              <div className="mb-4">
+                <Donut
+                  centerLabel={formatINR(spent)}
+                  data={spentBy.map((b, i) => ({
+                    name: t(`expenses.cat.${b.category}`),
+                    value: b.total,
+                    color: CHART_COLORS[(i + 1) % CHART_COLORS.length]!,
+                  }))}
+                />
+              </div>
+            )}
             {spentBy.length === 0 ? (
               <p className="text-muted-foreground text-sm">{t("analytics.noExpenses")}</p>
             ) : (
@@ -309,6 +331,17 @@ function Page() {
 
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <Card icon={Wallet} title={t("analytics.modeSplit")}>
+              {collected > 0 && (
+                <div className="mb-3">
+                  <Donut
+                    centerLabel={formatINR(collected)}
+                    data={[
+                      { name: t("fees.upi"), value: split.upi, color: "var(--primary)" },
+                      { name: t("fees.cash"), value: split.cash, color: "#f59e0b" },
+                    ]}
+                  />
+                </div>
+              )}
               {(["cash", "upi"] as const).map((m) => (
                 <div key={m} className="mb-2 last:mb-0">
                   <div className="mb-1 flex justify-between text-sm">
@@ -349,37 +382,16 @@ function Page() {
           </div>
 
           <Card icon={TrendingUp} title={t("analytics.trend")}>
-            <div className="text-muted-foreground mb-3 flex gap-4 text-xs">
-              <span className="flex items-center gap-1.5">
-                <span className="bg-primary size-2.5 rounded-full" aria-hidden />
-                {t("analytics.collected")}
-              </span>
-              <span className="flex items-center gap-1.5">
-                <span className="bg-destructive/70 size-2.5 rounded-full" aria-hidden />
-                {t("analytics.spent")}
-              </span>
-            </div>
-            <div className="flex h-40 items-end gap-2" role="img" aria-label={t("analytics.trend")}>
-              {trend.map((p) => (
-                <div key={p.month} className="flex h-full flex-1 flex-col items-center gap-1">
-                  <div className="flex w-full flex-1 items-end justify-center gap-0.5">
-                    <div
-                      className="bg-primary w-1/2 max-w-4 rounded-t"
-                      style={{ height: `${(p.collected / max) * 100}%` }}
-                      title={`${t("analytics.collected")}: ${formatINR(p.collected)}`}
-                    />
-                    <div
-                      className="bg-destructive/70 w-1/2 max-w-4 rounded-t"
-                      style={{ height: `${(p.spent / max) * 100}%` }}
-                      title={`${t("analytics.spent")}: ${formatINR(p.spent)}`}
-                    />
-                  </div>
-                  <span className="text-muted-foreground text-[11px]">
-                    {monthLabel(p.month, i18n.language)}
-                  </span>
-                </div>
-              ))}
-            </div>
+            <IncomeSpentChart
+              data={trend.map((p) => ({
+                label: monthLabel(p.month, i18n.language),
+                income: p.collected,
+                spent: p.spent,
+              }))}
+              incomeLabel={t("analytics.collected")}
+              spentLabel={t("analytics.spent")}
+              profitLabel={t("analytics.netProfit")}
+            />
             <div className="divide-border mt-3 divide-y text-sm">
               {[...trend].reverse().map((p) => (
                 <div key={p.month} className="flex justify-between gap-2 py-1.5">

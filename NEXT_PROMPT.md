@@ -125,6 +125,8 @@ owner se unke Supabase project ka URL aur anon/publishable key secure tarike se 
 
 **25 Dec (4):** New admission ek screen, Plans & shifts page (`/app/plans`), UPI QR, Full day, paid trial adjust, receipt PDF + message share, students list paid/due chips. Naya migration `20261225140000_fee_plans.sql` — owner check kare. Detail `handoff/02-current-status.md`.
 
+**26 Dec (UI + meter):** chip rows ki line fix, date icon fix, Super Admin page squeeze fix, student details view, Extend mein custom days, offer price preview + owner bell mein offers, income meter + recharts graphs (owner + Super Admin). Migration `20261226200000_platform_expenses_login_passwords.sql` owner ko Supabase par chalana hai. Detail `handoff/02-current-status.md`.
+
 ## Uske baad ki order (ek-ek karke, har ek ke baad ruko)
 2. ✅ **Login code likha (24 Dec):** `src/lib/supabase.ts` (browser-only client, `VITE_SUPABASE_URL` + `VITE_SUPABASE_PUBLISHABLE_KEY`), `src/lib/auth.tsx` (`fetchMyProfile`, `homeFor`, `RequireRole`, `signOut`), `/login` asli sign-in (`<mobile>@librarypro.app`), `/change-password` (must_change_password → false), `/app` owner/staff aur `/admin` super_admin gate, header logout = asli signOut, preview links hata diye. Build, typecheck, test pass. **Live Cloudflare par owner ke login se end-to-end check owner ko karna hai** (build variables set hone ke baad). Gate client-side hai; data RLS se protected.
 3. ✅ **Hosting decided (24 Dec):** Cloudflare Worker + TanStack Start server functions. Detail `handoff/04-decisions.md`. Env vars Cloudflare mein, repo mein nahi.

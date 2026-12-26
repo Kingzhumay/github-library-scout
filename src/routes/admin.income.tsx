@@ -60,6 +60,9 @@ import { getSupabase } from "@/lib/supabase";
 import { cn } from "@/lib/utils";
 import { ymLabel } from "@/components/settings/MonthStepper";
 import { NeedsMigration, lastYms, monthTotal, usePlatformExpenses } from "@/lib/platform-expenses";
+import { IncomeMeter } from "@/components/charts/IncomeMeter";
+import { CHART_COLORS, Donut, IncomeSpentChart } from "@/components/charts/MoneyCharts";
+import { averageOr } from "@/lib/meter-helpers";
 
 export const Route = createFileRoute("/admin/income")({
   head: () => ({
@@ -130,7 +133,7 @@ function Page() {
     return { spentAll, spentMonth, trend };
   }, [stats.data, pexp.data]);
   const expensesReady = !(pexp.error instanceof NeedsMigration);
-  const trendMax = Math.max(1, ...money.trend.flatMap((p) => [p.income, p.spent]));
+  const options = useSubscriptionOptions(true);
 
   const rows = history.data?.rows ?? [];
   const total = history.data?.total ?? 0;
@@ -230,36 +233,63 @@ function Page() {
           </div>
           <div className="bg-card shadow-soft rounded-[20px] p-4 lg:col-span-2">
             <p className="text-muted-foreground text-xs font-medium">{t("aIncome.trend")}</p>
-            <div className="text-muted-foreground mt-2 mb-3 flex gap-4 text-xs">
-              <span className="flex items-center gap-1.5">
-                <span className="bg-primary size-2.5 rounded-full" aria-hidden />
-                {t("aIncome.income")}
-              </span>
-              <span className="flex items-center gap-1.5">
-                <span className="bg-destructive/70 size-2.5 rounded-full" aria-hidden />
-                {t("menu.expenses")}
-              </span>
+            <div className="mt-2">
+              <IncomeSpentChart
+                data={money.trend.map((p) => ({
+                  label: ymLabel(p.ym, i18n.language, "short"),
+                  income: p.income,
+                  spent: p.spent,
+                }))}
+                incomeLabel={t("aIncome.income")}
+                spentLabel={t("menu.expenses")}
+                profitLabel={t("x26.profit")}
+              />
             </div>
-            <div className="flex h-40 items-end gap-2" role="img" aria-label={t("aIncome.trend")}>
-              {money.trend.map((p) => (
-                <div key={p.ym} className="flex h-full flex-1 flex-col items-center gap-1">
-                  <div className="flex w-full flex-1 items-end justify-center gap-1">
-                    <div
-                      className="bg-primary w-1/3 rounded-t-md"
-                      style={{ height: `${Math.round((p.income / trendMax) * 100)}%` }}
-                      title={formatINR(p.income)}
-                    />
-                    <div
-                      className="bg-destructive/70 w-1/3 rounded-t-md"
-                      style={{ height: `${Math.round((p.spent / trendMax) * 100)}%` }}
-                      title={formatINR(p.spent)}
-                    />
-                  </div>
-                  <span className="text-muted-foreground text-[11px]">
-                    {ymLabel(p.ym, i18n.language, "short")}
-                  </span>
-                </div>
-              ))}
+          </div>
+        </section>
+      )}
+
+      {!stats.isLoading && !stats.isError && (
+        <section className="grid gap-3 lg:grid-cols-2">
+          <IncomeMeter
+            title={t("x26.meter.adminTitle")}
+            help={t("x26.meter.adminHelp")}
+            countLabel={t("x26.meter.libraries")}
+            feeLabel={t("x26.meter.planPrice")}
+            initialCount={metrics.active}
+            initialFee={averageOr(
+              (options.data?.plans ?? []).map((p) => p.price),
+              499,
+            )}
+            capacity={Math.max(50, (stats.data?.orgs.length ?? 0) * 2)}
+          />
+          <div className="bg-card shadow-soft rounded-[20px] p-4">
+            <p className="text-muted-foreground mb-3 text-xs font-medium">{t("x26.byType")}</p>
+            {metrics.total > 0 ? (
+              <Donut
+                centerLabel={formatINR(metrics.total)}
+                data={(["paid", "paid_trial"] as const).map((ty, i) => ({
+                  name: t(`income.type.${ty}`),
+                  value: (stats.data?.history ?? [])
+                    .filter((r) => r.type === ty && r.mode !== "free")
+                    .reduce((sum, r) => sum + Number(r.amount), 0),
+                  color: CHART_COLORS[i]!,
+                }))}
+              />
+            ) : (
+              <p className="text-muted-foreground text-sm">{t("x26.noIncome")}</p>
+            )}
+            <div className="mt-4 grid grid-cols-2 gap-2 text-center text-xs">
+              <div className="bg-muted rounded-xl p-2">
+                <p className="text-muted-foreground">{t("x26.libsTotal")}</p>
+                <p className="text-sm font-bold">{stats.data?.orgs.length ?? 0}</p>
+              </div>
+              <div className="bg-muted rounded-xl p-2">
+                <p className="text-muted-foreground">{t("x26.libsExpired")}</p>
+                <p className="text-sm font-bold">
+                  {Math.max(0, (stats.data?.orgs.length ?? 0) - metrics.active)}
+                </p>
+              </div>
             </div>
           </div>
         </section>
@@ -294,7 +324,7 @@ function Page() {
             <p className="text-muted-foreground mt-3 text-sm">{t("income.empty")}</p>
           </div>
         ) : (
-          <div className="bg-card shadow-soft overflow-x-auto rounded-[20px]">
+          <div className="bg-card shadow-soft relative overflow-x-auto rounded-[20px]">
             <table className="w-full min-w-[720px] text-left text-sm">
               <thead className="text-muted-foreground text-xs">
                 <tr className="border-b">

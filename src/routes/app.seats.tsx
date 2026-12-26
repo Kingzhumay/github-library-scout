@@ -319,7 +319,7 @@ function ChipRow<K extends string | number>({
       <div
         role="radiogroup"
         aria-label={label}
-        className="-mr-4 flex min-w-0 flex-1 gap-2 overflow-x-auto pr-4 pb-0.5"
+        className="lp-chip-scroll relative -mr-4 flex min-w-0 flex-1 gap-2 overflow-x-auto pr-4 pl-0.5"
       >
         {options.map((o) => (
           <button
@@ -331,8 +331,8 @@ function ChipRow<K extends string | number>({
             className={cn(
               "min-h-10 shrink-0 rounded-xl px-4 text-[13px] font-bold tracking-wide uppercase transition-colors",
               value === o.key
-                ? "bg-primary text-primary-foreground shadow-soft"
-                : "bg-card shadow-soft text-muted-foreground hover:text-foreground",
+                ? "bg-primary text-primary-foreground border border-transparent"
+                : "bg-card text-muted-foreground hover:text-foreground border border-black/5 dark:border-white/10",
             )}
           >
             {o.label}

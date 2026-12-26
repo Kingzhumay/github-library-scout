@@ -228,3 +228,15 @@ Agla: Step 13E-3 (referral discount on the Subscription page).
 - Abhi check nahi hua: Super Admin login par Payments/Offers ka "Database update needed" message gaya ya nahi.
 - Purana repo `Kingzhumay/librarypro-foundation` (Step 7b) stale hai — push mat karo.
 - Next: Step R2 photo setup (`06-r2-photos.md`), phir Step T live testing, phir Step L legal text.
+
+## Update 26 Dec 2026 — UI polish, student details, offer prices, income meter + graphs
+- Filter chip rows (Seats SHIFT/STATUS/DUES, Students, Expenses, Super Admin Expenses/Referrals): peeche ki grey line/band hatayi (`lp-chip-scroll` utility, shadow ki jagah halka border).
+- Date/time inputs: calendar icon ab hamesha box ke right edge par (`styles.css`).
+- Super Admin Analytics: history table ka wrapper `relative` — pehle sr-only span bahar nikal kar page 754px chauda kar deta tha, isse Delete history dialog aur page phone par squeezed dikhte the.
+- Smooth UI: button press scale, colour transitions, page fade-in, `overflow-x: clip`, reduced-motion respect.
+- Students: naam par tap ya 👁 button → Student details (photo, mobile, exam, pata, joined, status, seat, valid till, paid, due, bookings) + Call / WhatsApp / Edit student (`StudentDetailsDialog.tsx`).
+- Libraries → Extend: +1/3/7/15/30/90/180/365 din chips + "kitne bhi din" box + koi bhi date (trial ya paid; Free trial PaymentFields mein). `plan_expiry` date column hai, isliye time-of-day nahi.
+- Offers: card aur form dono par har plan ka list price → offer ke baad price + "Save ₹" (`OfferPrices.tsx`). Owner ke Announcements sheet mein running offers prices ke saath + "Is offer se renew karo" → `/app/subscription`.
+- Income meter (`IncomeMeter.tsx`, `meter-helpers.ts` + tests): owner Analytics (students × fee, capacity = seats × shifts) aur Super Admin Analytics (paying libraries × plan price). Graphs (`MoneyCharts.tsx`, recharts): income vs expense bars + profit area, Cash/UPI donut, expense category donut, Super Admin income-by-plan-type donut.
+- DB "Database update needed" (Super Admin Expenses): migration `20261226200000_platform_expenses_login_passwords.sql` live Supabase par abhi chalana baaki — SQL Editor mein run + `NOTIFY pgrst, 'reload schema';`. Koi naya migration nahi.
+- 34 test files / 232 tests, typecheck, lint, build pass. Live login se check baaki.

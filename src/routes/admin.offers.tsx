@@ -27,6 +27,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { addDays, formatDate, todayIST } from "@/lib/admin-data";
 import { formatINR } from "@/lib/booking-helpers";
+import { OfferPrices } from "@/components/admin/OfferPrices";
 import {
   OFFER_FIELDS,
   isMissingOffers,
@@ -55,7 +56,7 @@ export const Route = createFileRoute("/admin/offers")({
   component: Page,
 });
 
-type PlanOption = { id: string; name: string; active: boolean };
+type PlanOption = { id: string; name: string; active: boolean; price: number | string };
 type OffersResult = { ready: boolean; rows: OfferRow[] };
 
 const STATUS_STYLE: Record<OfferStatus, string> = {
@@ -101,7 +102,7 @@ function Page() {
       if (!supabase) return [];
       const { data, error } = await supabase
         .from("plans")
-        .select("id, name, active")
+        .select("id, name, active, price")
         .order("price");
       if (error) throw error;
       return (data ?? []) as PlanOption[];
@@ -206,6 +207,12 @@ function Page() {
                     ? t("offers.percentOff", { value: Number(offer.value) })
                     : t("offers.flatOff", { amount: formatINR(Number(offer.value)) })}
                 </p>
+                <OfferPrices
+                  kind={offer.kind}
+                  value={Number(offer.value)}
+                  plans={plans.data ?? []}
+                  planIds={planIds}
+                />
                 <dl className="grid gap-1.5 text-sm">
                   <div className="flex justify-between gap-3">
                     <dt className="text-muted-foreground">{t("offers.plans")}</dt>
@@ -479,6 +486,18 @@ function OfferDialog({
                 </label>
               ))}
             </fieldset>
+            <div className="grid gap-2">
+              <p className="text-sm font-medium">{t("x26.offerPrice.preview")}</p>
+              <OfferPrices
+                kind={form.kind}
+                value={Number(form.value)}
+                plans={planChoices}
+                planIds={form.plan_ids}
+              />
+              {!(Number(form.value) > 0) && (
+                <p className="text-muted-foreground text-xs">{t("x26.offerPrice.enter")}</p>
+              )}
+            </div>
             <div className="grid grid-cols-2 gap-4">
               <div className="grid min-w-0 gap-2">
                 <label htmlFor="offer-start" className="text-sm font-medium">

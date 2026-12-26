@@ -188,7 +188,7 @@ function Page() {
             <section className="space-y-4">
               <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
                 <div
-                  className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1"
+                  className="lp-chip-scroll relative -mx-1 flex gap-2 overflow-x-auto px-1"
                   role="group"
                   aria-label={t("adminReferrals.filterLabel")}
                 >
@@ -202,7 +202,7 @@ function Page() {
                         "min-h-10 shrink-0 rounded-full px-4 text-sm font-medium whitespace-nowrap transition-colors",
                         filter === f
                           ? "bg-primary text-primary-foreground"
-                          : "bg-card shadow-soft text-muted-foreground hover:text-foreground",
+                          : "bg-card text-muted-foreground hover:text-foreground border border-black/5 dark:border-white/10",
                       )}
                     >
                       {t(`adminReferrals.filter.${f}`)} · {count(f)}

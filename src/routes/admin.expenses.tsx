@@ -135,7 +135,7 @@ function Page() {
         </section>
       )}
 
-      <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1">
+      <div className="lp-chip-scroll relative -mx-4 flex gap-2 overflow-x-auto px-4">
         {(["all", ...PLATFORM_EXPENSE_CATEGORIES] as const).map((c) => (
           <button
             key={c}
@@ -144,7 +144,9 @@ function Page() {
             onClick={() => setCategory(c)}
             className={cn(
               "min-h-11 shrink-0 rounded-full px-4 text-sm font-semibold whitespace-nowrap",
-              category === c ? "bg-primary text-primary-foreground" : "bg-card shadow-soft",
+              category === c
+                ? "bg-primary text-primary-foreground"
+                : "bg-card border border-black/5 dark:border-white/10",
             )}
           >
             {c === "all" ? t("fees.all") : label(c)}

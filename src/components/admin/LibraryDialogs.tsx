@@ -120,6 +120,7 @@ export function ExtendExpiryDialog({
 }) {
   const { t, i18n } = useTranslation();
   const [date, setDate] = useState("");
+  const [customDays, setCustomDays] = useState("");
   const [payment, setPayment] = useState<PaymentDraft>(DEFAULT_PAYMENT);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -127,6 +128,7 @@ export function ExtendExpiryDialog({
   useEffect(() => {
     if (library) {
       setDate(extendFrom(library.plan_expiry, 30));
+      setCustomDays("");
       setPayment(DEFAULT_PAYMENT);
       setError(null);
     }
@@ -162,18 +164,39 @@ export function ExtendExpiryDialog({
               })}
           </DialogDescription>
         </DialogHeader>
-        <div className="flex flex-wrap gap-2">
-          {[30, 90, 180, 365].map((days) => (
+        <p className="text-muted-foreground text-xs">{t("x26.extend.help")}</p>
+        <div className="lp-chip-scroll relative -mx-1 flex gap-2 overflow-x-auto px-1">
+          {[1, 3, 7, 15, 30, 90, 180, 365].map((days) => (
             <Button
               key={days}
               type="button"
               variant="outline"
-              className="min-h-11 rounded-full"
+              className="min-h-11 shrink-0 rounded-full"
               onClick={() => library && setDate(extendFrom(library.plan_expiry, days))}
             >
               {t("libraries.plusDays", { days })}
             </Button>
           ))}
+        </div>
+        <div className="grid gap-2">
+          <label htmlFor="extend-days" className="text-sm font-medium">
+            {t("x26.extend.customDays")}
+          </label>
+          <Input
+            id="extend-days"
+            type="number"
+            inputMode="numeric"
+            min={1}
+            max={3650}
+            placeholder="45"
+            value={customDays}
+            onChange={(e) => {
+              setCustomDays(e.target.value);
+              const n = Math.floor(Number(e.target.value));
+              if (library && n >= 1 && n <= 3650) setDate(extendFrom(library.plan_expiry, n));
+            }}
+            className="min-h-11 rounded-xl"
+          />
         </div>
         <div className="grid gap-2">
           <label htmlFor="extend-date" className="text-sm font-medium">
