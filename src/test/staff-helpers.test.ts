@@ -117,3 +117,12 @@ describe("seat move and invoice helpers", () => {
     );
   });
 });
+
+describe("staffPhotoKeys", () => {
+  it("keeps staff photos inside the library's own folder", async () => {
+    const { staffPhotoKeys } = await import("@/lib/staff-helpers");
+    const k = staffPhotoKeys("org-1", "user-1");
+    expect(k.photo).toBe("org-1/staff/user-1.webp");
+    expect(k.thumb).toBe("org-1/staff/user-1_thumb.webp");
+  });
+});

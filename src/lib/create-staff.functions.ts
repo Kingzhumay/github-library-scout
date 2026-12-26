@@ -1,5 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+import { AwsClient } from "aws4fetch";
+import { READ_URL_TTL, UPLOAD_URL_TTL, r2ObjectUrl } from "@/lib/photo-helpers";
 import {
   STAFF_PERMS,
   createStaffInput,
@@ -9,6 +11,8 @@ import {
   planAllowsStaff,
   removeStaffInput,
   staffEmail,
+  staffPhotoInput,
+  staffPhotoKeys,
   updateStaffInput,
   type StaffCredentials,
   type StaffMember,
@@ -95,6 +99,52 @@ async function audit(ctx: OwnerCtx, action: string, entityId: string) {
   });
 }
 
+type R2 = { r2: AwsClient; account: string; bucket: string };
+
+/** Private R2 bucket (same secrets as student photos). null when not set up. */
+async function r2Config(): Promise<R2 | null> {
+  const [account, keyId, secret, bucket] = await Promise.all([
+    serverEnv("R2_ACCOUNT_ID"),
+    serverEnv("R2_ACCESS_KEY_ID"),
+    serverEnv("R2_SECRET_ACCESS_KEY"),
+    serverEnv("R2_BUCKET").then(async (v) => v ?? (await serverEnv("R2_BUCKET_NAME"))),
+  ]);
+  if (!account || !keyId || !secret || !bucket) return null;
+  const r2 = new AwsClient({
+    accessKeyId: keyId,
+    secretAccessKey: secret,
+    service: "s3",
+    region: "auto",
+  });
+  return { r2, account, bucket };
+}
+
+async function presign(c: R2, key: string, method: "PUT" | "GET", ttl: number) {
+  const url = new URL(r2ObjectUrl(c.account, c.bucket, key));
+  url.searchParams.set("X-Amz-Expires", String(ttl));
+  const signed = await c.r2.sign(new Request(url, { method }), { aws: { signQuery: true } });
+  return signed.url;
+}
+
+/** Deletes a staff member's photo + thumbnail. 404 (never uploaded) is fine. */
+async function deleteStaffPhoto(c: R2, orgId: string, userId: string): Promise<boolean> {
+  const keys = staffPhotoKeys(orgId, userId);
+  let ok = true;
+  for (const key of [keys.photo, keys.thumb]) {
+    const res = await c.r2.fetch(r2ObjectUrl(c.account, c.bucket, key), { method: "DELETE" });
+    if (!res.ok && res.status !== 404) ok = false;
+  }
+  return ok;
+}
+
+/** Marks (or clears) the photo on the login's app_metadata, keeping every other key. */
+async function setPhotoFlag(ctx: OwnerCtx, userId: string, on: boolean) {
+  const { data: u } = await ctx.admin.auth.admin.getUserById(userId);
+  const meta = { ...(u.user?.app_metadata ?? {}), photo_v: on ? Date.now() : null };
+  const { error } = await ctx.admin.auth.admin.updateUserById(userId, { app_metadata: meta });
+  if (error) throw new Error("LP_FAILED");
+}
+
 function pickPerms(p: StaffPerms): StaffPerms {
   const out = {} as StaffPerms;
   for (const k of STAFF_PERMS) out[k] = p[k] === true;
@@ -170,6 +220,8 @@ export const removeStaff = createServerFn({ method: "POST" })
     // Removing access must work even when the plan has expired.
     const ctx = await ownerContext(data.accessToken, false);
     await assertOwnStaff(ctx, data.userId);
+    const r2 = await r2Config();
+    if (r2) await deleteStaffPhoto(r2, ctx.orgId, data.userId); // best effort; never blocks removal
     await ctx.admin.from("staff_permissions").delete().eq("user_id", data.userId);
     await ctx.admin.from("profiles").delete().eq("user_id", data.userId);
     const { error } = await ctx.admin.auth.admin.deleteUser(data.userId);
@@ -195,19 +247,88 @@ export const listStaff = createServerFn({ method: "POST" })
       .select("*")
       .in("user_id", ids);
     const byId = new Map((perms ?? []).map((p) => [p.user_id as string, p]));
+    const r2 = await r2Config();
     const members = await Promise.all(
       (profiles ?? []).map(async (p): Promise<StaffMember> => {
         const userId = p.user_id as string;
         const { data: u } = await ctx.admin.auth.admin.getUserById(userId);
         const row = (byId.get(userId) ?? {}) as Partial<StaffPerms> & { branch_ids?: string[] };
+        const hasPhoto = typeof u.user?.app_metadata?.["photo_v"] === "number";
+        const keys = staffPhotoKeys(ctx.orgId, userId);
+        const [photoUrl, thumbUrl] =
+          hasPhoto && r2
+            ? await Promise.all([
+                presign(r2, keys.photo, "GET", READ_URL_TTL),
+                presign(r2, keys.thumb, "GET", READ_URL_TTL),
+              ])
+            : [null, null];
         return {
           userId,
           mobile: mobileFromEmail(u.user?.email),
           branchIds: row.branch_ids ?? [],
           perms: pickPerms(row as StaffPerms),
           mustChangePassword: p.must_change_password === true,
+          photoUrl,
+          thumbUrl,
         };
       }),
     );
     return members.sort((a, b) => a.mobile.localeCompare(b.mobile));
+  });
+
+/** Owner gives a staff member a fresh temporary password; they must change it on next login. */
+export const resetStaffPassword = createServerFn({ method: "POST" })
+  .validator((input: unknown) => removeStaffInput.parse(input))
+  .handler(async ({ data }): Promise<{ success: true; credentials: StaffCredentials }> => {
+    const ctx = await ownerContext(data.accessToken);
+    await assertOwnStaff(ctx, data.userId);
+    const password = generateStaffPassword();
+    const { data: updated, error } = await ctx.admin.auth.admin.updateUserById(data.userId, {
+      password,
+    });
+    if (error || !updated.user) {
+      console.error("reset-staff-password failed", error);
+      throw new Error("LP_FAILED");
+    }
+    await ctx.admin
+      .from("profiles")
+      .update({ must_change_password: true })
+      .eq("user_id", data.userId);
+    await audit(ctx, "reset_staff_password", data.userId);
+    return {
+      success: true,
+      credentials: { mobile: mobileFromEmail(updated.user.email), password },
+    };
+  });
+
+/** Signed PUT URLs (10 min) for a staff photo + thumbnail, already compressed in the browser. */
+export const prepareStaffPhotoUpload = createServerFn({ method: "POST" })
+  .validator((input: unknown) => removeStaffInput.parse(input))
+  .handler(async ({ data }) => {
+    const ctx = await ownerContext(data.accessToken);
+    await assertOwnStaff(ctx, data.userId);
+    const r2 = await r2Config();
+    if (!r2) throw new Error("LP_NOT_CONFIGURED");
+    const keys = staffPhotoKeys(ctx.orgId, data.userId);
+    const [photoUrl, thumbUrl] = await Promise.all([
+      presign(r2, keys.photo, "PUT", UPLOAD_URL_TTL),
+      presign(r2, keys.thumb, "PUT", UPLOAD_URL_TTL),
+    ]);
+    return { photoUrl, thumbUrl };
+  });
+
+/** After upload: has=true marks the photo; has=false deletes it from R2 and clears the mark. */
+export const saveStaffPhoto = createServerFn({ method: "POST" })
+  .validator((input: unknown) => staffPhotoInput.parse(input))
+  .handler(async ({ data }): Promise<{ success: true }> => {
+    const ctx = await ownerContext(data.accessToken);
+    await assertOwnStaff(ctx, data.userId);
+    if (!data.has) {
+      const r2 = await r2Config();
+      if (!r2) throw new Error("LP_NOT_CONFIGURED");
+      if (!(await deleteStaffPhoto(r2, ctx.orgId, data.userId))) throw new Error("LP_FAILED");
+    }
+    await setPhotoFlag(ctx, data.userId, data.has);
+    await audit(ctx, data.has ? "staff_photo_set" : "staff_photo_removed", data.userId);
+    return { success: true };
   });

@@ -1,7 +1,10 @@
 import { createFileRoute } from "@tanstack/react-router";
 import {
+  Camera,
   Check,
   Copy,
+  ImageOff,
+  KeyRound,
   Loader2,
   Lock,
   MessageCircle,
@@ -11,7 +14,7 @@ import {
   Trash2,
   UserCog,
 } from "lucide-react";
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -85,6 +88,11 @@ function Page() {
   const [editing, setEditing] = useState<Editing | null>(null);
   const [removing, setRemoving] = useState<StaffMember | null>(null);
   const [busy, setBusy] = useState(false);
+  const [resetting, setResetting] = useState<StaffMember | null>(null);
+  const [resetCreds, setResetCreds] = useState<StaffCredentials | null>(null);
+  const [photoBusy, setPhotoBusy] = useState<string | null>(null);
+  const photoInput = useRef<HTMLInputElement>(null);
+  const photoTarget = useRef<string | null>(null);
 
   if (isLoading || !role) {
     return (
@@ -131,8 +139,69 @@ function Page() {
     }
   };
 
+  const confirmReset = async () => {
+    if (!resetting) return;
+    setBusy(true);
+    try {
+      setResetCreds(await actions.resetPassword(resetting.userId));
+      setResetting(null);
+    } catch (err) {
+      toast.error(t(`staff.err.${staffErrorCode(err)}`));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const pickPhoto = (userId: string) => {
+    photoTarget.current = userId;
+    photoInput.current?.click();
+  };
+
+  const onPhoto = async (e: ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    const userId = photoTarget.current;
+    if (!file || !userId) return;
+    if (!file.type.startsWith("image/")) return void toast.error(t("students.photo.notImage"));
+    setPhotoBusy(userId);
+    try {
+      await actions.setPhoto(userId, file);
+      toast.success(t("staff.photoSaved"));
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : "";
+      toast.error(
+        msg.includes("LP_") && !msg.includes("LP_TOO_BIG")
+          ? t(`staff.err.${staffErrorCode(err)}`)
+          : t("students.photo.compressFailed"),
+      );
+    } finally {
+      setPhotoBusy(null);
+    }
+  };
+
+  const removePhoto = async (userId: string) => {
+    setPhotoBusy(userId);
+    try {
+      await actions.removePhoto(userId);
+      toast.success(t("staff.photoRemoved"));
+    } catch (err) {
+      toast.error(t(`staff.err.${staffErrorCode(err)}`));
+    } finally {
+      setPhotoBusy(null);
+    }
+  };
+
   return (
     <div className="space-y-5">
+      <input
+        ref={photoInput}
+        type="file"
+        accept="image/*"
+        className="hidden"
+        aria-hidden
+        tabIndex={-1}
+        onChange={onPhoto}
+      />
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
           <h1 className="text-2xl font-bold tracking-tight">{t("staff.title")}</h1>
@@ -180,8 +249,22 @@ function Page() {
           return (
             <li key={m.userId} className="bg-card shadow-soft rounded-[20px] p-4">
               <div className="flex items-start gap-3">
-                <div className="bg-brand-gradient text-brand-foreground flex size-11 shrink-0 items-center justify-center rounded-full">
-                  <UserCog className="size-5" strokeWidth={1.75} aria-hidden />
+                <div className="bg-brand-gradient text-brand-foreground relative flex size-11 shrink-0 items-center justify-center overflow-hidden rounded-full">
+                  {m.thumbUrl ? (
+                    <img
+                      src={m.thumbUrl}
+                      alt={t("staff.photoOf", { mobile: m.mobile })}
+                      className="size-full object-cover"
+                      loading="lazy"
+                    />
+                  ) : (
+                    <UserCog className="size-5" strokeWidth={1.75} aria-hidden />
+                  )}
+                  {photoBusy === m.userId && (
+                    <span className="absolute inset-0 flex items-center justify-center bg-black/40">
+                      <Loader2 className="size-4 animate-spin text-white" aria-hidden />
+                    </span>
+                  )}
                 </div>
                 <div className="min-w-0 flex-1">
                   <p className="font-semibold">+91 {m.mobile || "—"}</p>
@@ -217,6 +300,32 @@ function Page() {
                     >
                       <Pencil className="size-4" strokeWidth={1.75} aria-hidden />
                       {t("staff.edit")}
+                    </DropdownMenuItem>
+                    <DropdownMenuItem
+                      className="min-h-11 gap-3 rounded-lg"
+                      disabled={!limits.writable || photoBusy === m.userId}
+                      onSelect={() => pickPhoto(m.userId)}
+                    >
+                      <Camera className="size-4" strokeWidth={1.75} aria-hidden />
+                      {m.photoUrl ? t("staff.photoChange") : t("staff.photoAdd")}
+                    </DropdownMenuItem>
+                    {m.photoUrl && (
+                      <DropdownMenuItem
+                        className="min-h-11 gap-3 rounded-lg"
+                        disabled={!limits.writable || photoBusy === m.userId}
+                        onSelect={() => void removePhoto(m.userId)}
+                      >
+                        <ImageOff className="size-4" strokeWidth={1.75} aria-hidden />
+                        {t("staff.photoRemove")}
+                      </DropdownMenuItem>
+                    )}
+                    <DropdownMenuItem
+                      className="min-h-11 gap-3 rounded-lg"
+                      disabled={!limits.writable}
+                      onSelect={() => setResetting(m)}
+                    >
+                      <KeyRound className="size-4" strokeWidth={1.75} aria-hidden />
+                      {t("staff.resetPassword")}
                     </DropdownMenuItem>
                     <DropdownMenuItem
                       className="text-destructive min-h-11 gap-3 rounded-lg"
@@ -255,6 +364,45 @@ function Page() {
         onCreate={actions.create}
         onUpdate={actions.update}
       />
+
+      <AlertDialog open={!!resetting} onOpenChange={(o) => !o && !busy && setResetting(null)}>
+        <AlertDialogContent className="rounded-[20px]">
+          <AlertDialogHeader>
+            <AlertDialogTitle>{t("staff.resetTitle")}</AlertDialogTitle>
+            <AlertDialogDescription>
+              {t("staff.resetHelp", { mobile: resetting?.mobile ?? "" })}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter className="gap-2">
+            <AlertDialogCancel className="min-h-11 rounded-full" disabled={busy}>
+              {t("libraries.cancel")}
+            </AlertDialogCancel>
+            <AlertDialogAction
+              className="min-h-11 rounded-full"
+              disabled={busy}
+              onClick={(e) => {
+                e.preventDefault();
+                void confirmReset();
+              }}
+            >
+              {busy && <Loader2 className="animate-spin" aria-hidden />}
+              {t("staff.resetConfirm")}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
+      <Dialog open={!!resetCreds} onOpenChange={(o) => !o && setResetCreds(null)}>
+        <DialogContent closeLabel={t("libraries.close")} className={dialogClass}>
+          {resetCreds && (
+            <CredsView
+              creds={resetCreds}
+              title={t("staff.resetDoneTitle")}
+              onDone={() => setResetCreds(null)}
+            />
+          )}
+        </DialogContent>
+      </Dialog>
 
       <AlertDialog open={!!removing} onOpenChange={(o) => !o && !busy && setRemoving(null)}>
         <AlertDialogContent className="rounded-[20px]">
@@ -306,13 +454,11 @@ function StaffDialog({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [creds, setCreds] = useState<StaffCredentials | null>(null);
-  const [copied, setCopied] = useState(false);
 
   useEffect(() => {
     if (!editing) return;
     setError(null);
     setCreds(null);
-    setCopied(false);
     if (editing.mode === "edit") {
       setMobile(editing.member.mobile);
       setBranchIds(editing.member.branchIds);
@@ -348,25 +494,6 @@ function StaffDialog({
     }
   };
 
-  const loginUrl = typeof window !== "undefined" ? `${window.location.origin}/login` : "";
-  const credText = creds
-    ? t("staff.waMsg", {
-        mobile: creds.mobile,
-        password: creds.password,
-        url: loginUrl,
-        interpolation: { escapeValue: false },
-      })
-    : "";
-
-  const copy = async () => {
-    try {
-      await navigator.clipboard.writeText(credText);
-      setCopied(true);
-    } catch {
-      toast.error(t("staff.copyFailed"));
-    }
-  };
-
   const toggleBranch = (id: string, on: boolean) =>
     setBranchIds((cur) => (on ? [...new Set([...cur, id])] : cur.filter((x) => x !== id)));
 
@@ -374,38 +501,7 @@ function StaffDialog({
     <Dialog open={!!editing} onOpenChange={(o) => !o && !busy && onClose()}>
       <DialogContent closeLabel={t("libraries.close")} className={dialogClass}>
         {creds ? (
-          <div className="space-y-4">
-            <DialogHeader className="pr-6 text-left">
-              <DialogTitle>{t("staff.createdTitle")}</DialogTitle>
-              <DialogDescription>{t("staff.createdHelp")}</DialogDescription>
-            </DialogHeader>
-            <dl className="bg-muted grid gap-2 rounded-2xl p-4 font-mono text-sm">
-              <div className="flex justify-between gap-3">
-                <dt className="text-muted-foreground font-sans">{t("staff.mobile")}</dt>
-                <dd className="font-semibold">{creds.mobile}</dd>
-              </div>
-              <div className="flex justify-between gap-3">
-                <dt className="text-muted-foreground font-sans">{t("staff.password")}</dt>
-                <dd className="font-semibold">{creds.password}</dd>
-              </div>
-            </dl>
-            <p className="text-muted-foreground text-xs">{t("staff.changeNote")}</p>
-            <div className="grid gap-2 sm:grid-cols-2">
-              <Button variant="outline" className="min-h-11 w-full rounded-full" onClick={copy}>
-                {copied ? <Check aria-hidden /> : <Copy strokeWidth={1.75} aria-hidden />}
-                {copied ? t("staff.copied") : t("staff.copy")}
-              </Button>
-              <Button asChild className="min-h-11 w-full min-w-0 rounded-full">
-                <a href={whatsappUrl(creds.mobile, credText)} target="_blank" rel="noreferrer">
-                  <MessageCircle strokeWidth={1.75} aria-hidden />
-                  {t("staff.whatsapp")}
-                </a>
-              </Button>
-            </div>
-            <Button variant="ghost" className="min-h-11 w-full rounded-full" onClick={onClose}>
-              {t("fees.done")}
-            </Button>
-          </div>
+          <CredsView creds={creds} title={t("staff.createdTitle")} onDone={onClose} />
         ) : (
           <form onSubmit={onSubmit} className="space-y-4" noValidate>
             <DialogHeader className="pr-6 text-left">
@@ -494,5 +590,70 @@ function StaffDialog({
         )}
       </DialogContent>
     </Dialog>
+  );
+}
+
+/** Mobile + temporary password, shown once, with Copy and WhatsApp share. */
+function CredsView({
+  creds,
+  title,
+  onDone,
+}: {
+  creds: StaffCredentials;
+  title: string;
+  onDone: () => void;
+}) {
+  const { t } = useTranslation();
+  const [copied, setCopied] = useState(false);
+  const loginUrl = typeof window !== "undefined" ? `${window.location.origin}/login` : "";
+  const credText = t("staff.waMsg", {
+    mobile: creds.mobile,
+    password: creds.password,
+    url: loginUrl,
+    interpolation: { escapeValue: false },
+  });
+
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(credText);
+      setCopied(true);
+    } catch {
+      toast.error(t("staff.copyFailed"));
+    }
+  };
+
+  return (
+    <div className="space-y-4">
+      <DialogHeader className="pr-6 text-left">
+        <DialogTitle>{title}</DialogTitle>
+        <DialogDescription>{t("staff.createdHelp")}</DialogDescription>
+      </DialogHeader>
+      <dl className="bg-muted grid gap-2 rounded-2xl p-4 font-mono text-sm">
+        <div className="flex justify-between gap-3">
+          <dt className="text-muted-foreground font-sans">{t("staff.mobile")}</dt>
+          <dd className="font-semibold">{creds.mobile}</dd>
+        </div>
+        <div className="flex justify-between gap-3">
+          <dt className="text-muted-foreground font-sans">{t("staff.password")}</dt>
+          <dd className="font-semibold">{creds.password}</dd>
+        </div>
+      </dl>
+      <p className="text-muted-foreground text-xs">{t("staff.changeNote")}</p>
+      <div className="grid gap-2 sm:grid-cols-2">
+        <Button variant="outline" className="min-h-11 w-full rounded-full" onClick={copy}>
+          {copied ? <Check aria-hidden /> : <Copy strokeWidth={1.75} aria-hidden />}
+          {copied ? t("staff.copied") : t("staff.copy")}
+        </Button>
+        <Button asChild className="min-h-11 w-full min-w-0 rounded-full">
+          <a href={whatsappUrl(creds.mobile, credText)} target="_blank" rel="noreferrer">
+            <MessageCircle strokeWidth={1.75} aria-hidden />
+            {t("staff.whatsapp")}
+          </a>
+        </Button>
+      </div>
+      <Button variant="ghost" className="min-h-11 w-full rounded-full" onClick={onDone}>
+        {t("fees.done")}
+      </Button>
+    </div>
   );
 }

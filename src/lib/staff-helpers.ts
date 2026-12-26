@@ -100,6 +100,18 @@ export const removeStaffInput = z.object({
   accessToken: z.string().min(1),
   userId: z.uuid(),
 });
+export const staffPhotoInput = z.object({
+  accessToken: z.string().min(1),
+  userId: z.uuid(),
+  has: z.boolean(),
+});
+
+/** Staff photos live in the library's own R2 folder, so deleting a library removes them too. */
+export function staffPhotoKeys(orgId: string, userId: string) {
+  const base = `${orgId}/staff/${userId}`;
+  return { photo: `${base}.webp`, thumb: `${base}_thumb.webp` };
+}
+
 export const listStaffInput = z.object({ accessToken: z.string().min(1) });
 
 export type StaffMember = {
@@ -108,6 +120,9 @@ export type StaffMember = {
   branchIds: string[];
   perms: StaffPerms;
   mustChangePassword: boolean;
+  /** Signed R2 URLs (1 hour) when the staff member has a photo. */
+  photoUrl: string | null;
+  thumbUrl: string | null;
 };
 export type StaffCredentials = { mobile: string; password: string };
 
