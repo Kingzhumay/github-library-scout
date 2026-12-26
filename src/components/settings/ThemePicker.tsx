@@ -26,7 +26,7 @@ export function ThemePicker({ compact = false }: { compact?: boolean }) {
   return (
     <div className="space-y-2">
       <div
-        className={cn("flex flex-wrap gap-3", compact && "justify-between gap-1")}
+        className={cn(compact ? "grid w-fit grid-cols-3 gap-3 p-1" : "flex flex-wrap gap-3")}
         role="radiogroup"
       >
         {ACCENTS.map((a) => (
@@ -38,12 +38,18 @@ export function ThemePicker({ compact = false }: { compact?: boolean }) {
             aria-label={t(`menu.accent.${a}`)}
             aria-checked={accent === a}
             onClick={() => {
+              // Picking the starred default means "follow the default" again.
+              if (a === def) {
+                setState(resetToDefaultAccent());
+                setOwn(false);
+                return;
+              }
               setAccent(a);
               setState(a);
               setOwn(true);
             }}
             className={cn(
-              "bg-brand-gradient relative size-9 rounded-full transition-transform active:scale-90",
+              "bg-brand-gradient relative size-9 shrink-0 rounded-full transition-transform active:scale-90",
               accent === a && "ring-foreground ring-offset-background ring-2 ring-offset-2",
             )}
           >
