@@ -83,3 +83,33 @@ export async function syncTotalSeats(branchId: string): Promise<void> {
     .eq("id", branchId);
   if (upErr) throw upErr;
 }
+
+export type SeatDue = { kind: "regular" | "general" | "trial"; balance_due: number };
+
+/** Fee status for each active booking of the branch (Paid / Unpaid / Trial on seat cards). */
+export function useSeatDues(branchId: string | undefined) {
+  return useQuery({
+    queryKey: ["dues", "seats", branchId],
+    enabled: !!branchId,
+    staleTime: STALE,
+    queryFn: async (): Promise<Record<string, SeatDue>> => {
+      const supabase = getSupabase();
+      if (!supabase) return {};
+      const { data, error } = await supabase
+        .from("booking_balances")
+        .select("booking_id, kind, balance_due")
+        .eq("branch_id", branchId!)
+        .eq("status", "active")
+        .limit(3000);
+      if (error) throw error;
+      const out: Record<string, SeatDue> = {};
+      for (const r of (data ?? []) as {
+        booking_id: string;
+        kind: SeatDue["kind"];
+        balance_due: number | string;
+      }[])
+        out[r.booking_id] = { kind: r.kind, balance_due: Number(r.balance_due) || 0 };
+      return out;
+    },
+  });
+}

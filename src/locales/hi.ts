@@ -1,6 +1,12 @@
 import type { Translation } from "./en";
 
 export const hi: Translation = {
+  settingsPage: {
+    manage: "प्रबंधन",
+    account: "खाता",
+    appearance: "दिखावट",
+    branch: "लाइब्रेरी और ब्रांच की जानकारी",
+  },
   nav: {
     home: "होम",
     seats: "सीटें",
@@ -14,6 +20,7 @@ export const hi: Translation = {
     offers: "ऑफ़र",
     payments: "पेमेंट",
     referrals: "रेफ़रल",
+    settings: "सेटिंग्स",
   },
   actions: {
     title: "त्वरित कार्य",
@@ -37,6 +44,7 @@ export const hi: Translation = {
     settings: "सेटिंग्स",
     colourTheme: "रंग थीम",
     accent: {
+      teal: "टील",
       orange: "नारंगी",
       blue: "नीला",
       green: "हरा",
@@ -357,6 +365,22 @@ export const hi: Translation = {
     errOverlap: "यह समय {{name}} ({{time}}) से टकराता है। शिफ्ट आपस में नहीं टकरा सकतीं।",
   },
   seats: {
+    filled: "भरी",
+    vacantStat: "ख़ाली",
+    studentsStat: "छात्र",
+    seatsStat: "सीटें",
+    shiftRow: "शिफ्ट",
+    statusRow: "स्थिति",
+    duesRow: "फ़ीस",
+    all: "सभी",
+    occupied: "भरी हुई",
+    paid: "जमा",
+    unpaid: "बाकी",
+    trial: "ट्रायल",
+    fullDay: "पूरा दिन",
+    addMore: "{{name}} में और सीटें जोड़ें",
+    editBranch: "ब्रांच का नाम और जानकारी बदलें",
+    noMatch: "इन फ़िल्टर से कोई सीट नहीं मिली।",
     addAnother: "इस सीट पर एक और छात्र जोड़ें",
     addAnotherHelp: "इसी सीट पर दूसरी शिफ्ट के लिए।",
     move: {

@@ -15,17 +15,16 @@ function Tab({ item }: { item: NavItem }) {
       activeOptions={{ exact: true }}
       aria-current={active ? "page" : undefined}
       className={cn(
-        "flex h-full min-w-0 flex-col items-center justify-center gap-1 transition-colors duration-200",
+        "flex h-[60px] min-w-0 flex-col items-center justify-center gap-1 transition-colors duration-200",
         active ? "text-primary" : "text-muted-foreground",
       )}
     >
       <span
         className={cn(
           "relative flex h-8 w-12 items-center justify-center rounded-full transition-colors duration-200",
-          active && "bg-primary/12",
         )}
       >
-        <item.icon className="size-[22px]" strokeWidth={active ? 2.1 : 1.75} aria-hidden />
+        <item.icon className="size-6" strokeWidth={active ? 2.2 : 1.75} aria-hidden />
         {item.badge ? (
           <span
             data-testid="fees-badge"
@@ -37,7 +36,7 @@ function Tab({ item }: { item: NavItem }) {
       </span>
       <span
         className={cn(
-          "max-w-full truncate text-[10.5px] leading-none tracking-tight",
+          "max-w-full truncate text-[11.5px] leading-none tracking-tight",
           active ? "font-bold" : "font-medium",
         )}
       >
@@ -62,14 +61,14 @@ export function PillNav({
   const keyboardOpen = useKeyboardOpen();
   if (keyboardOpen) return null;
   const tabs = items.filter((i) => !i.sidebarOnly);
-  // Tabs share the bar equally; the "+" floats above it on the right so
+  // Full-width flat bar; tabs share it equally. The "+" floats above it on the right so
   // nothing gets squeezed or cut off, whatever the number of tabs.
   return (
     <>
       <nav
         aria-label="Main"
         className={cn(
-          "border-pill-border bg-card/90 shadow-pill fixed inset-x-3 bottom-[calc(0.75rem+env(safe-area-inset-bottom))] z-[60] mx-auto grid h-[68px] max-w-md items-center rounded-[26px] border px-1.5 backdrop-blur-xl",
+          "bg-card/95 fixed inset-x-0 bottom-0 z-[60] grid h-[calc(64px+env(safe-area-inset-bottom))] items-start border-t pt-1 pb-[env(safe-area-inset-bottom)] shadow-[0_-4px_18px_rgb(0_0_0/0.05)] backdrop-blur-xl",
           className,
         )}
         style={{ gridTemplateColumns: `repeat(${Math.max(1, tabs.length)}, minmax(0, 1fr))` }}
@@ -83,7 +82,7 @@ export function PillNav({
         aria-label={open ? t("actions.close") : t("actions.open")}
         aria-expanded={open}
         onClick={onToggle}
-        className="bg-brand-gradient text-brand-foreground shadow-glow fixed right-[max(1rem,calc(50%-14rem+0.25rem))] bottom-[calc(0.75rem+68px+0.875rem+env(safe-area-inset-bottom))] z-[61] flex size-14 items-center justify-center rounded-full transition-transform duration-200 active:scale-95"
+        className="bg-brand-gradient text-brand-foreground shadow-glow fixed right-[max(1rem,calc(50%-14rem+0.25rem))] bottom-[calc(64px+1rem+env(safe-area-inset-bottom))] z-[61] flex size-14 items-center justify-center rounded-full transition-transform duration-200 active:scale-95"
       >
         <Plus
           className={cn("size-7 transition-transform duration-200", open && "rotate-45")}

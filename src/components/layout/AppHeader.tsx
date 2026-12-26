@@ -67,7 +67,7 @@ export function AppHeader({ role }: { role: Role }) {
   const { t, i18n } = useTranslation();
   const navigate = useNavigate();
   const [dark, setDarkState] = useState(false);
-  const [accent, setAccentState] = useState<Accent>("orange");
+  const [accent, setAccentState] = useState<Accent>("teal");
   useEffect(() => {
     setDarkState(isDark());
     setAccentState(getAccent());

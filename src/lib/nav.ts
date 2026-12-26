@@ -2,6 +2,10 @@ import {
   Armchair,
   BadgePercent,
   BarChart3,
+  CreditCard,
+  LayoutDashboard,
+  LayoutGrid,
+  Settings,
   Building2,
   CalendarPlus,
   Gift,
@@ -23,6 +27,7 @@ export type NavPath =
   | "/app/students"
   | "/app/fees"
   | "/app/analytics"
+  | "/app/settings"
   | "/admin"
   | "/admin/plans"
   | "/admin/offers"
@@ -43,11 +48,12 @@ export type QuickAction = { labelKey: string; icon: LucideIcon };
 export type Role = "owner" | "admin";
 
 export const OWNER_TABS: readonly NavItem[] = [
-  { to: "/app", labelKey: "nav.home", icon: Home },
-  { to: "/app/seats", labelKey: "nav.seats", icon: Armchair },
+  { to: "/app", labelKey: "nav.home", icon: LayoutDashboard },
   { to: "/app/students", labelKey: "nav.students", icon: Users },
-  { to: "/app/fees", labelKey: "nav.fees", icon: Wallet },
+  { to: "/app/seats", labelKey: "nav.seats", icon: LayoutGrid },
+  { to: "/app/fees", labelKey: "nav.payments", icon: CreditCard },
   { to: "/app/analytics", labelKey: "nav.analytics", icon: BarChart3 },
+  { to: "/app/settings", labelKey: "nav.settings", icon: Settings },
 ];
 
 export const ADMIN_TABS: readonly NavItem[] = [

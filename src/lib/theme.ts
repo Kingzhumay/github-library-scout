@@ -1,6 +1,6 @@
 export const THEME_KEY = "lp-theme";
 export const ACCENT_KEY = "lp-accent";
-export const ACCENTS = ["orange", "blue", "green", "purple", "rose"] as const;
+export const ACCENTS = ["teal", "orange", "blue", "green", "purple", "rose"] as const;
 export type Accent = (typeof ACCENTS)[number];
 
 // Runs before paint so the saved or system theme applies without a flash.
@@ -21,7 +21,7 @@ export function setDark(dark: boolean): void {
 
 export function getAccent(): Accent {
   const a = document.documentElement.getAttribute("data-accent");
-  return (ACCENTS as readonly string[]).includes(a ?? "") ? (a as Accent) : "orange";
+  return (ACCENTS as readonly string[]).includes(a ?? "") ? (a as Accent) : "teal";
 }
 
 export function setAccent(accent: Accent): void {

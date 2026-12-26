@@ -1,6 +1,12 @@
 import type { Translation } from "./en";
 
 export const hinglish: Translation = {
+  settingsPage: {
+    manage: "Manage",
+    account: "Account",
+    appearance: "Look",
+    branch: "Library aur branch details",
+  },
   nav: {
     home: "Home",
     seats: "Seats",
@@ -14,6 +20,7 @@ export const hinglish: Translation = {
     offers: "Offers",
     payments: "Payments",
     referrals: "Referrals",
+    settings: "Settings",
   },
   actions: {
     title: "Jaldi kaam",
@@ -37,6 +44,7 @@ export const hinglish: Translation = {
     settings: "Settings",
     colourTheme: "Colour theme",
     accent: {
+      teal: "Teal",
       orange: "Orange",
       blue: "Blue",
       green: "Green",
@@ -360,6 +368,22 @@ export const hinglish: Translation = {
     errOverlap: "Ye time {{name}} ({{time}}) se takra raha hai. Shifts overlap nahi ho sakti.",
   },
   seats: {
+    filled: "Filled",
+    vacantStat: "Khaali",
+    studentsStat: "Students",
+    seatsStat: "Seats",
+    shiftRow: "Shift",
+    statusRow: "Status",
+    duesRow: "Fees",
+    all: "Sab",
+    occupied: "Bhari",
+    paid: "Paid",
+    unpaid: "Baaki",
+    trial: "Trial",
+    fullDay: "Full day",
+    addMore: "{{name}} mein aur seats jodo",
+    editBranch: "Branch ka naam aur details badlo",
+    noMatch: "In filters se koi seat nahi mili.",
     addAnother: "Is seat par ek aur student add karo",
     addAnotherHelp: "Isi seat par doosri shift ke liye.",
     move: {

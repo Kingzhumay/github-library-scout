@@ -176,3 +176,39 @@ export function seatsForMove<S extends { id: string; seat_no: string }>(
     )
     .sort((a, b) => compareSeatNo(a.seat_no, b.seat_no));
 }
+
+export type DuesStatus = "paid" | "unpaid" | "trial";
+export type DuesFilter = "all" | DuesStatus;
+export type OccupancyFilter = "all" | "vacant" | "occupied";
+
+/** Fee status of one booking: trial bookings are "trial", any balance left is "unpaid". */
+export function duesStatus(due: { kind: string; balance_due: number } | undefined): DuesStatus {
+  if (due?.kind === "trial") return "trial";
+  return due && due.balance_due > 0 ? "unpaid" : "paid";
+}
+
+/** Seat card shift label: "full" when the booking covers every shift, else the shift names. */
+export function shiftLabel(
+  mask: number,
+  shifts: Pick<ShiftRow, "bit" | "name">[],
+): "full" | string {
+  const day = fullMask(shifts);
+  if (day > 0 && (mask & day) === day) return "full";
+  return shifts
+    .filter((s) => (mask & s.bit) !== 0)
+    .map((s) => s.name)
+    .join(" + ");
+}
+
+/** Does a seat pass the Status / Dues chips? `statuses` = fee status of each person on it. */
+export function seatMatches(
+  occupied: boolean,
+  statuses: DuesStatus[],
+  occ: OccupancyFilter,
+  dues: DuesFilter,
+): boolean {
+  if (occ === "vacant" && occupied) return false;
+  if (occ === "occupied" && !occupied) return false;
+  if (dues !== "all") return occupied && statuses.includes(dues);
+  return true;
+}

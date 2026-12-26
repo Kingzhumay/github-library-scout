@@ -1,4 +1,10 @@
 export const en = {
+  settingsPage: {
+    manage: "Manage",
+    account: "Account",
+    appearance: "Appearance",
+    branch: "Library & branch details",
+  },
   nav: {
     home: "Home",
     seats: "Seats",
@@ -12,6 +18,7 @@ export const en = {
     offers: "Offers",
     payments: "Payments",
     referrals: "Referrals",
+    settings: "Settings",
   },
   actions: {
     title: "Quick actions",
@@ -35,6 +42,7 @@ export const en = {
     settings: "Settings",
     colourTheme: "Colour theme",
     accent: {
+      teal: "Teal",
       orange: "Orange",
       blue: "Blue",
       green: "Green",
@@ -356,6 +364,22 @@ export const en = {
     errOverlap: "This time overlaps {{name}} ({{time}}). Shifts can't overlap.",
   },
   seats: {
+    filled: "Filled",
+    vacantStat: "Vacant",
+    studentsStat: "Students",
+    seatsStat: "Seats",
+    shiftRow: "Shift",
+    statusRow: "Status",
+    duesRow: "Dues",
+    all: "All",
+    occupied: "Occupied",
+    paid: "Paid",
+    unpaid: "Unpaid",
+    trial: "Trial",
+    fullDay: "Full day",
+    addMore: "Add more seats to {{name}}",
+    editBranch: "Edit branch name and details",
+    noMatch: "No seats match these filters.",
     addAnother: "Add another student to this seat",
     addAnotherHelp: "For a different shift on the same seat.",
     move: {
