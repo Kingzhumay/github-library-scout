@@ -19,6 +19,7 @@ import {
   type StaffPerms,
 } from "@/lib/staff-helpers";
 import { serverEnv } from "@/lib/server-env";
+import { rememberPassword } from "@/lib/login-passwords";
 
 const todayIST = () => new Date(Date.now() + 330 * 60 * 1000).toISOString().slice(0, 10);
 
@@ -189,6 +190,7 @@ export const createStaff = createServerFn({ method: "POST" })
       });
       if (permError) throw permError;
       await audit(ctx, "create_staff", userId);
+      await rememberPassword(ctx.admin, userId, password, ctx.ownerId);
     } catch (err) {
       console.error("create-staff failed", err);
       await ctx.admin.auth.admin.deleteUser(userId); // cascades profile + permissions
@@ -295,6 +297,7 @@ export const resetStaffPassword = createServerFn({ method: "POST" })
       .update({ must_change_password: true })
       .eq("user_id", data.userId);
     await audit(ctx, "reset_staff_password", data.userId);
+    await rememberPassword(ctx.admin, data.userId, password, ctx.ownerId);
     return {
       success: true,
       credentials: { mobile: mobileFromEmail(updated.user.email), password },

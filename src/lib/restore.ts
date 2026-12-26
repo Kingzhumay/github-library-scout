@@ -22,7 +22,8 @@ export type RestoreGroupKey =
   | "bookings"
   | "payments"
   | "expenses"
-  | "waitlist";
+  | "waitlist"
+  | "adminExpenses";
 
 export type RestoreGroup = {
   key: RestoreGroupKey;
@@ -39,6 +40,7 @@ export const RESTORE_GROUPS: RestoreGroup[] = [
   { key: "offers", tables: ["offers"], needs: [], adminOnly: true },
   { key: "announcements", tables: ["announcements"], needs: [], adminOnly: true },
   { key: "settings", tables: ["platform_settings"], needs: [], adminOnly: true },
+  { key: "adminExpenses", tables: ["platform_expenses"], needs: [], adminOnly: true },
   { key: "libraries", tables: ["organizations"], needs: ["plans"], adminOnly: true },
   { key: "income", tables: ["plan_history"], needs: ["libraries"], adminOnly: true },
   {
@@ -85,6 +87,7 @@ export const RESTORE_ORDER = [
   "plan_history",
   "payment_requests",
   "referral_rewards",
+  "platform_expenses",
 ] as const;
 
 export const RESTORE_CHUNK = 100;

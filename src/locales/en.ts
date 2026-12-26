@@ -6,6 +6,7 @@ export const en = {
     branch: "Library & branch details",
   },
   nav: {
+    logins: "Logins",
     home: "Home",
     seats: "Seats",
     students: "Students",
@@ -789,6 +790,9 @@ export const en = {
     },
   },
   expenses: {
+    edit: "Edit expense",
+    entries: "Entries this month",
+    monthTotal: "Spent this month",
     add: "Add expense",
     addHelp: "Record money spent for this branch.",
     category: "Category",
@@ -991,6 +995,9 @@ export const en = {
     },
   },
   analytics: {
+    expensesBy: "Expenses by category",
+    noExpenses: "No expenses in this period.",
+    openExpenses: "Open Expenses",
     refunds: {
       title: "Refunds",
       refunded: "Refunded to students ({{count}})",
@@ -1665,6 +1672,7 @@ export const en = {
     fileLibrary: "Library backup",
     selectAll: "Select all",
     groups: {
+      adminExpenses: "Super Admin expenses",
       plans: "Plans",
       offers: "Offers",
       announcements: "Announcements",
@@ -1743,6 +1751,128 @@ export const en = {
     comingSoon: "Coming in a later step",
     placeholder: "This screen will be built in a later step.",
     language: "Language",
+  },
+  aIncome: {
+    title: "Analytics & Income",
+    subtitle: "Plan income, your expenses and profit in one place.",
+    income: "Income",
+    openExpenses: "Open Expenses",
+    profitAll: "Profit (all time)",
+    profitMonth: "Profit this month",
+    spentMonth: "Expenses this month",
+    trend: "Income vs expenses, last 6 months",
+  },
+  aSettings: {
+    subtitle: "Platform controls for all libraries.",
+    platformTheme: "Default theme for everyone",
+    platformThemeHelp:
+      "Every library and staff phone uses this colour unless they picked their own. Orange is the built-in default.",
+    builtIn: "built-in",
+    defaultSaved: "Default theme set to {{name}}",
+    myTheme: "My colour theme",
+    support: "Support",
+    contact: "Your WhatsApp number (shown to owners for help)",
+    contactHelp: "Owners see this on Help, plan renewal and the join page.",
+    contactInvalid: "Enter a 10-digit mobile number.",
+    powers: "Super Admin powers",
+    changeMine: "Change my password",
+  },
+  pexp: {
+    subtitle: "Your own business costs: server, domain, marketing and more.",
+    month: "Spent in this month",
+    allTime: "Spent all time",
+    cat: {
+      hosting: "Server / hosting",
+      domain: "Domain",
+      marketing: "Marketing / ads",
+      salary: "Salary",
+      software: "Software / tools",
+      phone: "Phone / internet",
+      travel: "Travel",
+      other: "Other",
+    },
+  },
+  logins: {
+    title: "Logins & passwords",
+    subtitle:
+      "Every owner and staff login. See the last password you or the owner gave, or set a new one.",
+    search: "Search name, mobile or library",
+    who: {
+      all: "All",
+      owner: "Owners",
+      staff: "Staff",
+    },
+    role: {
+      owner: "Owner",
+      staff: "Staff",
+    },
+    mustChange: "Must change",
+    edit: "Change",
+    copy: "Copy",
+    ownPassword:
+      "They set their own password. It is locked and can't be seen; tap Change to give a new one.",
+    setOn: "Given on {{date}}",
+    empty: "No logins found.",
+    editTitle: "New password for {{name}}",
+    editHelp: "The old password stops working right away. Leave empty to make one automatically.",
+    mustChangeLabel: "Ask them to set their own password after signing in",
+    doneHelp:
+      "Share these with them. You can see this password on the Logins page until they set their own.",
+    message:
+      "Your LibraryPro login was updated.\nMobile: {{mobile}}\nNew password: {{password}}\nSign in: {{url}}",
+  },
+  monthPick: {
+    prev: "Previous month",
+    next: "Next month",
+  },
+  dbUpdate: {
+    title: "Database update needed",
+    help: "Run the 26 Dec migration file in Supabase SQL Editor, then run: NOTIFY pgrst, 'reload schema';",
+  },
+  themePick: {
+    defaultIs: "Default: {{name}}",
+    useDefault: "Use default theme",
+  },
+  backupInfo: {
+    title: "What is in this backup?",
+    included: "Included in the file",
+    excluded: "Not in the file",
+    safe: "How it stays safe",
+    in: {
+      library: "Library details and branches",
+      setup: "Shifts, seats and fee plans",
+      students: "Students (including the recycle bin)",
+      bookings: "Bookings and freezes",
+      fees: "Fees, refunds and receipt numbers",
+      expenses: "Library expenses",
+      waitlist: "Waitlist",
+      staffPerms: "Staff permissions",
+      plan: "Plan history, plan payments and referral rewards",
+      allLibraries: "All libraries",
+      plans: "Plans",
+      offersAnn: "Offers and announcements",
+      settings: "Platform settings (contact number, default theme)",
+      adminExpenses: "Super Admin expenses",
+    },
+    out: {
+      logins: {
+        what: "Login accounts and passwords",
+        safe: "They stay in Supabase login storage, locked (hashed). If one is lost, set a new password from Logins or Staff.",
+      },
+      photos: {
+        what: "Student photo files (only their link is saved)",
+        safe: "Photos stay in Cloudflare R2 photo storage. Restoring a student brings the link back, so the photo shows again.",
+      },
+      audit: {
+        what: "Activity log",
+        safe: "Kept in the database for 90 days, separate from backups.",
+      },
+      reads: {
+        what: "Which announcements were read",
+        safe: "Not needed: at worst an announcement shows as unread again.",
+      },
+    },
+    note: "Your data stays in the online database; this file is an extra copy. Restore only adds what is missing and never changes what is there.",
   },
 };
 

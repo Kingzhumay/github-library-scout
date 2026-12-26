@@ -76,7 +76,7 @@ export function useAnalyticsData(branchId: string | undefined, enabled: boolean)
           .limit(MAX_ROWS),
         supabase
           .from("expenses")
-          .select("amount, spent_on")
+          .select("amount, spent_on, category")
           .eq("branch_id", branchId!)
           .gte("spent_on", from)
           .lte("spent_on", today)

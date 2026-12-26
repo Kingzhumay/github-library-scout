@@ -140,21 +140,25 @@ export function useAdminContact() {
   });
 }
 
-/** All expenses of the current month (for totals and category breakdown). */
-export function useMonthExpenses(branchId: string | undefined, enabled = true) {
+/** All expenses of one month "YYYY-MM" (default: this month) for totals and breakdown. */
+export function useMonthExpenses(branchId: string | undefined, enabled = true, ym?: string) {
   return useQuery({
-    queryKey: ["expenses", branchId, "month"],
+    queryKey: ["expenses", branchId, "month", ym ?? "current"],
     enabled: !!branchId && enabled,
     staleTime: STALE,
     queryFn: async (): Promise<ExpenseRow[]> => {
       const supabase = getSupabase();
       if (!supabase) return [];
-      const today = todayIST();
+      const start = ym ? `${ym}-01` : monthStart(todayIST());
+      const [y, m] = start.split("-").map(Number) as [number, number];
+      const next = new Date(Date.UTC(y, m, 1)).toISOString().slice(0, 10);
       const { data, error } = await supabase
         .from("expenses")
         .select("id, branch_id, category, amount, mode, spent_on, note")
         .eq("branch_id", branchId!)
-        .gte("spent_on", monthStart(today))
+        .gte("spent_on", start)
+        .lt("spent_on", next)
+        .order("spent_on", { ascending: false })
         .limit(5000);
       if (error) throw error;
       return (data ?? []) as ExpenseRow[];
@@ -167,9 +171,10 @@ export function useExpenses(
   category: string,
   page: number,
   enabled = true,
+  ym?: string,
 ) {
   return useQuery({
-    queryKey: ["expenses", branchId, "list", category, page],
+    queryKey: ["expenses", branchId, "list", category, page, ym ?? "all"],
     enabled: !!branchId && enabled,
     staleTime: STALE,
     placeholderData: keepPreviousData,
@@ -181,6 +186,12 @@ export function useExpenses(
         .select("id, branch_id, category, amount, mode, spent_on, note", { count: "exact" })
         .eq("branch_id", branchId!);
       if (category !== "all") q = q.eq("category", category);
+      if (ym) {
+        const [y, m] = ym.split("-").map(Number) as [number, number];
+        q = q
+          .gte("spent_on", `${ym}-01`)
+          .lt("spent_on", new Date(Date.UTC(y, m, 1)).toISOString().slice(0, 10));
+      }
       const from = page * EXPENSES_PAGE_SIZE;
       const { data, error, count } = await q
         .order("spent_on", { ascending: false })

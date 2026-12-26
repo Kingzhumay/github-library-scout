@@ -8,6 +8,7 @@ export const hinglish: Translation = {
     branch: "Library aur branch details",
   },
   nav: {
+    logins: "Logins",
     home: "Home",
     seats: "Seats",
     students: "Students",
@@ -792,6 +793,9 @@ export const hinglish: Translation = {
     },
   },
   expenses: {
+    edit: "Expense edit karo",
+    entries: "Is mahine ki entries",
+    monthTotal: "Is mahine ka kharcha",
     add: "Kharcha jodo",
     addHelp: "Is branch ka kharcha record karo.",
     category: "Category",
@@ -988,6 +992,9 @@ export const hinglish: Translation = {
     },
   },
   analytics: {
+    expensesBy: "Category wise kharcha",
+    noExpenses: "Is time mein koi kharcha nahi.",
+    openExpenses: "Expenses kholo",
     refunds: {
       title: "Refunds",
       refunded: "Students ko refund ({{count}})",
@@ -1666,6 +1673,7 @@ export const hinglish: Translation = {
     fileLibrary: "Library backup",
     selectAll: "Sab chuno",
     groups: {
+      adminExpenses: "Super Admin expenses",
       plans: "Plans",
       offers: "Offers",
       announcements: "Announcements",
@@ -1744,5 +1752,126 @@ export const hinglish: Translation = {
     comingSoon: "Yeh baad ke step mein aayega",
     placeholder: "Yeh screen baad ke step mein banegi.",
     language: "Bhasha",
+  },
+  aIncome: {
+    title: "Analytics & Income",
+    subtitle: "Plan ki income, aapka kharcha aur profit ek jagah.",
+    income: "Income",
+    openExpenses: "Expenses kholo",
+    profitAll: "Profit (ab tak)",
+    profitMonth: "Is mahine profit",
+    spentMonth: "Is mahine kharcha",
+    trend: "Income vs kharcha, pichhle 6 mahine",
+  },
+  aSettings: {
+    subtitle: "Sab libraries ke liye platform controls.",
+    platformTheme: "Sabke liye default theme",
+    platformThemeHelp:
+      "Har library aur staff ka phone yahi rang use karega, jab tak unhone apna rang na chuna ho. Orange built-in default hai.",
+    builtIn: "built-in",
+    defaultSaved: "Default theme {{name}} set ho gayi",
+    myTheme: "Meri colour theme",
+    support: "Support",
+    contact: "Aapka WhatsApp number (owners ko help ke liye dikhega)",
+    contactHelp: "Owners ise Help, plan renew aur join page par dekhte hain.",
+    contactInvalid: "10 digit ka mobile number daalo.",
+    powers: "Super Admin powers",
+    changeMine: "Mera password badlo",
+  },
+  pexp: {
+    subtitle: "Aapke apne business ke kharche: server, domain, marketing wagera.",
+    month: "Is mahine kharcha",
+    allTime: "Ab tak ka kharcha",
+    cat: {
+      hosting: "Server / hosting",
+      domain: "Domain",
+      marketing: "Marketing / ads",
+      salary: "Salary",
+      software: "Software / tools",
+      phone: "Phone / internet",
+      travel: "Travel",
+      other: "Other",
+    },
+  },
+  logins: {
+    title: "Logins & passwords",
+    subtitle:
+      "Har owner aur staff ka login. Aapka ya owner ka diya last password dekho, ya naya set karo.",
+    search: "Naam, mobile ya library search karo",
+    who: {
+      all: "Sab",
+      owner: "Owners",
+      staff: "Staff",
+    },
+    role: {
+      owner: "Owner",
+      staff: "Staff",
+    },
+    mustChange: "Badalna zaroori",
+    edit: "Badlo",
+    copy: "Copy",
+    ownPassword:
+      "Inhone apna password khud rakha hai. Woh lock hai, dikh nahi sakta; naya dene ke liye Badlo dabao.",
+    setOn: "{{date}} ko diya",
+    empty: "Koi login nahi mila.",
+    editTitle: "{{name}} ka naya password",
+    editHelp: "Purana password turant band ho jayega. Khaali chhodo to apne-aap banega.",
+    mustChangeLabel: "Sign in ke baad apna password rakhne ko bolo",
+    doneHelp: "Yeh unhe bhejo. Jab tak woh apna password na rakhein, yeh Logins page par dikhega.",
+    message:
+      "Aapka LibraryPro login update hua.\nMobile: {{mobile}}\nNaya password: {{password}}\nSign in: {{url}}",
+  },
+  monthPick: {
+    prev: "Pichhla mahina",
+    next: "Agla mahina",
+  },
+  dbUpdate: {
+    title: "Database update chahiye",
+    help: "Supabase SQL Editor mein 26 Dec wali migration file chalao, phir chalao: NOTIFY pgrst, 'reload schema';",
+  },
+  themePick: {
+    defaultIs: "Default: {{name}}",
+    useDefault: "Default theme use karo",
+  },
+  backupInfo: {
+    title: "Is backup mein kya hai?",
+    included: "File mein shaamil",
+    excluded: "File mein nahi",
+    safe: "Yeh kaise safe rehta hai",
+    in: {
+      library: "Library details aur branches",
+      setup: "Shifts, seats aur fee plans",
+      students: "Students (recycle bin ke saath)",
+      bookings: "Bookings aur freezes",
+      fees: "Fees, refunds aur receipt numbers",
+      expenses: "Library ke expenses",
+      waitlist: "Waitlist",
+      staffPerms: "Staff permissions",
+      plan: "Plan history, plan payments aur referral rewards",
+      allLibraries: "Saari libraries",
+      plans: "Plans",
+      offersAnn: "Offers aur announcements",
+      settings: "Platform settings (contact number, default theme)",
+      adminExpenses: "Super Admin expenses",
+    },
+    out: {
+      logins: {
+        what: "Login accounts aur passwords",
+        safe: "Yeh Supabase login storage mein lock (hashed) rehte hain. Kho jaaye to Logins ya Staff se naya password do.",
+      },
+      photos: {
+        what: "Student photo files (sirf link save hota hai)",
+        safe: "Photos Cloudflare R2 storage mein rehti hain. Student restore karne par link wapas aata hai aur photo phir dikhti hai.",
+      },
+      audit: {
+        what: "Activity log",
+        safe: "Database mein 90 din alag se rehta hai.",
+      },
+      reads: {
+        what: "Kaunsa announcement padha gaya",
+        safe: "Zaroori nahi: zyada se zyada announcement phir unread dikhega.",
+      },
+    },
+    note: "Aapka data online database mein rehta hai; yeh file ek extra copy hai. Restore sirf missing cheezein jodta hai, jo hai use nahi badalta.",
   },
 };

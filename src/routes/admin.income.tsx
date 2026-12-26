@@ -1,4 +1,4 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { Link, createFileRoute } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import {
   BadgeCheck,
@@ -13,6 +13,7 @@ import {
   Sparkles,
   TrendingUp,
   Trash2,
+  Wallet,
 } from "lucide-react";
 import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
@@ -57,11 +58,13 @@ import {
 } from "@/lib/income-queries";
 import { getSupabase } from "@/lib/supabase";
 import { cn } from "@/lib/utils";
+import { ymLabel } from "@/components/settings/MonthStepper";
+import { NeedsMigration, lastYms, monthTotal, usePlatformExpenses } from "@/lib/platform-expenses";
 
 export const Route = createFileRoute("/admin/income")({
   head: () => ({
     meta: [
-      { title: "Income | LibraryPro" },
+      { title: "Analytics & Income | LibraryPro" },
       { name: "description", content: "Income from library plans." },
       { property: "og:title", content: "Income | LibraryPro" },
       { property: "og:description", content: "Income from library plans." },
@@ -112,6 +115,23 @@ function Page() {
     };
   }, [stats.data]);
 
+  const pexp = usePlatformExpenses();
+  const money = useMemo(() => {
+    const h = stats.data?.history ?? [];
+    const e = pexp.data ?? [];
+    const now = todayIST().slice(0, 7);
+    const spentAll = e.reduce((sum, r) => sum + Number(r.amount), 0);
+    const spentMonth = monthTotal(e, now);
+    const trend = lastYms(todayIST()).map((ym) => ({
+      ym,
+      income: monthRevenue(h, ym),
+      spent: monthTotal(e, ym),
+    }));
+    return { spentAll, spentMonth, trend };
+  }, [stats.data, pexp.data]);
+  const expensesReady = !(pexp.error instanceof NeedsMigration);
+  const trendMax = Math.max(1, ...money.trend.flatMap((p) => [p.income, p.spent]));
+
   const rows = history.data?.rows ?? [];
   const total = history.data?.total ?? 0;
   const pages = Math.max(1, Math.ceil(total / INCOME_PAGE_SIZE));
@@ -120,8 +140,8 @@ function Page() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="min-w-0">
-          <h1 className="text-2xl font-bold tracking-tight">{t("nav.income")}</h1>
-          <p className="text-muted-foreground mt-2 text-sm">{t("income.subtitle")}</p>
+          <h1 className="text-2xl font-bold tracking-tight">{t("aIncome.title")}</h1>
+          <p className="text-muted-foreground mt-2 text-sm">{t("aIncome.subtitle")}</p>
         </div>
         <Button
           onClick={() => setOpen(true)}
@@ -166,6 +186,83 @@ function Page() {
             </>
           )}
         </div>
+      )}
+
+      {!stats.isLoading && !stats.isError && (
+        <section className="grid gap-3 lg:grid-cols-3">
+          <div className="bg-card shadow-soft rounded-[20px] p-4 lg:col-span-1">
+            <div className="text-muted-foreground flex items-center gap-2 text-xs font-medium">
+              <Wallet className="size-4" strokeWidth={1.75} aria-hidden />
+              {t("aIncome.profitMonth")}
+            </div>
+            <p
+              className={cn(
+                "mt-2 text-3xl font-bold tracking-tight",
+                metrics.month - money.spentMonth >= 0
+                  ? "text-emerald-600 dark:text-emerald-400"
+                  : "text-destructive",
+              )}
+            >
+              {formatINR(metrics.month - money.spentMonth)}
+            </p>
+            <div className="mt-3 space-y-1 text-sm">
+              <div className="flex justify-between">
+                <span className="text-muted-foreground">{t("income.month")}</span>
+                <span className="font-semibold">{formatINR(metrics.month)}</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-muted-foreground">{t("aIncome.spentMonth")}</span>
+                <span className="font-semibold">
+                  {expensesReady ? formatINR(money.spentMonth) : "—"}
+                </span>
+              </div>
+              <div className="flex justify-between border-t pt-1">
+                <span className="text-muted-foreground">{t("aIncome.profitAll")}</span>
+                <span className="font-semibold">{formatINR(metrics.total - money.spentAll)}</span>
+              </div>
+            </div>
+            <Link
+              to="/admin/expenses"
+              className="text-primary mt-3 inline-flex min-h-10 items-center text-sm font-semibold"
+            >
+              {expensesReady ? t("aIncome.openExpenses") : t("dbUpdate.title")} →
+            </Link>
+          </div>
+          <div className="bg-card shadow-soft rounded-[20px] p-4 lg:col-span-2">
+            <p className="text-muted-foreground text-xs font-medium">{t("aIncome.trend")}</p>
+            <div className="text-muted-foreground mt-2 mb-3 flex gap-4 text-xs">
+              <span className="flex items-center gap-1.5">
+                <span className="bg-primary size-2.5 rounded-full" aria-hidden />
+                {t("aIncome.income")}
+              </span>
+              <span className="flex items-center gap-1.5">
+                <span className="bg-destructive/70 size-2.5 rounded-full" aria-hidden />
+                {t("menu.expenses")}
+              </span>
+            </div>
+            <div className="flex h-40 items-end gap-2" role="img" aria-label={t("aIncome.trend")}>
+              {money.trend.map((p) => (
+                <div key={p.ym} className="flex h-full flex-1 flex-col items-center gap-1">
+                  <div className="flex w-full flex-1 items-end justify-center gap-1">
+                    <div
+                      className="bg-primary w-1/3 rounded-t-md"
+                      style={{ height: `${Math.round((p.income / trendMax) * 100)}%` }}
+                      title={formatINR(p.income)}
+                    />
+                    <div
+                      className="bg-destructive/70 w-1/3 rounded-t-md"
+                      style={{ height: `${Math.round((p.spent / trendMax) * 100)}%` }}
+                      title={formatINR(p.spent)}
+                    />
+                  </div>
+                  <span className="text-muted-foreground text-[11px]">
+                    {ymLabel(p.ym, i18n.language, "short")}
+                  </span>
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
       )}
 
       <ReceivingCard />

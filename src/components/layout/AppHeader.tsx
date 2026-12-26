@@ -38,7 +38,8 @@ import {
 import { LANGUAGES, setLanguage, type LanguageCode } from "@/lib/i18n";
 import type { Role } from "@/lib/nav";
 import { cn } from "@/lib/utils";
-import { ACCENTS, getAccent, isDark, setAccent, setDark, type Accent } from "@/lib/theme";
+import { isDark, setDark } from "@/lib/theme";
+import { ThemePicker } from "@/components/settings/ThemePicker";
 import { signOut } from "@/lib/auth";
 import { useBranch } from "@/lib/branch-context";
 import { Logo } from "./Logo";
@@ -67,10 +68,8 @@ export function AppHeader({ role }: { role: Role }) {
   const { t, i18n } = useTranslation();
   const navigate = useNavigate();
   const [dark, setDarkState] = useState(false);
-  const [accent, setAccentState] = useState<Accent>("teal");
   useEffect(() => {
     setDarkState(isDark());
-    setAccentState(getAccent());
   }, []);
 
   const { branches, branch, setBranchId, setSettingsOpen, isOwner, perms, limits, limitsReady } =
@@ -200,7 +199,14 @@ export function AppHeader({ role }: { role: Role }) {
                 key={m.key}
                 className={itemClass}
                 onSelect={() => {
-                  if (role === "owner" && m.key === "menu.settings") setSettingsOpen(true);
+                  if (role === "admin" && m.key === "menu.settings")
+                    void navigate({ to: "/admin/settings" });
+                  else if (role === "admin" && m.key === "menu.analytics")
+                    void navigate({ to: "/admin/income" });
+                  else if (role === "admin" && m.key === "menu.expenses")
+                    void navigate({ to: "/admin/expenses" });
+                  else if (role === "owner" && m.key === "menu.settings")
+                    void navigate({ to: "/app/settings" });
                   else if (role === "owner" && m.key === "menu.expenses")
                     void navigate({ to: "/app/expenses" });
                   else if (role === "owner" && m.key === "menu.analytics")
@@ -277,28 +283,7 @@ export function AppHeader({ role }: { role: Role }) {
               <p className="text-muted-foreground mb-2 text-xs font-semibold">
                 {t("menu.colourTheme")}
               </p>
-              <div className="flex items-center justify-between gap-1" role="radiogroup">
-                {ACCENTS.map((a) => (
-                  <button
-                    key={a}
-                    type="button"
-                    role="radio"
-                    aria-checked={accent === a}
-                    aria-label={t(`menu.accent.${a}`)}
-                    data-accent={a}
-                    onClick={() => {
-                      setAccent(a);
-                      setAccentState(a);
-                    }}
-                    className={cn(
-                      "bg-brand-gradient size-9 rounded-full transition-transform active:scale-90",
-                      accent === a
-                        ? "ring-foreground ring-offset-popover ring-2 ring-offset-2"
-                        : "opacity-90",
-                    )}
-                  />
-                ))}
-              </div>
+              <ThemePicker compact />
             </div>
             <DropdownMenuSeparator />
             <DropdownMenuItem

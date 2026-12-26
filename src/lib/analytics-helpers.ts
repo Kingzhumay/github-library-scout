@@ -9,7 +9,7 @@ export type AnalyticsRange = (typeof ANALYTICS_RANGES)[number];
 export const TREND_MONTHS = 6;
 
 export type AnalyticsPayment = { amount: number | string; mode: PaymentMode; paid_on: string };
-export type AnalyticsExpense = { amount: number | string; spent_on: string };
+export type AnalyticsExpense = { amount: number | string; spent_on: string; category?: string };
 export type AnalyticsStudent = {
   joined_on: string;
   status: "active" | "left";

@@ -10,7 +10,7 @@ import {
   CalendarPlus,
   Gift,
   Home,
-  IndianRupee,
+  KeyRound,
   Layers,
   Megaphone,
   MessageCircle,
@@ -34,7 +34,10 @@ export type NavPath =
   | "/admin/payments"
   | "/admin/announce"
   | "/admin/income"
-  | "/admin/referrals";
+  | "/admin/referrals"
+  | "/admin/expenses"
+  | "/admin/logins"
+  | "/admin/settings";
 
 export type NavItem = {
   to: NavPath;
@@ -60,10 +63,13 @@ export const ADMIN_TABS: readonly NavItem[] = [
   { to: "/admin", labelKey: "nav.libraries", icon: Building2 },
   { to: "/admin/payments", labelKey: "nav.payments", icon: Receipt },
   { to: "/admin/plans", labelKey: "nav.plans", icon: Layers },
-  { to: "/admin/offers", labelKey: "nav.offers", icon: BadgePercent },
+  { to: "/admin/offers", labelKey: "nav.offers", icon: BadgePercent, sidebarOnly: true },
   { to: "/admin/announce", labelKey: "nav.announce", icon: Megaphone },
-  { to: "/admin/income", labelKey: "nav.income", icon: IndianRupee },
+  { to: "/admin/income", labelKey: "nav.analytics", icon: BarChart3 },
+  { to: "/admin/expenses", labelKey: "menu.expenses", icon: Receipt, sidebarOnly: true },
+  { to: "/admin/logins", labelKey: "nav.logins", icon: KeyRound, sidebarOnly: true },
   { to: "/admin/referrals", labelKey: "nav.referrals", icon: Gift, sidebarOnly: true },
+  { to: "/admin/settings", labelKey: "nav.settings", icon: Settings },
 ];
 
 /** Super Admin tabs with the pending owner payments badge on Payments. */

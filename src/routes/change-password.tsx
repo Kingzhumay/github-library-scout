@@ -66,6 +66,8 @@ function ChangePasswordPage() {
         .update({ must_change_password: false })
         .eq("user_id", auth.user.id);
       if (flagError) return setError(t("auth.networkError"));
+      // They picked their own password now: forget the one the admin/owner gave.
+      await supabase.from("login_passwords").delete().eq("user_id", auth.user.id);
       toast(t("auth.passwordChanged"));
       const p = await fetchMyProfile();
       void navigate({ to: p ? homeFor(p) : "/login", replace: true });

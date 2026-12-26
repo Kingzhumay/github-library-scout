@@ -1,4 +1,4 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { Link, createFileRoute } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import {
   Armchair,
@@ -6,6 +6,7 @@ import {
   ArrowUpRight,
   GraduationCap,
   Lock,
+  Receipt,
   RefreshCw,
   TrendingUp,
   Users,
@@ -43,6 +44,7 @@ import { RefundsCard } from "@/components/owner/RefundsCard";
 import { useShifts } from "@/lib/branch-queries";
 import { formatINR } from "@/lib/booking-helpers";
 import { cn } from "@/lib/utils";
+import { byCategory } from "@/lib/home-helpers";
 
 export const Route = createFileRoute("/app/analytics")({
   head: () => ({
@@ -124,7 +126,7 @@ function Locked({ title, help }: { title: string; help: string }) {
 function Page() {
   const { t, i18n } = useTranslation();
   const qc = useQueryClient();
-  const { branch, role, limits, isLoading, isError, isOwner } = useBranch();
+  const { branch, role, limits, isLoading, isError, isOwner, perms } = useBranch();
   const [range, setRange] = useState<AnalyticsRange>("this");
   const perm = useAnalyticsPermission(role);
   const allowed = limits.analytics && perm.data === true;
@@ -178,6 +180,9 @@ function Page() {
   const max = trendMax(trend);
   const occ = shiftOccupancy(shifts.data ?? [], d?.running ?? [], branch.total_seats);
   const exams = d ? examBreakdown(d.students) : [];
+  const spentBy = byCategory(
+    expenses.map((e) => ({ category: e.category ?? "other", amount: Number(e.amount) })),
+  );
 
   const refresh = () => {
     void qc.invalidateQueries({ queryKey: ["analytics"] });
@@ -271,6 +276,35 @@ function Page() {
                 <span className="ml-auto font-semibold">{formatINR(spent)}</span>
               </div>
             </div>
+          </Card>
+
+          <Card icon={Receipt} title={t("analytics.expensesBy")}>
+            {spentBy.length === 0 ? (
+              <p className="text-muted-foreground text-sm">{t("analytics.noExpenses")}</p>
+            ) : (
+              spentBy.map((b) => (
+                <div key={b.category} className="mb-2 last:mb-0">
+                  <div className="mb-1 flex justify-between text-sm">
+                    <span>{t(`expenses.cat.${b.category}`)}</span>
+                    <span className="font-semibold">
+                      {formatINR(b.total)} · {spent > 0 ? Math.round((b.total / spent) * 100) : 0}%
+                    </span>
+                  </div>
+                  <Bar
+                    pct={spent > 0 ? Math.round((b.total / spent) * 100) : 0}
+                    className="bg-destructive/70"
+                  />
+                </div>
+              ))
+            )}
+            {perms.can_view_expenses && (
+              <Link
+                to="/app/expenses"
+                className="text-primary mt-3 inline-flex min-h-10 items-center text-sm font-semibold"
+              >
+                {t("analytics.openExpenses")} →
+              </Link>
+            )}
           </Card>
 
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">

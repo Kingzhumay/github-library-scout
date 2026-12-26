@@ -6,6 +6,7 @@ import {
   type OwnerCredentials,
 } from "@/lib/owner-credentials";
 import { serverEnv } from "@/lib/server-env";
+import { rememberPassword } from "@/lib/login-passwords";
 
 /**
  * Super admin sets a new password for a library owner who forgot theirs.
@@ -70,6 +71,7 @@ export const resetOwnerPassword = createServerFn({ method: "POST" })
       .update({ must_change_password: data.mustChange })
       .eq("user_id", owner.user_id as string);
 
+    await rememberPassword(admin, owner.user_id as string, password, caller.user.id);
     await admin.from("audit_log").insert({
       org_id: data.orgId,
       user_id: caller.user.id,

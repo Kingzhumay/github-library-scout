@@ -20,11 +20,14 @@ import { Route as TermsRouteImport } from './routes/terms'
 import { Route as AdminIndexRouteImport } from './routes/admin.index'
 import { Route as AdminAnnounceRouteImport } from './routes/admin.announce'
 import { Route as AdminBackupRouteImport } from './routes/admin.backup'
+import { Route as AdminExpensesRouteImport } from './routes/admin.expenses'
 import { Route as AdminIncomeRouteImport } from './routes/admin.income'
+import { Route as AdminLoginsRouteImport } from './routes/admin.logins'
 import { Route as AdminOffersRouteImport } from './routes/admin.offers'
 import { Route as AdminPaymentsRouteImport } from './routes/admin.payments'
 import { Route as AdminPlansRouteImport } from './routes/admin.plans'
 import { Route as AdminReferralsRouteImport } from './routes/admin.referrals'
+import { Route as AdminSettingsRouteImport } from './routes/admin.settings'
 import { Route as AppIndexRouteImport } from './routes/app.index'
 import { Route as AppAnalyticsRouteImport } from './routes/app.analytics'
 import { Route as AppBackupRouteImport } from './routes/app.backup'
@@ -93,9 +96,19 @@ const AdminBackupRoute = AdminBackupRouteImport.update({
   path: '/backup',
   getParentRoute: () => AdminRoute,
 } as any)
+const AdminExpensesRoute = AdminExpensesRouteImport.update({
+  id: '/expenses',
+  path: '/expenses',
+  getParentRoute: () => AdminRoute,
+} as any)
 const AdminIncomeRoute = AdminIncomeRouteImport.update({
   id: '/income',
   path: '/income',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminLoginsRoute = AdminLoginsRouteImport.update({
+  id: '/logins',
+  path: '/logins',
   getParentRoute: () => AdminRoute,
 } as any)
 const AdminOffersRoute = AdminOffersRouteImport.update({
@@ -116,6 +129,11 @@ const AdminPlansRoute = AdminPlansRouteImport.update({
 const AdminReferralsRoute = AdminReferralsRouteImport.update({
   id: '/referrals',
   path: '/referrals',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminSettingsRoute = AdminSettingsRouteImport.update({
+  id: '/settings',
+  path: '/settings',
   getParentRoute: () => AdminRoute,
 } as any)
 const AppIndexRoute = AppIndexRouteImport.update({
@@ -190,11 +208,14 @@ export interface FileRoutesByFullPath {
   '/terms': typeof TermsRoute
   '/admin/announce': typeof AdminAnnounceRoute
   '/admin/backup': typeof AdminBackupRoute
+  '/admin/expenses': typeof AdminExpensesRoute
   '/admin/income': typeof AdminIncomeRoute
+  '/admin/logins': typeof AdminLoginsRoute
   '/admin/offers': typeof AdminOffersRoute
   '/admin/payments': typeof AdminPaymentsRoute
   '/admin/plans': typeof AdminPlansRoute
   '/admin/referrals': typeof AdminReferralsRoute
+  '/admin/settings': typeof AdminSettingsRoute
   '/app/analytics': typeof AppAnalyticsRoute
   '/app/backup': typeof AppBackupRoute
   '/app/expenses': typeof AppExpensesRoute
@@ -218,11 +239,14 @@ export interface FileRoutesByTo {
   '/terms': typeof TermsRoute
   '/admin/announce': typeof AdminAnnounceRoute
   '/admin/backup': typeof AdminBackupRoute
+  '/admin/expenses': typeof AdminExpensesRoute
   '/admin/income': typeof AdminIncomeRoute
+  '/admin/logins': typeof AdminLoginsRoute
   '/admin/offers': typeof AdminOffersRoute
   '/admin/payments': typeof AdminPaymentsRoute
   '/admin/plans': typeof AdminPlansRoute
   '/admin/referrals': typeof AdminReferralsRoute
+  '/admin/settings': typeof AdminSettingsRoute
   '/app/analytics': typeof AppAnalyticsRoute
   '/app/backup': typeof AppBackupRoute
   '/app/expenses': typeof AppExpensesRoute
@@ -249,11 +273,14 @@ export interface FileRoutesById {
   '/terms': typeof TermsRoute
   '/admin/announce': typeof AdminAnnounceRoute
   '/admin/backup': typeof AdminBackupRoute
+  '/admin/expenses': typeof AdminExpensesRoute
   '/admin/income': typeof AdminIncomeRoute
+  '/admin/logins': typeof AdminLoginsRoute
   '/admin/offers': typeof AdminOffersRoute
   '/admin/payments': typeof AdminPaymentsRoute
   '/admin/plans': typeof AdminPlansRoute
   '/admin/referrals': typeof AdminReferralsRoute
+  '/admin/settings': typeof AdminSettingsRoute
   '/app/analytics': typeof AppAnalyticsRoute
   '/app/backup': typeof AppBackupRoute
   '/app/expenses': typeof AppExpensesRoute
@@ -281,11 +308,14 @@ export interface FileRouteTypes {
     | '/terms'
     | '/admin/announce'
     | '/admin/backup'
+    | '/admin/expenses'
     | '/admin/income'
+    | '/admin/logins'
     | '/admin/offers'
     | '/admin/payments'
     | '/admin/plans'
     | '/admin/referrals'
+    | '/admin/settings'
     | '/app/analytics'
     | '/app/backup'
     | '/app/expenses'
@@ -309,11 +339,14 @@ export interface FileRouteTypes {
     | '/terms'
     | '/admin/announce'
     | '/admin/backup'
+    | '/admin/expenses'
     | '/admin/income'
+    | '/admin/logins'
     | '/admin/offers'
     | '/admin/payments'
     | '/admin/plans'
     | '/admin/referrals'
+    | '/admin/settings'
     | '/app/analytics'
     | '/app/backup'
     | '/app/expenses'
@@ -339,11 +372,14 @@ export interface FileRouteTypes {
     | '/terms'
     | '/admin/announce'
     | '/admin/backup'
+    | '/admin/expenses'
     | '/admin/income'
+    | '/admin/logins'
     | '/admin/offers'
     | '/admin/payments'
     | '/admin/plans'
     | '/admin/referrals'
+    | '/admin/settings'
     | '/app/analytics'
     | '/app/backup'
     | '/app/expenses'
@@ -449,11 +485,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminBackupRouteImport
       parentRoute: typeof AdminRoute
     }
+    '/admin/expenses': {
+      id: '/admin/expenses'
+      path: '/expenses'
+      fullPath: '/admin/expenses'
+      preLoaderRoute: typeof AdminExpensesRouteImport
+      parentRoute: typeof AdminRoute
+    }
     '/admin/income': {
       id: '/admin/income'
       path: '/income'
       fullPath: '/admin/income'
       preLoaderRoute: typeof AdminIncomeRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/logins': {
+      id: '/admin/logins'
+      path: '/logins'
+      fullPath: '/admin/logins'
+      preLoaderRoute: typeof AdminLoginsRouteImport
       parentRoute: typeof AdminRoute
     }
     '/admin/offers': {
@@ -482,6 +532,13 @@ declare module '@tanstack/react-router' {
       path: '/referrals'
       fullPath: '/admin/referrals'
       preLoaderRoute: typeof AdminReferralsRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/settings': {
+      id: '/admin/settings'
+      path: '/settings'
+      fullPath: '/admin/settings'
+      preLoaderRoute: typeof AdminSettingsRouteImport
       parentRoute: typeof AdminRoute
     }
     '/app/': {
@@ -574,22 +631,28 @@ declare module '@tanstack/react-router' {
 interface AdminRouteChildren {
   AdminAnnounceRoute: typeof AdminAnnounceRoute
   AdminBackupRoute: typeof AdminBackupRoute
+  AdminExpensesRoute: typeof AdminExpensesRoute
   AdminIncomeRoute: typeof AdminIncomeRoute
+  AdminLoginsRoute: typeof AdminLoginsRoute
   AdminOffersRoute: typeof AdminOffersRoute
   AdminPaymentsRoute: typeof AdminPaymentsRoute
   AdminPlansRoute: typeof AdminPlansRoute
   AdminReferralsRoute: typeof AdminReferralsRoute
+  AdminSettingsRoute: typeof AdminSettingsRoute
   AdminIndexRoute: typeof AdminIndexRoute
 }
 
 const AdminRouteChildren: AdminRouteChildren = {
   AdminAnnounceRoute: AdminAnnounceRoute,
   AdminBackupRoute: AdminBackupRoute,
+  AdminExpensesRoute: AdminExpensesRoute,
   AdminIncomeRoute: AdminIncomeRoute,
+  AdminLoginsRoute: AdminLoginsRoute,
   AdminOffersRoute: AdminOffersRoute,
   AdminPaymentsRoute: AdminPaymentsRoute,
   AdminPlansRoute: AdminPlansRoute,
   AdminReferralsRoute: AdminReferralsRoute,
+  AdminSettingsRoute: AdminSettingsRoute,
   AdminIndexRoute: AdminIndexRoute,
 }
 

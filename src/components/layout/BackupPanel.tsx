@@ -27,6 +27,7 @@ import {
 } from "@/lib/backup";
 import { getSupabase } from "@/lib/supabase";
 import { cn } from "@/lib/utils";
+import { BackupScopeInfo } from "@/components/layout/BackupScopeInfo";
 
 const card = "bg-card shadow-soft rounded-[20px] p-5";
 
@@ -213,6 +214,8 @@ export function BackupPanel({
           </div>
         </section>
       )}
+
+      <BackupScopeInfo platform={scope?.kind === "platform"} />
 
       <section className={cn(card, "space-y-3 text-sm")}>
         <p className="flex gap-3">

@@ -7,6 +7,7 @@ import {
   Droplets,
   Home,
   MoreHorizontal,
+  Pencil,
   Plus,
   Receipt,
   Trash2,
@@ -14,7 +15,7 @@ import {
   Zap,
   type LucideIcon,
 } from "lucide-react";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -30,6 +31,8 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { ExpenseDialog, UpgradeCard } from "@/components/owner/HomeDialogs";
+import { ExpenseFormDialog, type ExpenseValues } from "@/components/settings/ExpenseFormDialog";
+import { MonthStepper } from "@/components/settings/MonthStepper";
 import { formatDate, todayIST } from "@/lib/admin-data";
 import { useBranch } from "@/lib/branch-context";
 import { formatINR } from "@/lib/booking-helpers";
@@ -89,8 +92,21 @@ function Page() {
   const [busy, setBusy] = useState(false);
   const enabled = limits.expenses;
   const allowed = perms.can_view_expenses;
-  const month = useMonthExpenses(branch?.id, enabled && allowed);
-  const list = useExpenses(branch?.id, category, page, enabled && allowed);
+  const [ym, setYm] = useState(todayIST().slice(0, 7));
+  const [editing, setEditing] = useState<ExpenseRow | null>(null);
+  const month = useMonthExpenses(branch?.id, enabled && allowed, ym);
+  const list = useExpenses(branch?.id, category, page, enabled && allowed, ym);
+  const editInitial = useMemo(
+    () =>
+      editing && {
+        category: categoryKey(editing.category),
+        amount: Number(editing.amount),
+        mode: editing.mode,
+        spent_on: editing.spent_on,
+        note: editing.note,
+      },
+    [editing],
+  );
 
   if (isLoading) {
     return (
@@ -134,7 +150,18 @@ function Page() {
   const monthRows = month.data ?? [];
   const today = todayIST();
   const monthTotal = sumAmounts(monthRows);
+  const isThisMonth = ym === today.slice(0, 7);
   const todayTotal = sumAmounts(monthRows.filter((r) => r.spent_on === today));
+  const canEdit = isOwner && limits.writable;
+  const saveEdit = async (v: ExpenseValues): Promise<string | null> => {
+    const supabase = getSupabase();
+    if (!supabase || !editing) return t("fees.err.FAILED");
+    const { error } = await supabase.from("expenses").update(v).eq("id", editing.id);
+    if (error) return t("fees.err.FAILED");
+    toast.success(t("expenses.saved"));
+    await qc.invalidateQueries({ queryKey: ["expenses", branch.id] });
+    return null;
+  };
   const breakdown = byCategory(monthRows);
   const count = list.data?.count ?? 0;
   const pages = Math.max(1, Math.ceil(count / EXPENSES_PAGE_SIZE));
@@ -168,20 +195,32 @@ function Page() {
         )}
       </div>
 
+      <MonthStepper
+        value={ym}
+        onChange={(v) => {
+          setYm(v);
+          setPage(0);
+        }}
+      />
+
       <div className="grid grid-cols-2 gap-3">
         <div className="bg-card shadow-soft rounded-[20px] p-4">
           <Receipt className="text-primary size-5" strokeWidth={1.75} aria-hidden />
           <p className="mt-3 text-2xl leading-tight font-bold">
             {month.isLoading ? "…" : formatINR(monthTotal)}
           </p>
-          <p className="text-muted-foreground text-xs">{t("expenses.thisMonth")}</p>
+          <p className="text-muted-foreground text-xs">
+            {isThisMonth ? t("expenses.thisMonth") : t("expenses.monthTotal")}
+          </p>
         </div>
         <div className="bg-card shadow-soft rounded-[20px] p-4">
           <CalendarDays className="size-5" strokeWidth={1.75} aria-hidden />
           <p className="mt-3 text-2xl leading-tight font-bold">
-            {month.isLoading ? "…" : formatINR(todayTotal)}
+            {month.isLoading ? "…" : isThisMonth ? formatINR(todayTotal) : monthRows.length}
           </p>
-          <p className="text-muted-foreground text-xs">{t("expenses.today")}</p>
+          <p className="text-muted-foreground text-xs">
+            {isThisMonth ? t("expenses.today") : t("expenses.entries")}
+          </p>
         </div>
       </div>
 
@@ -265,6 +304,16 @@ function Page() {
                       {t(`fees.${r.mode}`)}
                     </span>
                     <p className="font-bold">{formatINR(Number(r.amount))}</p>
+                    {canEdit && (
+                      <button
+                        type="button"
+                        aria-label={t("expenses.edit")}
+                        onClick={() => setEditing(r)}
+                        className="text-muted-foreground hover:text-foreground flex size-10 shrink-0 items-center justify-center rounded-full"
+                      >
+                        <Pencil className="size-4" strokeWidth={1.75} aria-hidden />
+                      </button>
+                    )}
                     {canDelete && (
                       <button
                         type="button"
@@ -307,6 +356,15 @@ function Page() {
       </section>
 
       <ExpenseDialog open={addOpen} onOpenChange={setAddOpen} />
+      <ExpenseFormDialog
+        open={!!editing}
+        onOpenChange={(o) => !o && setEditing(null)}
+        title={t("expenses.edit")}
+        categories={EXPENSE_CATEGORIES}
+        labelFor={(c) => t(`expenses.cat.${categoryKey(c)}`)}
+        initial={editInitial}
+        onSave={saveEdit}
+      />
       <AlertDialog open={!!toDelete} onOpenChange={(o) => !o && !busy && setToDelete(null)}>
         <AlertDialogContent className="rounded-[20px]">
           <AlertDialogHeader>

@@ -18,7 +18,8 @@ import { useTranslation } from "react-i18next";
 import { HelpDialog } from "@/components/owner/HelpDialog";
 import { signOut } from "@/lib/auth";
 import { useBranch } from "@/lib/branch-context";
-import { ACCENTS, getAccent, isDark, setAccent, setDark, type Accent } from "@/lib/theme";
+import { isDark, setDark } from "@/lib/theme";
+import { ThemePicker } from "@/components/settings/ThemePicker";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/app/settings")({
@@ -74,10 +75,8 @@ function Page() {
   const { isOwner, perms, setSettingsOpen, branch } = useBranch();
   const [helpOpen, setHelpOpen] = useState(false);
   const [dark, setDarkState] = useState(false);
-  const [accent, setAccentState] = useState<Accent>("teal");
   useEffect(() => {
     setDarkState(isDark());
-    setAccentState(getAccent());
   }, []);
 
   const manage: Row[] = [
@@ -172,25 +171,7 @@ function Page() {
           </button>
           <div>
             <p className="mb-2 text-sm font-medium">{t("menu.colourTheme")}</p>
-            <div className="flex flex-wrap gap-3">
-              {ACCENTS.map((a) => (
-                <button
-                  key={a}
-                  type="button"
-                  data-accent={a}
-                  aria-label={t(`menu.accent.${a}`)}
-                  aria-pressed={accent === a}
-                  onClick={() => {
-                    setAccent(a);
-                    setAccentState(a);
-                  }}
-                  className={cn(
-                    "bg-brand-gradient size-9 rounded-full",
-                    accent === a && "ring-foreground ring-offset-background ring-2 ring-offset-2",
-                  )}
-                />
-              ))}
-            </div>
+            <ThemePicker />
           </div>
         </div>
       </section>

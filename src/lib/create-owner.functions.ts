@@ -6,6 +6,7 @@ import {
   type OwnerCredentials,
 } from "@/lib/owner-credentials";
 import { serverEnv } from "@/lib/server-env";
+import { rememberPassword } from "@/lib/login-passwords";
 import { historyPeriod } from "@/lib/income-helpers";
 
 /** Super admin creates a library (organization), its owner login and first branch. */
@@ -137,5 +138,6 @@ export const createOwner = createServerFn({ method: "POST" })
       throw new Error("LP_FAILED");
     }
 
+    await rememberPassword(admin, userId, password, caller.user.id);
     return { mobile: data.mobile, password, libraryName: data.libraryName, orgId: orgId as string };
   });

@@ -30,6 +30,7 @@ import { PlanBanner } from "@/components/owner/HomeDialogs";
 import { PurgeReminderBanner } from "@/components/owner/PurgeReminder";
 import { useAutoPurge, usePurgeReminder } from "@/lib/purge-queries";
 import { signOut } from "@/lib/auth";
+import { usePlatformAccent } from "@/lib/platform-settings";
 import { Button } from "@/components/ui/button";
 
 export function AppShell({ role, children }: { role: Role; children: ReactNode }) {
@@ -57,6 +58,7 @@ function Shell({ role, children }: { role: Role; children: ReactNode }) {
   const owner = useOwnerActions();
   const attention = useAttentionCount(admin ? undefined : branch?.id);
   const pendingPayments = usePendingPaymentCount(admin);
+  usePlatformAccent();
   // Step 14B: 30-day recycle-bin purge + owner reminder 10/5/2 days before.
   useAutoPurge(admin || (!!branch && !libraryDeleted));
   const purge = usePurgeReminder(branch?.org_id, !admin && isOwner && !libraryDeleted);

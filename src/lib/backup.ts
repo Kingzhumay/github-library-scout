@@ -41,6 +41,7 @@ export const BACKUP_TABLES: TableSpec[] = [
   { name: "offers", filter: "platform-only", order: "id" },
   { name: "announcements", filter: "platform-only", order: "id" },
   { name: "platform_settings", filter: "platform-only", order: "key" },
+  { name: "platform_expenses", filter: "platform-only", order: "id" },
 ];
 
 export type BackupFile = {

@@ -1,0 +1,54 @@
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useEffect } from "react";
+import { getSupabase } from "@/lib/supabase";
+import { applyPlatformDefault, isAccent } from "@/lib/theme";
+
+/** Keys the Super Admin edits on the Settings page. */
+export const PLATFORM_KEYS = {
+  defaultAccent: { key: "default_accent", public: true },
+  contact: { key: "admin_contact_number", public: true },
+  appUrl: { key: "public_app_url", public: true },
+} as const;
+
+export function usePlatformSetting(key: string) {
+  return useQuery({
+    queryKey: ["platform-setting", key],
+    staleTime: 10 * 60 * 1000,
+    queryFn: async (): Promise<string | null> => {
+      const supabase = getSupabase();
+      if (!supabase) return null;
+      const { data, error } = await supabase
+        .from("platform_settings")
+        .select("value")
+        .eq("key", key)
+        .maybeSingle();
+      if (error) return null;
+      return (data as { value: string | null } | null)?.value ?? null;
+    },
+  });
+}
+
+/** Super Admin only (RLS). Inserts the key when it doesn't exist yet. */
+export function useSavePlatformSetting() {
+  const qc = useQueryClient();
+  return async (key: string, value: string | null, isPublic: boolean): Promise<boolean> => {
+    const supabase = getSupabase();
+    if (!supabase) return false;
+    const { error } = await supabase
+      .from("platform_settings")
+      .upsert({ key, value, is_public: isPublic }, { onConflict: "key" });
+    if (error) return false;
+    await qc.invalidateQueries({ queryKey: ["platform-setting", key] });
+    if (key === PLATFORM_KEYS.contact.key)
+      await qc.invalidateQueries({ queryKey: ["admin-contact"] });
+    return true;
+  };
+}
+
+/** Follows the Super Admin's default colour on every signed-in phone. */
+export function usePlatformAccent(enabled = true) {
+  const q = usePlatformSetting(PLATFORM_KEYS.defaultAccent.key);
+  useEffect(() => {
+    if (enabled && isAccent(q.data)) applyPlatformDefault(q.data);
+  }, [enabled, q.data]);
+}
