@@ -313,10 +313,11 @@
   [role="radio"]:active {
     transform: scale(0.97);
   }
-  /* "backwards", not "both": once the page has slid in, the browser drops the
-   * animation and paints the page normally. With "both" the finished animation
-   * kept every page on its own GPU layer, and phones then drew the orange button
-   * glow (and other soft shadows) cut off in a hard horizontal band. */
+  /* Pages fade in with opacity only, and "backwards" (not "both") so the browser
+   * drops the animation once it ends. A slide (translateY) or a kept "both" fill
+   * made Android Chrome paint the page as GPU tiles at in-between positions, and
+   * blurred shadows (orange button glow, card shadows) then showed as hard boxes
+   * and lines with different shades on each tile. */
   main > * {
     animation: lp-page-in 220ms ease-out backwards;
   }
@@ -325,11 +326,9 @@
 @keyframes lp-page-in {
   from {
     opacity: 0;
-    transform: translateY(6px);
   }
   to {
     opacity: 1;
-    transform: none;
   }
 }
 
