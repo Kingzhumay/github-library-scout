@@ -173,3 +173,64 @@ export function historyPeriod(
     ) + 1;
   return { start, end: newExpiry, days };
 }
+
+export type ActiveLibraryIncome = {
+  id: string;
+  name: string;
+  owner_name: string;
+  plan_name: string | null;
+  plan_price: number | null;
+  plan_expiry: string;
+  paid: number;
+  lastPaidAt: string | null;
+};
+
+/**
+ * Every library with a running plan and the real money (UPI + cash) recorded for it.
+ * Libraries with no money recorded come first, so the Super Admin can fill them in.
+ */
+export function activeLibraryIncome(
+  orgs: {
+    id: string;
+    name: string;
+    owner_name: string;
+    plan_id: string | null;
+    plan_expiry: string | null;
+  }[],
+  rows: Pick<RevenueRow, "org_id" | "mode" | "amount" | "created_at">[],
+  plans: { id: string; name: string; price: number | string }[],
+  today: string = todayIST(),
+): ActiveLibraryIncome[] {
+  const paid = new Map<string, { sum: number; last: string | null }>();
+  for (const r of rows) {
+    if (!isRevenue(r)) continue;
+    const cur = paid.get(r.org_id) ?? { sum: 0, last: null };
+    cur.sum += Number(r.amount) || 0;
+    if (!cur.last || r.created_at > cur.last) cur.last = r.created_at;
+    paid.set(r.org_id, cur);
+  }
+  return orgs
+    .filter(
+      (o): o is typeof o & { plan_expiry: string } => !!o.plan_expiry && o.plan_expiry >= today,
+    )
+    .map((o) => {
+      const plan = plans.find((p) => p.id === o.plan_id);
+      const p = paid.get(o.id);
+      return {
+        id: o.id,
+        name: o.name,
+        owner_name: o.owner_name,
+        plan_name: plan?.name ?? null,
+        plan_price: plan ? Number(plan.price) : null,
+        plan_expiry: o.plan_expiry,
+        paid: p?.sum ?? 0,
+        lastPaidAt: p?.last ?? null,
+      };
+    })
+    .sort((a, b) => Number(a.paid > 0) - Number(b.paid > 0) || a.name.localeCompare(b.name));
+}
+
+/** Backfill for a plan that is already running: the period that ends on its current expiry. */
+export function backfillStart(expiry: string, days: number): string {
+  return addDays(expiry, -(Math.max(1, days) - 1));
+}

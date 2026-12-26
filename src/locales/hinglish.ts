@@ -1754,6 +1754,17 @@ export const hinglish: Translation = {
     language: "Bhasha",
   },
   aIncome: {
+    activeTitle: "Active libraries",
+    activeMissing:
+      "{{total}} mein se {{count}} active libraries ka payment record nahi hai. Record karo taaki income mein gina jaye.",
+    activeAllRecorded: "Har active library ka payment record hai.",
+    noActive: "Abhi kisi library ka plan chalu nahi hai.",
+    noPayment: "Payment record nahi",
+    validTill: "Plan tak",
+    lastPaid: "Last payment",
+    recordPayment: "Payment record karo",
+    backfillHelp:
+      "{{name}} ne abhi chal rahe plan ke liye jo paise diye, woh daalo. Plan ki end date wahi rahegi; amount us mahine mein ginega jab plan shuru hua.",
     title: "Analytics & Income",
     subtitle: "Plan ki income, aapka kharcha aur profit ek jagah.",
     income: "Income",

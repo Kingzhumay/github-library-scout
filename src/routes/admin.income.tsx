@@ -40,7 +40,9 @@ import {
   INCOME_PAGE_SIZE,
   PLAN_HISTORY_MODES,
   PLAN_HISTORY_TYPES,
+  activeLibraryIncome,
   activeSubscriptions,
+  backfillStart,
   monthRevenue,
   revenueTotal,
   subscriptionEnd,
@@ -106,6 +108,8 @@ function Page() {
   const stats = useIncomeStats();
   const history = usePlanHistory(page);
   const [deleting, setDeleting] = useState<PlanHistoryRow | null>(null);
+  // Active library without a recorded payment: record the money for its running plan.
+  const [backfillOrg, setBackfillOrg] = useState<string | null>(null);
 
   const metrics = useMemo(() => {
     const h = stats.data?.history ?? [];
@@ -134,6 +138,16 @@ function Page() {
   }, [stats.data, pexp.data]);
   const expensesReady = !(pexp.error instanceof NeedsMigration);
   const options = useSubscriptionOptions(true);
+
+  const activeLibs = useMemo(
+    () =>
+      activeLibraryIncome(
+        options.data?.orgs ?? [],
+        stats.data?.history ?? [],
+        options.data?.plans ?? [],
+      ),
+    [options.data, stats.data],
+  );
 
   const rows = history.data?.rows ?? [];
   const total = history.data?.total ?? 0;
@@ -295,6 +309,14 @@ function Page() {
         </section>
       )}
 
+      {!stats.isLoading && !stats.isError && (
+        <ActiveLibraries
+          loading={options.isLoading}
+          libs={activeLibs}
+          onRecord={(id) => setBackfillOrg(id)}
+        />
+      )}
+
       <ReceivingCard />
 
       <section className="space-y-3" aria-labelledby="income-history">
@@ -423,8 +445,104 @@ function Page() {
       </section>
 
       <RecordSubscriptionDialog open={open} onOpenChange={setOpen} />
+      <RecordSubscriptionDialog
+        open={!!backfillOrg}
+        backfillOrgId={backfillOrg}
+        onOpenChange={(o) => !o && setBackfillOrg(null)}
+      />
       <DeleteSubscriptionDialog row={deleting} onOpenChange={(o) => !o && setDeleting(null)} />
     </div>
+  );
+}
+
+function ActiveLibraries({
+  loading,
+  libs,
+  onRecord,
+}: {
+  loading: boolean;
+  libs: ReturnType<typeof activeLibraryIncome>;
+  onRecord: (orgId: string) => void;
+}) {
+  const { t, i18n } = useTranslation();
+  const missing = libs.filter((l) => l.paid <= 0).length;
+  return (
+    <section className="space-y-3" aria-labelledby="active-libs">
+      <div>
+        <h2 id="active-libs" className="text-lg font-semibold">
+          {t("aIncome.activeTitle")}
+        </h2>
+        {!loading && libs.length > 0 && (
+          <p className="text-muted-foreground mt-1 text-sm">
+            {missing > 0
+              ? t("aIncome.activeMissing", { count: missing, total: libs.length })
+              : t("aIncome.activeAllRecorded")}
+          </p>
+        )}
+      </div>
+      {loading ? (
+        <Skeleton className="h-32 rounded-[20px]" />
+      ) : libs.length === 0 ? (
+        <div className="bg-card shadow-soft text-muted-foreground rounded-[20px] px-6 py-8 text-center text-sm">
+          {t("aIncome.noActive")}
+        </div>
+      ) : (
+        <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          {libs.map((l) => (
+            <li key={l.id} className="bg-card shadow-soft flex flex-col gap-3 rounded-[20px] p-4">
+              <div className="flex items-start justify-between gap-3">
+                <div className="min-w-0">
+                  <p className="truncate font-semibold">{l.name}</p>
+                  <p className="text-muted-foreground truncate text-xs">{l.owner_name}</p>
+                </div>
+                {l.paid > 0 ? (
+                  <span className="bg-primary/10 text-primary shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold whitespace-nowrap">
+                    {formatINR(l.paid)}
+                  </span>
+                ) : (
+                  <span className="bg-destructive/10 text-destructive shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold whitespace-nowrap">
+                    {t("aIncome.noPayment")}
+                  </span>
+                )}
+              </div>
+              <dl className="text-muted-foreground grid gap-1 text-xs">
+                <div className="flex justify-between gap-2">
+                  <dt>{t("libraries.plan")}</dt>
+                  <dd className="text-foreground truncate font-medium">
+                    {l.plan_name ? `${l.plan_name} · ${formatINR(l.plan_price ?? 0)}` : "—"}
+                  </dd>
+                </div>
+                <div className="flex justify-between gap-2">
+                  <dt>{t("aIncome.validTill")}</dt>
+                  <dd className="text-foreground font-medium">
+                    {formatDate(l.plan_expiry, i18n.language)}
+                  </dd>
+                </div>
+                {l.lastPaidAt && (
+                  <div className="flex justify-between gap-2">
+                    <dt>{t("aIncome.lastPaid")}</dt>
+                    <dd className="text-foreground font-medium">
+                      {formatDate(todayIST(new Date(l.lastPaidAt)), i18n.language)}
+                    </dd>
+                  </div>
+                )}
+              </dl>
+              {l.paid <= 0 && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  className="mt-auto min-h-11 rounded-full"
+                  onClick={() => onRecord(l.id)}
+                >
+                  <Plus strokeWidth={1.75} aria-hidden />
+                  {t("aIncome.recordPayment")}
+                </Button>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
   );
 }
 
@@ -480,9 +598,12 @@ function ReceivingCard() {
 function RecordSubscriptionDialog({
   open,
   onOpenChange,
+  backfillOrgId = null,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  /** Record money for this library's plan that is already running (no extension). */
+  backfillOrgId?: string | null;
 }) {
   const { t, i18n } = useTranslation();
   const queryClient = useQueryClient();
@@ -516,6 +637,25 @@ function RecordSubscriptionDialog({
     setError(null);
   }, [open]);
 
+  const backfill = !!backfillOrgId;
+  const [prefilled, setPrefilled] = useState(false);
+  useEffect(() => {
+    if (!open) return setPrefilled(false);
+    if (!backfillOrgId || prefilled || options.isLoading) return;
+    const orgs = options.data?.orgs ?? [];
+    const plans = options.data?.plans ?? [];
+    const o = orgs.find((x) => x.id === backfillOrgId);
+    if (!o?.plan_expiry) return;
+    setPrefilled(true);
+    setOrgId(o.id);
+    if (o.plan_id) setPlanId(o.plan_id);
+    const p = plans.find((x) => x.id === o.plan_id);
+    setAmount(p ? String(p.price) : "");
+    setDays("30");
+    setStart(backfillStart(o.plan_expiry, 30));
+    setEnd(o.plan_expiry);
+  }, [open, backfillOrgId, prefilled, options.isLoading, options.data]);
+
   const org = orgs.find((o) => o.id === orgId);
 
   const pickOrg = (id: string) => {
@@ -537,7 +677,9 @@ function RecordSubscriptionDialog({
   const pickDays = (v: string) => {
     setDays(v);
     const n = Number(v);
-    if (n > 0 && start) setEnd(subscriptionEnd(start, n));
+    // Backfill keeps the plan's end date and moves the start back instead.
+    if (n > 0 && backfill && end) setStart(backfillStart(end, n));
+    else if (n > 0 && start) setEnd(subscriptionEnd(start, n));
   };
   const pickStart = (v: string) => {
     setStart(v);
@@ -573,11 +715,16 @@ function RecordSubscriptionDialog({
         start_date: start,
         end_date: end,
         note: note.trim() || null,
+        // Backfill: count the money in the month the plan started, not today.
+        ...(backfill && start < todayIST() ? { created_at: `${start}T06:30:00Z` } : {}),
       });
       if (insErr) throw insErr;
+      // Backfill never shortens a running plan.
+      const newExpiry =
+        backfill && org?.plan_expiry && org.plan_expiry > end ? org.plan_expiry : end;
       const { error: updErr } = await supabase
         .from("organizations")
-        .update({ plan_expiry: end, plan_id: planId })
+        .update({ plan_expiry: newExpiry, plan_id: planId })
         .eq("id", orgId);
       if (updErr) throw updErr;
       await Promise.all([
@@ -585,7 +732,7 @@ function RecordSubscriptionDialog({
         queryClient.invalidateQueries({ queryKey: ["libraries"] }),
       ]);
       toast.success(
-        t("income.saved", { name: org?.name ?? "", date: formatDate(end, i18n.language) }),
+        t("income.saved", { name: org?.name ?? "", date: formatDate(newExpiry, i18n.language) }),
       );
       onOpenChange(false);
     } catch {
@@ -599,14 +746,18 @@ function RecordSubscriptionDialog({
     <Dialog open={open} onOpenChange={(o) => !busy && onOpenChange(o)}>
       <DialogContent closeLabel={t("libraries.close")} className={dialogClass}>
         <DialogHeader className="pr-6 text-left">
-          <DialogTitle>{t("income.recordTitle")}</DialogTitle>
+          <DialogTitle>
+            {backfill ? t("aIncome.recordPayment") : t("income.recordTitle")}
+          </DialogTitle>
           <DialogDescription>
-            {org
-              ? t("libraries.currentExpiry", {
-                  name: org.name,
-                  date: formatDate(org.plan_expiry, i18n.language),
-                })
-              : t("income.recordHelp")}
+            {backfill
+              ? t("aIncome.backfillHelp", { name: org?.name ?? "" })
+              : org
+                ? t("libraries.currentExpiry", {
+                    name: org.name,
+                    date: formatDate(org.plan_expiry, i18n.language),
+                  })
+                : t("income.recordHelp")}
           </DialogDescription>
         </DialogHeader>
         <form onSubmit={save} className="grid gap-4">
@@ -615,6 +766,7 @@ function RecordSubscriptionDialog({
               id="sub-org"
               className={selectClass}
               value={orgId}
+              disabled={backfill}
               onChange={(e) => pickOrg(e.target.value)}
             >
               <option value="">

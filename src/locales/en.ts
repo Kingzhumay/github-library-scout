@@ -1753,6 +1753,17 @@ export const en = {
     language: "Language",
   },
   aIncome: {
+    activeTitle: "Active libraries",
+    activeMissing:
+      "{{count}} of {{total}} active libraries have no payment recorded. Record it so it counts in income.",
+    activeAllRecorded: "Every active library has a payment recorded.",
+    noActive: "No library has a running plan right now.",
+    noPayment: "Payment not recorded",
+    validTill: "Plan till",
+    lastPaid: "Last payment",
+    recordPayment: "Record payment",
+    backfillHelp:
+      "Enter the money {{name}} paid for the plan that is running now. The plan end date stays the same; the amount counts in the month the plan started.",
     title: "Analytics & Income",
     subtitle: "Plan income, your expenses and profit in one place.",
     income: "Income",
