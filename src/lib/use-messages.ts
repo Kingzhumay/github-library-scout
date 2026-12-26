@@ -4,6 +4,7 @@ import { useBranch } from "@/lib/branch-context";
 import { useLibraryName } from "@/lib/booking-queries";
 import {
   MESSAGE_KEYS,
+  fillTemplate,
   messageText,
   readTemplates,
   type MessageKey,
@@ -46,4 +47,34 @@ export function useMessages() {
     },
     [branch, defaults, libName],
   );
+}
+
+/**
+ * For the WhatsApp messages page: the library's saved text for a type, and a filler that
+ * adds the library name, UPI, rules and WiFi to any text the owner edits for one send.
+ */
+export function useMessageFiller() {
+  const { branch } = useBranch();
+  const library = useLibraryName(branch?.org_id);
+  const defaults = useDefaultMessages();
+  const libName = library.data || branch?.name || "";
+  const templateFor = useCallback(
+    (key: MessageKey) => readTemplates(branch?.seat_colors)[key] || defaults[key],
+    [branch, defaults],
+  );
+  const fill = useCallback(
+    (text: string, vars: MessageVars = {}) => {
+      const wifi = splitWifi(branch?.wifi_text ?? null);
+      const upi = parseUpiQr(branch?.upi_qr)?.pa ?? branch?.upi_id ?? "";
+      return fillTemplate(text, {
+        library: libName,
+        upi,
+        rules: branch?.rules_text ?? "",
+        wifi: [wifi.network, wifi.password].filter(Boolean).join(" / "),
+        ...vars,
+      });
+    },
+    [branch, libName],
+  );
+  return { templateFor, fill, libName };
 }

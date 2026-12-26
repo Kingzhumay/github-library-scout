@@ -1,4 +1,4 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { Link, createFileRoute } from "@tanstack/react-router";
 import {
   AlertTriangle,
   Check,
@@ -315,6 +315,12 @@ function Page() {
                   {t("fees.remindPanel.allDone")}
                 </p>
               )}
+              <Link
+                to="/app/messages"
+                className="text-primary mt-2 flex min-h-10 items-center justify-center text-sm font-semibold underline-offset-2 hover:underline"
+              >
+                {t("bulkMsg.openPage")}
+              </Link>
             </div>
           )}
           {!dues.isLoading && dueRows.length === 0 && (

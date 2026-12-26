@@ -225,7 +225,7 @@ function Shell({ role, children }: { role: Role; children: ReactNode }) {
             if (key === "actions.collectFee") owner.openPayment();
             else if (key === "actions.addStudent") owner.openAddStudent();
             else if (key === "actions.newBooking") owner.openBooking();
-            else if (key === "actions.sendReminders") void navigate({ to: "/app/fees" });
+            else if (key === "actions.sendReminders") void navigate({ to: "/app/messages" });
             else return false;
             return true;
           }}

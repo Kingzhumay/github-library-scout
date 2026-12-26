@@ -14,7 +14,7 @@ describe("message templates", () => {
     expect(readTemplates({ messages: { fee: 5 } })).toEqual({});
   });
   it("uses the library text, else the default", () => {
-    const d = { fee: "D {name}", renew: "R", welcome: "W", rules: "X" };
+    const d = { fee: "D {name}", advance: "A", late: "L", renew: "R", welcome: "W", rules: "X" };
     expect(messageText("fee", {}, d, { name: "A" })).toBe("D A");
     expect(messageText("fee", { fee: "Mine {name}" }, d, { name: "A" })).toBe("Mine A");
   });

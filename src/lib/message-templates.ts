@@ -7,7 +7,7 @@
  * that column are kept as they are when saving.
  */
 
-export const MESSAGE_KEYS = ["fee", "renew", "welcome", "rules"] as const;
+export const MESSAGE_KEYS = ["fee", "advance", "late", "renew", "welcome", "rules"] as const;
 export type MessageKey = (typeof MESSAGE_KEYS)[number];
 export type MessageTemplates = Partial<Record<MessageKey, string>>;
 
