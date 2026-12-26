@@ -16,6 +16,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { todayIST } from "@/lib/admin-data";
+import { MessagesSection } from "@/components/owner/MessagesSection";
 import { useBranch } from "@/lib/branch-context";
 import { useShifts } from "@/lib/branch-queries";
 import {
@@ -208,6 +209,7 @@ export function BranchSettingsDialog() {
             )}
           </form>
         )}
+        {branch && <MessagesSection branch={branch} canEdit={canEdit} />}
         {branch && (
           <ShiftsSection branchId={branch.id} canEdit={canEdit} maxShifts={limits.max_shifts} />
         )}

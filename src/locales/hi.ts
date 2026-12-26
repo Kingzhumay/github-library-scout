@@ -1906,4 +1906,30 @@ export const hi: Translation = {
     libsTotal: "कुल लाइब्रेरी",
     libsExpired: "समाप्त / निष्क्रिय",
   },
+  x27: {
+    msg: {
+      title: "WhatsApp मैसेज",
+      help: "छात्रों को जाने वाले मैसेज का अपना टेक्स्ट। बॉक्स खाली छोड़ें तो ऐप का टेक्स्ट जाएगा। इस्तेमाल करें: {name} {library} {amount} {date} {seat} {upi} {rules} {wifi}। जिस लाइन की वैल्यू खाली हो वह लाइन नहीं जाती।",
+      fee: "फीस रिमाइंडर",
+      renew: "रिन्यूअल रिमाइंडर",
+      welcome: "स्वागत मैसेज",
+      rules: "नियम मैसेज",
+      reset: "ऐप का टेक्स्ट लगाएँ",
+      send: "WhatsApp पर भेजें",
+      chat: "चैट खोलें",
+      saved: "मैसेज सेव हो गए",
+      defaults: {
+        fee: "नमस्ते {name},\n{library} में आपकी फीस {amount} बाकी है। आपकी बुकिंग {date} को खत्म होती है।\nUPI से पे करें: {upi}\nधन्यवाद!",
+        renew:
+          "नमस्ते {name},\n{library} में आपकी बुकिंग {date} को खत्म हो रही है। सीट रखने के लिए अगली फीस जमा करें।\nसीट: {seat}\nUPI से पे करें: {upi}\nधन्यवाद!",
+        welcome:
+          "{library} में स्वागत है, {name}! 🎉\nसीट: {seat}\nवैध: {date} तक\nWiFi: {wifi}\nनियम:\n{rules}\nपढ़ाई के लिए शुभकामनाएँ!",
+        rules: "नमस्ते {name}, {library} के नियम:\n{rules}\nधन्यवाद!",
+      },
+    },
+    pay: {
+      scan: "छात्र यह QR स्कैन करके पे कर सकता है",
+      noUpi: "यहाँ पे QR दिखाने के लिए Plans & fees में अपना UPI ID या QR डालें।",
+    },
+  },
 };

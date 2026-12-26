@@ -240,3 +240,11 @@ Agla: Step 13E-3 (referral discount on the Subscription page).
 - Income meter (`IncomeMeter.tsx`, `meter-helpers.ts` + tests): owner Analytics (students × fee, capacity = seats × shifts) aur Super Admin Analytics (paying libraries × plan price). Graphs (`MoneyCharts.tsx`, recharts): income vs expense bars + profit area, Cash/UPI donut, expense category donut, Super Admin income-by-plan-type donut.
 - DB "Database update needed" (Super Admin Expenses): migration `20261226200000_platform_expenses_login_passwords.sql` live Supabase par abhi chalana baaki — SQL Editor mein run + `NOTIFY pgrst, 'reload schema';`. Koi naya migration nahi.
 - 34 test files / 232 tests, typecheck, lint, build pass. Live login se check baaki.
+
+## Update 27 Dec 2026 — WhatsApp fix, library ke apne messages, Collect fee mein UPI QR
+- WhatsApp tap fix: har `wa.me` link ab `src/lib/whatsapp-open.ts` (root mein `installWhatsAppLinks`, capture phase) se khulta hai — phone par seedha `whatsapp://send`, na khule to 1.6s baad `api.whatsapp.com`; computer par naya tab. "Agla reminder" button ka link tap ke waqt badal jaata tha, ab tap ke time ka link hi khulta hai.
+- Library ke apne WhatsApp messages: Branch settings → "WhatsApp messages" (Fee reminder, Renewal, Welcome, Rules). Placeholders `{name} {library} {amount} {date} {seat} {upi} {rules} {wifi}`; khaali value wali line skip. Save `branches.seat_colors.messages` (purana unused jsonb column) — **koi migration nahi**. Helpers `src/lib/message-templates.ts`, hook `src/lib/use-messages.ts`, UI `src/components/owner/MessagesSection.tsx`.
+- Fees page + Home reminders ab library ka text + UPI ID bhejte hain. Student details mein "Send on WhatsApp": Welcome / Rules / Fee ya Renewal.
+- Collect fee mein UPI chuno to library ka apna QR (uploaded QR ya UPI ID se) amount ke saath dikhta hai.
+- 36 test files / 237 tests, typecheck, lint, build pass. Live login se check baaki.
+- Supabase Management API connect try hua: token galat tha (401). Owner `sbp_` personal access token se dobara connect kare to migrations chat agent chala sakta hai.

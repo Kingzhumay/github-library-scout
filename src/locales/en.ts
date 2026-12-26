@@ -1928,6 +1928,32 @@ export const en = {
     libsTotal: "Total libraries",
     libsExpired: "Expired / not active",
   },
+  x27: {
+    msg: {
+      title: "WhatsApp messages",
+      help: "Your own text for messages to students. Leave a box empty to use the app's text. You can use: {name} {library} {amount} {date} {seat} {upi} {rules} {wifi}. A line is skipped when its value is empty.",
+      fee: "Fee reminder",
+      renew: "Renewal reminder",
+      welcome: "Welcome message",
+      rules: "Rules message",
+      reset: "Use app text",
+      send: "Send on WhatsApp",
+      chat: "Open chat",
+      saved: "Messages saved",
+      defaults: {
+        fee: "Namaste {name},\nYour fee of {amount} at {library} is due. Your booking ends on {date}.\nPay by UPI: {upi}\nThank you!",
+        renew:
+          "Namaste {name},\nYour booking at {library} ends on {date}. To keep your seat, please pay the next fee.\nSeat: {seat}\nPay by UPI: {upi}\nThank you!",
+        welcome:
+          "Welcome to {library}, {name}! 🎉\nSeat: {seat}\nValid till: {date}\nWiFi: {wifi}\nRules:\n{rules}\nAll the best for your studies!",
+        rules: "Namaste {name}, please follow the rules of {library}:\n{rules}\nThank you!",
+      },
+    },
+    pay: {
+      scan: "Student can scan this to pay",
+      noUpi: "Add your UPI ID or QR in Plans & fees to show a pay QR here.",
+    },
+  },
 };
 
 export type Translation = typeof en;

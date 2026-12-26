@@ -47,6 +47,7 @@ import { toast } from "sonner";
 import { useQueryClient } from "@tanstack/react-query";
 import { getSupabase } from "@/lib/supabase";
 import { useRemindedToday } from "@/lib/reminder-log";
+import { useMessages } from "@/lib/use-messages";
 
 export const Route = createFileRoute("/app/fees")({
   head: () => ({
@@ -99,6 +100,7 @@ function Page() {
   }, [input]);
 
   const soon = branch?.reminder_days ?? 3;
+  const msg = useMessages();
   const dueRows = useMemo(() => {
     const q = search.trim().toLowerCase();
     const rows = dues.data ?? [];
@@ -147,12 +149,11 @@ function Page() {
     const balance = Math.max(0, Number(r.balance_due));
     return whatsappUrl(
       r.student?.phone,
-      t(balance > 0 ? "fees.reminderMsg" : "fees.renewMsg", {
+      msg(balance > 0 ? "fee" : "renew", {
         name: r.student?.name ?? "",
-        library: libName,
         amount: formatINR(balance),
         date: formatDate(r.end_date, i18n.language),
-        interpolation: { escapeValue: false },
+        seat: r.seat_no ?? "",
       }),
     );
   };

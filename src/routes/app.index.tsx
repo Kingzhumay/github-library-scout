@@ -1,3 +1,4 @@
+import { useMessages } from "@/lib/use-messages";
 import { initials } from "@/lib/seat-helpers";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import {
@@ -121,6 +122,7 @@ function Page() {
   const soon = useDueSoon(branch?.id, 3);
   const today = useTodayPayments(branch?.id);
   const library = useLibraryName(branch?.org_id);
+  const msg = useMessages();
 
   if (isLoading) {
     return (
@@ -288,12 +290,10 @@ function Page() {
               <a
                 href={whatsappUrl(
                   r.student?.phone,
-                  t(Number(r.balance_due) > 0 ? "fees.reminderMsg" : "fees.renewMsg", {
+                  msg(Number(r.balance_due) > 0 ? "fee" : "renew", {
                     name: r.student?.name ?? "",
-                    library: libName,
                     amount: formatINR(Math.max(0, Number(r.balance_due))),
                     date: formatDate(r.end_date, i18n.language),
-                    interpolation: { escapeValue: false },
                   }),
                 )}
                 target="_blank"

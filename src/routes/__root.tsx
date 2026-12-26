@@ -8,6 +8,7 @@ import {
   Scripts,
   type ErrorComponentProps,
 } from "@tanstack/react-router";
+import { installWhatsAppLinks } from "@/lib/whatsapp-open";
 import { useEffect, type ReactNode } from "react";
 
 import appCss from "../styles.css?url";
@@ -147,6 +148,7 @@ function RootComponent() {
     listenForInstallPrompt();
     restoreLanguage();
     void registerServiceWorker();
+    return installWhatsAppLinks();
   }, []);
 
   return (

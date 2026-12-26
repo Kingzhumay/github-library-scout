@@ -1,3 +1,4 @@
+import { UpiQr } from "@/components/owner/UpiQr";
 import {
   createContext,
   useContext,
@@ -617,6 +618,21 @@ export function PaymentDialog({
               <span className="text-sm font-medium">{t("fees.mode")}</span>
               <ModeToggle value={mode} onChange={setMode} />
             </div>
+            {mode === "upi" &&
+              (branch.upi_id || branch.upi_qr ? (
+                <div className="space-y-2 text-center">
+                  <p className="text-muted-foreground text-xs">{t("x27.pay.scan")}</p>
+                  <UpiQr
+                    upiId={branch.upi_id}
+                    qr={branch.upi_qr}
+                    payee={library.data || branch.name}
+                    amount={toAmount(amount) || undefined}
+                    note={student?.name ?? undefined}
+                  />
+                </div>
+              ) : (
+                <p className="bg-muted rounded-xl px-4 py-3 text-xs">{t("x27.pay.noUpi")}</p>
+              ))}
             <Field id="pay-date" label={t("fees.paidOn")}>
               <Input
                 id="pay-date"

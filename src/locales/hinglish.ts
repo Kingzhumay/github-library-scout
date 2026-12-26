@@ -1928,4 +1928,30 @@ export const hinglish: Translation = {
     libsTotal: "Total libraries",
     libsExpired: "Expired / inactive",
   },
+  x27: {
+    msg: {
+      title: "WhatsApp messages",
+      help: "Students ko jaane wale messages ka apna text. Box khaali chhodo to app ka text jayega. Use kar sakte ho: {name} {library} {amount} {date} {seat} {upi} {rules} {wifi}. Jis line ki value khaali ho woh line nahi jaati.",
+      fee: "Fee reminder",
+      renew: "Renewal reminder",
+      welcome: "Welcome message",
+      rules: "Rules message",
+      reset: "App ka text lagao",
+      send: "WhatsApp par bhejo",
+      chat: "Chat kholo",
+      saved: "Messages save ho gaye",
+      defaults: {
+        fee: "Namaste {name},\n{library} mein aapki fee {amount} baaki hai. Aapki booking {date} ko khatam hoti hai.\nUPI se pay karein: {upi}\nDhanyavaad!",
+        renew:
+          "Namaste {name},\n{library} mein aapki booking {date} ko khatam ho rahi hai. Seat rakhne ke liye agli fee jama karein.\nSeat: {seat}\nUPI se pay karein: {upi}\nDhanyavaad!",
+        welcome:
+          "{library} mein swagat hai, {name}! 🎉\nSeat: {seat}\nValid till: {date}\nWiFi: {wifi}\nNiyam:\n{rules}\nPadhai ke liye all the best!",
+        rules: "Namaste {name}, {library} ke niyam:\n{rules}\nDhanyavaad!",
+      },
+    },
+    pay: {
+      scan: "Student yeh QR scan karke pay kar sakta hai",
+      noUpi: "Yahan pay QR dikhane ke liye Plans & fees mein apna UPI ID ya QR daalo.",
+    },
+  },
 };

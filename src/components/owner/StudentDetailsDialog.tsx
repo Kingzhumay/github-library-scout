@@ -14,6 +14,7 @@ import { ViewableAvatar } from "@/components/owner/StudentAvatar";
 import { StudentTimer } from "@/components/owner/StudentTimer";
 import { formatDate } from "@/lib/admin-data";
 import { formatINR, whatsappUrl } from "@/lib/booking-helpers";
+import { useMessages } from "@/lib/use-messages";
 import type { StudentRow } from "@/lib/student-helpers";
 import type { StudentMoney } from "@/lib/student-queries";
 import { cn } from "@/lib/utils";
@@ -38,6 +39,15 @@ export function StudentDetailsDialog({
 }) {
   const { t, i18n } = useTranslation();
   const s = student;
+  const msg = useMessages();
+  const due = money?.due ?? 0;
+  const waKeys = ["welcome", "rules", due > 0 ? "fee" : "renew"] as const;
+  const vars = {
+    name: s?.name ?? "",
+    amount: formatINR(due),
+    date: money?.till ? formatDate(money.till, i18n.language) : "",
+    seat: money?.seat ?? "",
+  };
   const rows: [string, string][] = s
     ? [
         [t("students.phone"), s.phone ? `+91 ${s.phone}` : "—"],
@@ -101,9 +111,30 @@ export function StudentDetailsDialog({
                   <Button asChild variant="outline" className="min-h-11 flex-1 rounded-full">
                     <a href={whatsappUrl(s.phone, "")} target="_blank" rel="noreferrer">
                       <MessageCircle strokeWidth={1.75} aria-hidden />
-                      WhatsApp
+                      {t("x27.msg.chat")}
                     </a>
                   </Button>
+                  <div className="w-full space-y-2 rounded-2xl border border-[#25D366]/40 bg-[#25D366]/10 p-3">
+                    <p className="text-sm font-semibold">{t("x27.msg.send")}</p>
+                    <div className="grid grid-cols-2 gap-2">
+                      {waKeys.map((k) => (
+                        <a
+                          key={k}
+                          href={whatsappUrl(s.phone, msg(k, vars))}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="bg-background flex min-h-11 items-center justify-center gap-1.5 rounded-full border px-3 text-center text-xs font-semibold last:col-span-2"
+                        >
+                          <MessageCircle
+                            className="size-4 shrink-0 text-[#128C4A]"
+                            strokeWidth={1.75}
+                            aria-hidden
+                          />
+                          {t(`x27.msg.${k}`)}
+                        </a>
+                      ))}
+                    </div>
+                  </div>
                 </>
               )}
               {canEdit && !s.deleted_at && (

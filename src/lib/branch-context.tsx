@@ -24,6 +24,8 @@ export type BranchRow = {
   wifi_text: string | null;
   rules_text: string | null;
   reminder_days: number;
+  /** jsonb; the app keeps the library's WhatsApp messages here under "messages". */
+  seat_colors?: unknown;
 };
 
 export type OrgLimits = {
@@ -89,7 +91,7 @@ const Ctx = createContext<BranchCtx>({
 });
 
 export const BRANCH_FIELDS =
-  "id, org_id, name, address, total_seats, general_seats, default_fee, upi_id, wifi_text, rules_text, reminder_days";
+  "id, org_id, name, address, total_seats, general_seats, default_fee, upi_id, wifi_text, rules_text, reminder_days, seat_colors";
 
 export function BranchProvider({ children }: { children: ReactNode }) {
   const [branchId, setBranchIdState] = useState<string | null>(null);
