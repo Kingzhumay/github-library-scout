@@ -1,5 +1,5 @@
 import { addDays } from "@/lib/admin-data";
-import type { MessageKey } from "@/lib/message-templates";
+import type { MessageKey, MessageSettings } from "@/lib/message-templates";
 
 /** What the message is about. "custom" = the owner types the text for this send. */
 export const BULK_CATEGORIES = [
@@ -23,6 +23,8 @@ export type Recipient = {
   phone: string | null;
   joinedOn: string;
   seat: string | null;
+  /** Start date of the latest active booking. */
+  start: string | null;
   /** Latest end date of the student's active bookings. */
   till: string | null;
   /** Days left on that booking (negative = ended). Null without an active booking. */
@@ -36,6 +38,7 @@ export type Recipient = {
 export type BookingLite = {
   student_id: string;
   seat_id: string | null;
+  start_date?: string | null;
   end_date: string;
   days_left: number;
   total_due: number;
@@ -66,6 +69,7 @@ export function buildRecipients(
       phone: s.phone,
       joinedOn: s.joined_on,
       seat: latest?.seat_id ? (seats.get(latest.seat_id) ?? null) : null,
+      start: latest?.start_date ?? null,
       till: latest?.end_date ?? null,
       daysLeft: latest ? latest.days_left : null,
       balance: list.reduce((sum, b) => sum + Math.max(0, Number(b.balance_due) || 0), 0),
@@ -102,6 +106,35 @@ export function matchesFilter(
   }
 }
 
+/** Search by name, mobile number or seat number. */
+export function matchesSearch(r: Recipient, query: string): boolean {
+  const q = query.trim().toLowerCase();
+  if (!q) return true;
+  if (r.name.toLowerCase().includes(q)) return true;
+  const digits = q.replace(/\D/g, "");
+  if (digits.length >= 3 && (r.phone ?? "").replace(/\D/g, "").includes(digits)) return true;
+  const seat = q.replace(/^seat\s*/, "");
+  return !!r.seat && r.seat.toLowerCase() === seat;
+}
+
+/** Days the booking has been over (0 when it has not ended). */
+export function lateDays(r: Recipient): number {
+  return r.daysLeft !== null && r.daysLeft < 0 ? -r.daysLeft : 0;
+}
+
+/** Late fee from the library's settings: fixed once, or per day late. 0 = none. */
+export function lateFeeFor(r: Recipient, s: Pick<MessageSettings, "lateFee" | "lateFeeMode">) {
+  const days = lateDays(r);
+  if (!s.lateFee || days === 0) return 0;
+  return s.lateFeeMode === "day" ? s.lateFee * days : s.lateFee;
+}
+
+/** A message type on the page: a built-in one, or the owner's own ("t:<id>"). */
+export type CategoryId = BulkCategory | `t:${string}`;
+export const customCategory = (id: string): CategoryId => `t:${id}`;
+export const customTypeId = (c: CategoryId): string | null =>
+  c.startsWith("t:") ? c.slice(2) : null;
+
 /** The list a message type starts with; the owner can change it. */
 export const SUGGESTED_FILTER: Record<BulkCategory, BulkFilter> = {
   fee: "due",
@@ -113,13 +146,17 @@ export const SUGGESTED_FILTER: Record<BulkCategory, BulkFilter> = {
   custom: "all",
 };
 
-/** Saved template used for each message type ("custom" has none). */
-export function templateKey(c: BulkCategory): MessageKey | null {
-  return c === "custom" ? null : c;
+export function suggestedFilter(c: CategoryId): BulkFilter {
+  return (SUGGESTED_FILTER as Record<string, BulkFilter>)[c] ?? "all";
+}
+
+/** Saved template used for each message type ("custom" and owner types have none). */
+export function templateKey(c: CategoryId): MessageKey | null {
+  return c === "custom" || c.startsWith("t:") ? null : (c as MessageKey);
 }
 
 /** Amount to put in {amount}: what is unpaid, or the next fee for advance / renewal. */
-export function amountFor(r: Recipient, c: BulkCategory): number {
+export function amountFor(r: Recipient, c: CategoryId): number {
   if (c === "advance" || c === "renew") return r.fee || r.balance;
   return r.balance;
 }

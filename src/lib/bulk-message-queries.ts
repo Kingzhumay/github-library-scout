@@ -22,7 +22,7 @@ export function useMessageRecipients(branchId: string | undefined) {
           .limit(2000),
         supabase
           .from("booking_balances")
-          .select("student_id, seat_id, end_date, days_left, total_due, balance_due")
+          .select("student_id, seat_id, start_date, end_date, days_left, total_due, balance_due")
           .eq("branch_id", branchId!)
           .eq("status", "active")
           .limit(5000),

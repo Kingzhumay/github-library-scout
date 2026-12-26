@@ -9,6 +9,9 @@ import {
   Eraser,
   HandCoins,
   LifeBuoy,
+  ListPlus,
+  MessageCircle,
+  SlidersHorizontal,
   RotateCcw,
   Undo2,
   Wallet,
@@ -40,6 +43,9 @@ const ITEMS: { key: string; icon: LucideIcon }[] = [
   { key: "refund", icon: Undo2 },
   { key: "removePayment", icon: Eraser },
   { key: "refundsReport", icon: LifeBuoy },
+  { key: "waMessages", icon: MessageCircle },
+  { key: "msgDetails", icon: SlidersHorizontal },
+  { key: "msgTypes", icon: ListPlus },
 ];
 
 /** Avatar menu → Help: what each button does, in a few words. */

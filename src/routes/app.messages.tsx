@@ -4,15 +4,21 @@ import {
   BookOpen,
   Check,
   Hourglass,
+  Loader2,
   MessageCircle,
+  MessageSquareText,
   PartyPopper,
   PenLine,
+  Plus,
   RefreshCw,
   RotateCcw,
+  Save,
   Search,
   Wallet,
+  X,
   type LucideIcon,
 } from "lucide-react";
+import { toast } from "sonner";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
@@ -26,18 +32,34 @@ import { useBranch } from "@/lib/branch-context";
 import {
   BULK_CATEGORIES,
   BULK_FILTERS,
-  SUGGESTED_FILTER,
   amountFor,
+  customCategory,
+  customTypeId,
+  lateDays,
+  lateFeeFor,
   matchesFilter,
+  matchesSearch,
+  suggestedFilter,
   templateKey,
   type BulkCategory,
   type BulkFilter,
+  type CategoryId,
   type Recipient,
 } from "@/lib/bulk-message-helpers";
 import { useMessageRecipients } from "@/lib/bulk-message-queries";
-import { TEMPLATE_MAX } from "@/lib/message-templates";
+import {
+  CUSTOM_TYPES_MAX,
+  TEMPLATE_MAX,
+  newTypeId,
+  readCustomTypes,
+  readTemplates,
+  writeCustomTypes,
+  writeTemplates,
+  type MessageVars,
+} from "@/lib/message-templates";
 import { useSentToday } from "@/lib/sent-today";
-import { useMessageFiller } from "@/lib/use-messages";
+import { useDefaultMessages, useMessageFiller, useSaveMessageData } from "@/lib/use-messages";
+import { CustomTypeDialog, PlaceholderChips } from "@/components/owner/MessageTemplateParts";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/app/messages")({
@@ -70,44 +92,70 @@ const ICONS: Record<BulkCategory, LucideIcon> = {
   custom: PenLine,
 };
 
+const tile = (on: boolean) =>
+  cn(
+    "flex min-h-12 items-center gap-2 rounded-2xl border px-3 py-2 text-left text-sm font-medium transition-colors",
+    on ? "border-primary bg-primary/10 text-foreground" : "border-border hover:bg-muted",
+  );
+
 function Page() {
   const { t, i18n } = useTranslation();
-  const { branch, isLoading, isError } = useBranch();
+  const { branch, isLoading, isError, isOwner, limits, viewAs } = useBranch();
   const recipients = useMessageRecipients(branch?.id);
-  const { templateFor, fill } = useMessageFiller();
+  const { templateFor, fill, settings, customTypes } = useMessageFiller();
+  const defaults = useDefaultMessages();
+  const saveData = useSaveMessageData();
   const today = todayIST();
   const soon = Math.max(branch?.reminder_days ?? 3, 3);
+  const canEdit = isOwner && limits.writable && !viewAs;
 
-  const [category, setCategory] = useState<BulkCategory>("fee");
+  const [category, setCategory] = useState<CategoryId>("fee");
   const [filter, setFilter] = useState<BulkFilter>("due");
   const [text, setText] = useState("");
   const [search, setSearch] = useState("");
   const [selected, setSelected] = useState<Set<string>>(new Set());
+  const [previewId, setPreviewId] = useState<string | null>(null);
+  const [typeDialog, setTypeDialog] = useState<{ text: string } | null>(null);
+  const [savingText, setSavingText] = useState(false);
   const sentLog = useSentToday(branch ? `${branch.id}:${category}` : "");
   const started = useRef(false);
+  const textRef = useRef<HTMLTextAreaElement>(null);
 
   const all = useMemo(() => recipients.data ?? [], [recipients.data]);
+  const byId = useMemo(() => new Map(all.map((r) => [r.id, r])), [all]);
 
-  const savedText = (c: BulkCategory) => {
+  const typeOf = (c: CategoryId) => {
+    const id = customTypeId(c);
+    return id ? customTypes.find((x) => x.id === id) : undefined;
+  };
+  const savedText = (c: CategoryId) => {
     const key = templateKey(c);
-    return key ? templateFor(key) : "";
+    if (key) return templateFor(key);
+    return typeOf(c)?.text ?? "";
   };
+  const categoryName = (c: CategoryId) =>
+    customTypeId(c) ? (typeOf(c)?.name ?? "") : t(`bulkMsg.cat.${c}`);
 
-  const choose = (c: BulkCategory, list: Recipient[] = all) => {
-    const f = SUGGESTED_FILTER[c];
+  const choose = (c: CategoryId) => {
     setCategory(c);
-    setFilter(f);
     setText(savedText(c));
-    setSelected(new Set(list.filter((r) => matchesFilter(r, f, today, soon)).map((r) => r.id)));
+    // Students come first; only suggest a list while nobody is ticked yet.
+    if (selected.size === 0) setFilter(suggestedFilter(c));
   };
 
-  // First load: start with "Fee due" and its students already ticked.
+  // First load: start with "Fee due".
   useEffect(() => {
     if (started.current || !recipients.isSuccess || !branch) return;
     started.current = true;
-    choose("fee", recipients.data);
+    choose("fee");
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [recipients.isSuccess, branch]);
+
+  // An own type deleted on another screen → back to Fee due.
+  useEffect(() => {
+    if (customTypeId(category) && !typeOf(category)) choose("fee");
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [customTypes]);
 
   const counts = useMemo(
     () =>
@@ -117,34 +165,49 @@ function Page() {
     [all, today, soon],
   );
 
-  const shown = useMemo(() => {
-    const q = search.trim().toLowerCase();
-    return all.filter(
-      (r) =>
-        matchesFilter(r, filter, today, soon) &&
-        (!q || r.name.toLowerCase().includes(q) || (r.phone ?? "").includes(q)),
-    );
-  }, [all, filter, search, today, soon]);
+  const shown = useMemo(
+    () => all.filter((r) => matchesFilter(r, filter, today, soon) && matchesSearch(r, search)),
+    [all, filter, search, today, soon],
+  );
 
-  const queue = all.filter((r) => selected.has(r.id) && !sentLog.sent.has(r.id));
-  const doneCount = all.filter((r) => selected.has(r.id) && sentLog.sent.has(r.id)).length;
+  const selectedList = all.filter((r) => selected.has(r.id));
+  const queue = selectedList.filter((r) => !sentLog.sent.has(r.id));
+  const doneCount = selectedList.length - queue.length;
   const next = queue[0];
+  const previewed =
+    (previewId && selected.has(previewId) ? byId.get(previewId) : undefined) ?? selectedList[0];
 
-  const messageFor = (r: Recipient) =>
-    fill(text, {
+  /** Everything about this student that a message can use. */
+  const varsFor = (r: Recipient): MessageVars => {
+    const amount = amountFor(r, category);
+    const late = lateFeeFor(r, settings);
+    const days = lateDays(r);
+    return {
       name: r.name,
-      amount: formatINR(amountFor(r, category)),
-      date: r.till ? formatDate(r.till, i18n.language) : "",
+      mobile: r.phone ?? "",
       seat: r.seat ?? "",
-    });
+      start: r.start ? formatDate(r.start, i18n.language) : "",
+      date: r.till ? formatDate(r.till, i18n.language) : "",
+      days_left: r.daysLeft !== null && r.daysLeft >= 0 ? String(r.daysLeft) : "",
+      amount: formatINR(amount),
+      fee: r.fee > 0 ? formatINR(r.fee) : "",
+      due: r.balance > 0 ? formatINR(r.balance) : "",
+      late_days: days > 0 ? String(days) : "",
+      late_fee: late > 0 ? formatINR(late) : "",
+      total: late > 0 ? formatINR(amount + late) : "",
+    };
+  };
+  const messageFor = (r: Recipient) => fill(text, varsFor(r));
 
-  const toggle = (id: string, on: boolean) =>
+  const toggle = (id: string, on: boolean) => {
     setSelected((prev) => {
       const s = new Set(prev);
       if (on) s.add(id);
       else s.delete(id);
       return s;
     });
+    if (on) setPreviewId(id);
+  };
 
   const allShownSelected = shown.length > 0 && shown.every((r) => selected.has(r.id));
   const selectShown = (on: boolean) =>
@@ -157,13 +220,50 @@ function Page() {
       return s;
     });
 
+  const key = templateKey(category);
+  const own = typeOf(category);
+  const changed = category !== "custom" && text.trim() !== savedText(category).trim();
+
+  /** Save the text in the box as this type's text for always. */
+  const saveText = async () => {
+    if (!branch || !text.trim()) return;
+    setSavingText(true);
+    const err = await saveData(branch.id, (cur) => {
+      if (key) {
+        const same = text.trim() === defaults[key].trim();
+        return writeTemplates(cur, { ...readTemplates(cur), [key]: same ? "" : text });
+      }
+      const list = readCustomTypes(cur).map((x) =>
+        own && x.id === own.id ? { ...x, text: text.trim() } : x,
+      );
+      return writeCustomTypes(cur, list);
+    });
+    setSavingText(false);
+    if (err) toast.error(t(err));
+    else toast(t("bulkMsg.textSaved"));
+  };
+
+  const addType = async (v: { name: string; text: string }) => {
+    if (!branch) return "auth.notConfigured";
+    const id = newTypeId();
+    const err = await saveData(branch.id, (cur) =>
+      writeCustomTypes(cur, [...readCustomTypes(cur), { id, ...v }]),
+    );
+    if (!err) {
+      toast(t("msgTypes.saved"));
+      setCategory(customCategory(id));
+      setText(v.text);
+    }
+    return err;
+  };
+
   if (isLoading || (branch && recipients.isLoading)) {
     return (
       <div className="space-y-4" aria-busy="true">
         <Skeleton className="h-8 w-48" />
+        <Skeleton className="h-64 rounded-[20px]" />
         <Skeleton className="h-32 rounded-[20px]" />
         <Skeleton className="h-40 rounded-[20px]" />
-        <Skeleton className="h-64 rounded-[20px]" />
       </div>
     );
   }
@@ -176,6 +276,23 @@ function Page() {
       </section>
     );
   }
+
+  const detailRows = previewed
+    ? (
+        [
+          ["mobile", previewed.phone ?? ""],
+          ["seat", previewed.seat ?? ""],
+          ["start", varsFor(previewed).start],
+          ["date", varsFor(previewed).date],
+          ["days_left", varsFor(previewed).days_left],
+          ["fee", varsFor(previewed).fee],
+          ["due", varsFor(previewed).due],
+          ["late_days", varsFor(previewed).late_days],
+          ["late_fee", varsFor(previewed).late_fee],
+          ["total", varsFor(previewed).total],
+        ] as const
+      ).filter(([, v]) => v)
+    : [];
 
   return (
     <div className="mx-auto max-w-3xl space-y-5 pb-6">
@@ -197,75 +314,37 @@ function Page() {
         </section>
       )}
 
-      <section className={card} aria-labelledby="bm-type">
-        <h2 id="bm-type" className="font-semibold">
-          {t("bulkMsg.step1")}
-        </h2>
-        <div
-          role="radiogroup"
-          aria-labelledby="bm-type"
-          className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4"
-        >
-          {BULK_CATEGORIES.map((c) => {
-            const Icon = ICONS[c];
-            const on = category === c;
-            return (
-              <button
-                key={c}
-                type="button"
-                role="radio"
-                aria-checked={on}
-                onClick={() => choose(c)}
-                className={cn(
-                  "flex min-h-12 items-center gap-2 rounded-2xl border px-3 py-2 text-left text-sm font-medium transition-colors",
-                  on
-                    ? "border-primary bg-primary/10 text-foreground"
-                    : "border-border hover:bg-muted",
-                )}
-              >
-                <Icon
-                  className={cn("size-5 shrink-0", on ? "text-primary" : "text-muted-foreground")}
-                  strokeWidth={1.75}
-                  aria-hidden
-                />
-                <span className="min-w-0 break-words">{t(`bulkMsg.cat.${c}`)}</span>
-              </button>
-            );
-          })}
-        </div>
-      </section>
-
-      <section className={card} aria-labelledby="bm-text">
-        <div className="flex items-center justify-between gap-2">
-          <h2 id="bm-text" className="font-semibold">
-            <label htmlFor="bm-textarea">{t("bulkMsg.step2")}</label>
+      {/* 1. Students */}
+      <section className={card} aria-labelledby="bm-who">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 id="bm-who" className="font-semibold">
+            {t("bulkMsg.step1")}
           </h2>
-          {category !== "custom" && text.trim() !== savedText(category).trim() && (
+          {selected.size > 0 && (
             <button
               type="button"
-              onClick={() => setText(savedText(category))}
+              onClick={() => setSelected(new Set())}
               className="text-primary flex min-h-9 items-center gap-1 text-xs font-semibold"
             >
-              <RotateCcw className="size-3.5" aria-hidden />
-              {t("bulkMsg.resetText")}
+              <X className="size-3.5" aria-hidden />
+              {t("bulkMsg.clearSelected", { count: selected.size })}
             </button>
           )}
         </div>
-        <Textarea
-          id="bm-textarea"
-          value={text}
-          maxLength={TEMPLATE_MAX}
-          onChange={(e) => setText(e.target.value)}
-          placeholder={t("bulkMsg.customPlaceholder")}
-          className="mt-3 min-h-36 rounded-xl text-sm"
-        />
-        <p className="text-muted-foreground mt-2 text-xs break-words">{t("bulkMsg.textHelp")}</p>
-      </section>
-
-      <section className={card} aria-labelledby="bm-who">
-        <h2 id="bm-who" className="font-semibold">
-          {t("bulkMsg.step3")}
-        </h2>
+        <div className="relative mt-3">
+          <Search
+            className="text-muted-foreground absolute top-1/2 left-3 size-4 -translate-y-1/2"
+            aria-hidden
+          />
+          <Input
+            type="search"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder={t("bulkMsg.search")}
+            aria-label={t("bulkMsg.search")}
+            className="min-h-11 rounded-xl pl-9"
+          />
+        </div>
         <div className="lp-chip-scroll -mx-1 mt-3 flex gap-2 overflow-x-auto px-1 pb-1">
           {BULK_FILTERS.map((f) => (
             <button
@@ -284,19 +363,6 @@ function Page() {
             </button>
           ))}
         </div>
-        <div className="relative mt-3">
-          <Search
-            className="text-muted-foreground absolute top-1/2 left-3 size-4 -translate-y-1/2"
-            aria-hidden
-          />
-          <Input
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder={t("bulkMsg.search")}
-            aria-label={t("bulkMsg.search")}
-            className="min-h-11 rounded-xl pl-9"
-          />
-        </div>
         {shown.length > 0 && (
           <label className="mt-3 flex min-h-11 cursor-pointer items-center gap-3 px-1 text-sm font-medium">
             <Checkbox checked={allShownSelected} onCheckedChange={(v) => selectShown(v === true)} />
@@ -305,13 +371,17 @@ function Page() {
         )}
         {shown.length === 0 ? (
           <p className="text-muted-foreground py-8 text-center text-sm">
-            {all.length === 0 ? t("bulkMsg.noStudents") : t("bulkMsg.noneHere")}
+            {all.length === 0
+              ? t("bulkMsg.noStudents")
+              : search.trim()
+                ? t("bulkMsg.noMatch")
+                : t("bulkMsg.noneHere")}
           </p>
         ) : (
-          <ul className="divide-border mt-1 divide-y">
+          <ul className="divide-border mt-1 max-h-[26rem] divide-y overflow-y-auto">
             {shown.map((r) => {
               const sent = sentLog.sent.has(r.id);
-              const amount = amountFor(r, category);
+              const due = r.balance;
               return (
                 <li key={r.id} className="flex items-center gap-3 py-2">
                   <Checkbox
@@ -324,31 +394,21 @@ function Page() {
                     <span className="block truncate font-medium">{r.name}</span>
                     <span className="text-muted-foreground block truncate text-xs">
                       {[
+                        r.phone && whatsappNumber(r.phone) ? r.phone : t("bulkMsg.noPhone"),
                         r.seat && t("bulkMsg.seat", { seat: r.seat }),
                         r.till && t("bulkMsg.till", { date: formatDate(r.till, i18n.language) }),
-                        amount > 0 && formatINR(amount),
-                        !whatsappNumber(r.phone) && t("bulkMsg.noPhone"),
+                        due > 0 && t("bulkMsg.due", { amount: formatINR(due) }),
+                        lateDays(r) > 0 && t("bulkMsg.lateBy", { count: lateDays(r) }),
                       ]
                         .filter(Boolean)
                         .join(" · ")}
                     </span>
                   </label>
-                  {sent ? (
+                  {sent && (
                     <span className="flex shrink-0 items-center gap-1 text-xs font-semibold text-[#128C4A]">
                       <Check className="size-4" aria-hidden />
                       {t("bulkMsg.sent")}
                     </span>
-                  ) : (
-                    <a
-                      href={whatsappUrl(r.phone, messageFor(r))}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      onClick={() => sentLog.mark(r.id)}
-                      aria-label={t("bulkMsg.sendTo", { name: r.name })}
-                      className="flex size-10 shrink-0 items-center justify-center rounded-full bg-[#25D366]/15 text-[#128C4A]"
-                    >
-                      <MessageCircle className="size-5" strokeWidth={1.75} aria-hidden />
-                    </a>
                   )}
                 </li>
               );
@@ -357,6 +417,186 @@ function Page() {
         )}
       </section>
 
+      {/* 2. Message type */}
+      <section className={card} aria-labelledby="bm-type">
+        <h2 id="bm-type" className="font-semibold">
+          {t("bulkMsg.step2")}
+        </h2>
+        <div
+          role="radiogroup"
+          aria-labelledby="bm-type"
+          className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4"
+        >
+          {BULK_CATEGORIES.map((c) => {
+            const Icon = ICONS[c];
+            const on = category === c;
+            return (
+              <button
+                key={c}
+                type="button"
+                role="radio"
+                aria-checked={on}
+                onClick={() => choose(c)}
+                className={tile(on)}
+              >
+                <Icon
+                  className={cn("size-5 shrink-0", on ? "text-primary" : "text-muted-foreground")}
+                  strokeWidth={1.75}
+                  aria-hidden
+                />
+                <span className="min-w-0 break-words">{t(`bulkMsg.cat.${c}`)}</span>
+              </button>
+            );
+          })}
+          {customTypes.map((ty) => {
+            const c = customCategory(ty.id);
+            const on = category === c;
+            return (
+              <button
+                key={ty.id}
+                type="button"
+                role="radio"
+                aria-checked={on}
+                onClick={() => choose(c)}
+                className={tile(on)}
+              >
+                <MessageSquareText
+                  className={cn("size-5 shrink-0", on ? "text-primary" : "text-muted-foreground")}
+                  strokeWidth={1.75}
+                  aria-hidden
+                />
+                <span className="min-w-0 break-words">{ty.name}</span>
+              </button>
+            );
+          })}
+          {canEdit && customTypes.length < CUSTOM_TYPES_MAX && (
+            <button
+              type="button"
+              onClick={() => setTypeDialog({ text: category === "custom" ? text : "" })}
+              className="border-border text-primary hover:bg-muted flex min-h-12 items-center gap-2 rounded-2xl border border-dashed px-3 py-2 text-left text-sm font-semibold"
+            >
+              <Plus className="size-5 shrink-0" strokeWidth={1.75} aria-hidden />
+              <span className="min-w-0 break-words">{t("msgTypes.add")}</span>
+            </button>
+          )}
+        </div>
+      </section>
+
+      {/* 3. Message */}
+      <section className={card} aria-labelledby="bm-text">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 id="bm-text" className="font-semibold">
+            <label htmlFor="bm-textarea">
+              {t("bulkMsg.step3")} · {categoryName(category)}
+            </label>
+          </h2>
+          {changed && (
+            <button
+              type="button"
+              onClick={() => setText(savedText(category))}
+              className="text-primary flex min-h-9 items-center gap-1 text-xs font-semibold"
+            >
+              <RotateCcw className="size-3.5" aria-hidden />
+              {t("bulkMsg.resetText")}
+            </button>
+          )}
+        </div>
+        <Textarea
+          id="bm-textarea"
+          ref={textRef}
+          value={text}
+          maxLength={TEMPLATE_MAX}
+          onChange={(e) => setText(e.target.value)}
+          placeholder={t("bulkMsg.customPlaceholder")}
+          className="mt-3 min-h-36 rounded-xl text-sm"
+        />
+        <div className="mt-3">
+          <PlaceholderChips textareaRef={textRef} value={text} onChange={setText} />
+        </div>
+        <p className="text-muted-foreground mt-3 text-xs break-words">{t("bulkMsg.textHelp")}</p>
+        {canEdit && text.trim() && (
+          <div className="mt-3 flex flex-wrap gap-2">
+            {changed && (
+              <Button
+                type="button"
+                variant="outline"
+                disabled={savingText}
+                onClick={() => void saveText()}
+                className="min-h-10 rounded-full"
+              >
+                {savingText ? (
+                  <Loader2 className="size-4 animate-spin" aria-hidden />
+                ) : (
+                  <Save className="size-4" aria-hidden />
+                )}
+                {t("bulkMsg.saveText")}
+              </Button>
+            )}
+            {category === "custom" && customTypes.length < CUSTOM_TYPES_MAX && (
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setTypeDialog({ text })}
+                className="min-h-10 rounded-full"
+              >
+                <Plus className="size-4" aria-hidden />
+                {t("bulkMsg.saveAsType")}
+              </Button>
+            )}
+          </div>
+        )}
+
+        {/* Auto-filled details of the student being previewed. */}
+        <div className="border-border mt-4 border-t pt-4">
+          {!previewed ? (
+            <p className="text-muted-foreground text-sm">{t("bulkMsg.pickToPreview")}</p>
+          ) : (
+            <>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="text-sm font-semibold">{t("bulkMsg.detailsTitle")}</p>
+                {selectedList.length > 1 && (
+                  <select
+                    value={previewed.id}
+                    onChange={(e) => setPreviewId(e.target.value)}
+                    aria-label={t("bulkMsg.previewFor")}
+                    className="border-input bg-background min-h-10 max-w-full rounded-xl border px-3 text-sm"
+                  >
+                    {selectedList.map((r) => (
+                      <option key={r.id} value={r.id}>
+                        {r.name}
+                      </option>
+                    ))}
+                  </select>
+                )}
+              </div>
+              <dl className="bg-muted mt-2 grid grid-cols-2 gap-x-4 gap-y-2 rounded-xl p-3 text-sm sm:grid-cols-3">
+                <div className="col-span-2 min-w-0 sm:col-span-3">
+                  <dt className="text-muted-foreground text-xs">{t("msgVars.name")}</dt>
+                  <dd className="truncate font-semibold">{previewed.name}</dd>
+                </div>
+                {detailRows.map(([k, v]) => (
+                  <div key={k} className="min-w-0">
+                    <dt className="text-muted-foreground text-xs">{t(`msgVars.${k}`)}</dt>
+                    <dd className="truncate font-medium">{v}</dd>
+                  </div>
+                ))}
+              </dl>
+              {text.trim() && (
+                <>
+                  <p className="text-muted-foreground mt-3 text-xs font-semibold">
+                    {t("bulkMsg.preview", { name: previewed.name })}
+                  </p>
+                  <pre className="bg-muted mt-1 max-h-56 overflow-y-auto rounded-xl p-3 font-sans text-sm break-words whitespace-pre-wrap">
+                    {messageFor(previewed)}
+                  </pre>
+                </>
+              )}
+            </>
+          )}
+        </div>
+      </section>
+
+      {/* 4. Send */}
       <section className={card} aria-labelledby="bm-send" aria-live="polite">
         <h2 id="bm-send" className="font-semibold">
           {t("bulkMsg.step4")}
@@ -368,12 +608,6 @@ function Page() {
           <p className="text-destructive mt-3 text-sm">{t("bulkMsg.needText")}</p>
         ) : next ? (
           <>
-            <p className="text-muted-foreground mt-3 text-xs font-semibold">
-              {t("bulkMsg.preview", { name: next.name })}
-            </p>
-            <pre className="bg-muted mt-1 max-h-56 overflow-y-auto rounded-xl p-3 font-sans text-sm whitespace-pre-wrap">
-              {messageFor(next)}
-            </pre>
             <a
               href={whatsappUrl(next.phone, messageFor(next))}
               target="_blank"
@@ -391,6 +625,25 @@ function Page() {
               </span>
             </a>
             <p className="text-muted-foreground mt-2 text-xs">{t("bulkMsg.sendHelp")}</p>
+            {queue.length > 1 && (
+              <ul className="divide-border mt-3 divide-y">
+                {queue.slice(1).map((r) => (
+                  <li key={r.id} className="flex items-center gap-3 py-2">
+                    <span className="min-w-0 flex-1 truncate text-sm">{r.name}</span>
+                    <a
+                      href={whatsappUrl(r.phone, messageFor(r))}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      onClick={() => sentLog.mark(r.id)}
+                      aria-label={t("bulkMsg.sendTo", { name: r.name })}
+                      className="flex size-10 shrink-0 items-center justify-center rounded-full bg-[#25D366]/15 text-[#128C4A]"
+                    >
+                      <MessageCircle className="size-5" strokeWidth={1.75} aria-hidden />
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            )}
           </>
         ) : selected.size === 0 ? (
           <p className="text-muted-foreground mt-3 text-sm">{t("bulkMsg.pickSomeone")}</p>
@@ -406,6 +659,13 @@ function Page() {
           </div>
         )}
       </section>
+
+      <CustomTypeDialog
+        open={typeDialog !== null}
+        initial={typeDialog ? { text: typeDialog.text } : null}
+        onClose={() => setTypeDialog(null)}
+        onSave={addType}
+      />
     </div>
   );
 }
