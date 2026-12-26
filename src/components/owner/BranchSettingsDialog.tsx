@@ -63,7 +63,7 @@ type Form = {
 export function BranchSettingsDialog() {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
-  const { branch, isOwner, limits, settingsOpen, setSettingsOpen } = useBranch();
+  const { branch, isOwner, limits, settingsOpen, setSettingsOpen, viewAs } = useBranch();
   const [form, setForm] = useState<Form | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -149,7 +149,9 @@ export function BranchSettingsDialog() {
           <p className="bg-muted rounded-xl px-4 py-3 text-sm">{t("setup.ownerOnly")}</p>
         )}
         {isOwner && !limits.writable && (
-          <p className="bg-muted rounded-xl px-4 py-3 text-sm">{t("setup.locked")}</p>
+          <p className="bg-muted rounded-xl px-4 py-3 text-sm">
+            {viewAs ? t("setup.viewOnly") : t("setup.locked")}
+          </p>
         )}
         {form && (
           <form onSubmit={onSubmit} className="grid gap-4" noValidate>

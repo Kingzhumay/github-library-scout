@@ -78,7 +78,7 @@ type Editing = { mode: "add" } | { mode: "edit"; member: StaffMember };
 
 function Page() {
   const { t } = useTranslation();
-  const { isOwner, limits, branches, isLoading, role } = useBranch();
+  const { isOwner, limits, branches, isLoading, role, viewAs } = useBranch();
   const allowed = isOwner && limits.staff;
   const list = useStaffList(allowed);
   const actions = useStaffActions();
@@ -152,7 +152,9 @@ function Page() {
       </div>
 
       {!limits.writable && (
-        <p className="bg-muted rounded-xl px-4 py-3 text-sm">{t("setup.locked")}</p>
+        <p className="bg-muted rounded-xl px-4 py-3 text-sm">
+          {viewAs ? t("setup.viewOnly") : t("setup.locked")}
+        </p>
       )}
 
       {list.isLoading &&

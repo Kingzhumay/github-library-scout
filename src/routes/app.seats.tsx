@@ -38,7 +38,7 @@ export const Route = createFileRoute("/app/seats")({
 
 function Page() {
   const { t } = useTranslation();
-  const { branch, isOwner, limits, isLoading, isError, setSettingsOpen } = useBranch();
+  const { branch, isOwner, limits, isLoading, isError, setSettingsOpen, viewAs } = useBranch();
   const shifts = useShifts(branch?.id);
   const seats = useSeats(branch?.id);
   const bookings = useActiveBookings(branch?.id);
@@ -145,7 +145,9 @@ function Page() {
       </div>
 
       {isOwner && !limits.writable && (
-        <p className="bg-muted rounded-xl px-4 py-3 text-sm">{t("setup.locked")}</p>
+        <p className="bg-muted rounded-xl px-4 py-3 text-sm">
+          {viewAs ? t("setup.viewOnly") : t("setup.locked")}
+        </p>
       )}
 
       <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">

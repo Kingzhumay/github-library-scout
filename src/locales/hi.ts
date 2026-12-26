@@ -298,6 +298,7 @@ export const hi: Translation = {
     ownerOnly: "ये सेटिंग सिर्फ़ मालिक बदल सकता है।",
     locked:
       "आपका प्लान ख़त्म या रुका हुआ है, इसलिए बदलाव बंद हैं। रिन्यू के लिए एडमिन से संपर्क करें।",
+    viewOnly: "सिर्फ़ देखने के लिए। सुपर एडमिन यहाँ कुछ बदल नहीं सकता।",
     name: "शाखा का नाम",
     address: "पता",
     defaultFee: "मासिक फ़ीस (₹)",
@@ -719,6 +720,7 @@ export const hi: Translation = {
     daysShort: "दिन",
     open: "चालू",
     locked: "लॉक",
+    viewOnly: "सिर्फ़ देखें",
     occupancy: "सीट भराव",
     occupancySub: "{{used}}/{{total}} सीटें · {{shift}}",
     allShifts: "सभी शिफ्ट",

@@ -109,7 +109,7 @@ const TONES: Record<Tone, { chip: string; text: string; glow: string; ring: stri
 
 function Page() {
   const { t, i18n } = useTranslation();
-  const { branch, limits, perms, isLoading, isError } = useBranch();
+  const { branch, limits, perms, isLoading, isError, viewAs } = useBranch();
   const owner = useOwnerActions();
   const [expenseOpen, setExpenseOpen] = useState(false);
   const seats = useSeats(branch?.id);
@@ -177,10 +177,14 @@ function Page() {
         <span
           className={cn(
             "shrink-0 rounded-full px-3 py-1 text-xs font-semibold",
-            limits.writable ? "bg-primary/10 text-primary" : "bg-destructive/15 text-destructive",
+            limits.writable
+              ? "bg-primary/10 text-primary"
+              : viewAs
+                ? "bg-muted text-muted-foreground"
+                : "bg-destructive/15 text-destructive",
           )}
         >
-          {limits.writable ? t("home.open") : t("home.locked")}
+          {limits.writable ? t("home.open") : viewAs ? t("home.viewOnly") : t("home.locked")}
         </span>
       </div>
 

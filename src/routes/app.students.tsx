@@ -61,7 +61,7 @@ type Confirm = { kind: "bin" | "forever"; student: StudentRow } | null;
 function Page() {
   const { t, i18n } = useTranslation();
   const queryClient = useQueryClient();
-  const { branch, limits, perms, isLoading, isError } = useBranch();
+  const { branch, limits, perms, isLoading, isError, viewAs } = useBranch();
   const [view, setView] = useState<StudentView>("active");
   const [input, setInput] = useState("");
   const [search, setSearch] = useState("");
@@ -187,7 +187,9 @@ function Page() {
       </div>
 
       {!limits.writable && (
-        <p className="bg-muted rounded-xl px-4 py-3 text-sm">{t("setup.locked")}</p>
+        <p className="bg-muted rounded-xl px-4 py-3 text-sm">
+          {viewAs ? t("setup.viewOnly") : t("setup.locked")}
+        </p>
       )}
 
       <div className="relative">

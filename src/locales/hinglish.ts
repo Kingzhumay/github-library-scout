@@ -301,6 +301,7 @@ export const hinglish: Translation = {
     ownerOnly: "Yeh settings sirf owner badal sakta hai.",
     locked:
       "Aapka plan khatam ya ruka hua hai, isliye badlav band hain. Renew ke liye admin se baat karein.",
+    viewOnly: "Sirf dekhne ke liye. Super Admin yahan kuch badal nahi sakta.",
     name: "Branch ka naam",
     address: "Pata",
     defaultFee: "Mahine ki fees (₹)",
@@ -729,6 +730,7 @@ export const hinglish: Translation = {
     daysShort: "din",
     open: "Chalu",
     locked: "Lock",
+    viewOnly: "Sirf dekho",
     occupancy: "Seat bharav",
     occupancySub: "{{used}}/{{total}} seats · {{shift}}",
     allShifts: "Sabhi shift",
