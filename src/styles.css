@@ -313,8 +313,12 @@
   [role="radio"]:active {
     transform: scale(0.97);
   }
+  /* "backwards", not "both": once the page has slid in, the browser drops the
+   * animation and paints the page normally. With "both" the finished animation
+   * kept every page on its own GPU layer, and phones then drew the orange button
+   * glow (and other soft shadows) cut off in a hard horizontal band. */
   main > * {
-    animation: lp-page-in 220ms ease-out both;
+    animation: lp-page-in 220ms ease-out backwards;
   }
 }
 
