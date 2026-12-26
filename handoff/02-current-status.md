@@ -222,3 +222,9 @@ Agla: Step 13E-3 (referral discount on the Subscription page).
 - Sirf missing rows wapas aati hain, existing data kabhi overwrite nahi. Students ki photo wapas nahi aati; bin wale students naye 30 din ke saath bin mein; payments ko naya receipt number; restored libraries bina owner login.
 - 32 files / 224 tests, typecheck, lint, build pass. Koi migration nahi. Live login se check baaki.
 - Next: owner se poochho (Step 14 poora). Detail `NEXT_PROMPT.md`.
+
+## Update 26 Dec 2026 — migrations live (docs)
+- 4 migrations (library_soft_delete, offers_payment_requests, referrals, branch_upi_qr) live Supabase SQL Editor mein chal gaye (Success) + schema reload. Read-only REST probe se columns/tables confirm. Ab koi migration pending nahi.
+- Abhi check nahi hua: Super Admin login par Payments/Offers ka "Database update needed" message gaya ya nahi.
+- Purana repo `Kingzhumay/librarypro-foundation` (Step 7b) stale hai — push mat karo.
+- Next: Step R2 photo setup (`06-r2-photos.md`), phir Step T live testing, phir Step L legal text.
