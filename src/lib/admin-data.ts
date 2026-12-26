@@ -62,6 +62,17 @@ export function extendFrom(
   return addDays(base, days);
 }
 
+/** Shortening moves the current expiry back by `days`. Null when there is no expiry. */
+export function reduceFrom(expiry: string | null, days: number): string | null {
+  if (!expiry || days < 1) return null;
+  return addDays(expiry, -days);
+}
+
+/** A shortened expiry must be earlier than the current one. */
+export function isValidReduce(expiry: string | null, next: string): boolean {
+  return !!expiry && /^\d{4}-\d{2}-\d{2}$/.test(next) && next < expiry;
+}
+
 const count = z.coerce.number().int().min(0).max(100000);
 export const planInput = z.object({
   name: z.string().trim().min(2).max(60),

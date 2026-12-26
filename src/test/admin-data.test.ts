@@ -27,3 +27,21 @@ describe("admin data helpers", () => {
     expect(planInput.safeParse({ ...ok, name: "a" }).success).toBe(false);
   });
 });
+
+describe("reduce expiry", () => {
+  it("moves the expiry earlier by days", async () => {
+    const { reduceFrom } = await import("@/lib/admin-data");
+    expect(reduceFrom("2027-01-31", 10)).toBe("2027-01-21");
+    expect(reduceFrom("2027-03-01", 1)).toBe("2027-02-28");
+    expect(reduceFrom(null, 5)).toBeNull();
+    expect(reduceFrom("2027-01-31", 0)).toBeNull();
+  });
+  it("only accepts a date before the current expiry", async () => {
+    const { isValidReduce } = await import("@/lib/admin-data");
+    expect(isValidReduce("2027-01-31", "2027-01-30")).toBe(true);
+    expect(isValidReduce("2027-01-31", "2027-01-31")).toBe(false);
+    expect(isValidReduce("2027-01-31", "2027-02-05")).toBe(false);
+    expect(isValidReduce(null, "2027-01-01")).toBe(false);
+    expect(isValidReduce("2027-01-31", "")).toBe(false);
+  });
+});

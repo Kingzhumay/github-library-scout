@@ -1903,6 +1903,20 @@ export const en = {
       call: "Call",
       edit: "Edit student",
     },
+    reduce: {
+      modes: "Extend or reduce",
+      extendTab: "Extend",
+      reduceTab: "Reduce",
+      title: "Reduce plan",
+      help: "Move the expiry date earlier, for example if days were added by mistake.",
+      minusDays: "−{{days}} days",
+      customDays: "Or remove any number of days",
+      incomeNote: "Only the expiry date changes. Payments already recorded stay in Income.",
+      endsNow:
+        "This date is before today. The plan will show as expired and the app becomes read-only for this library.",
+      save: "Save shorter date",
+      errEarlier: "Pick a date earlier than the current expiry.",
+    },
     extend: {
       help: "Pick any date — a few days for a trial or months for a paid plan. Choose Free trial below if it's free.",
       customDays: "Or add any number of days",

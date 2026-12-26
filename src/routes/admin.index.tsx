@@ -277,6 +277,14 @@ function Page() {
     toast(t("libraries.expirySaved"));
   };
 
+  const reduceExpiry = async (org: LibraryRow, expiry: string) => {
+    // Only the date moves; payments already in Income are left as they are.
+    await update(org, { plan_expiry: expiry });
+    void queryClient.invalidateQueries({ queryKey: ["income"] });
+    await audit("library_expiry_reduced", org.id).catch(() => {});
+    toast(t("libraries.expirySaved"));
+  };
+
   const rows = list.data?.rows ?? [];
   const total = list.data?.total ?? 0;
   const pages = Math.max(1, Math.ceil(total / LIBRARIES_PAGE_SIZE));
@@ -602,6 +610,7 @@ function Page() {
       <ExtendExpiryDialog
         library={extending}
         onOpenChange={(o) => !o && setExtending(null)}
+        onReduce={reduceExpiry}
         onSave={saveExpiry}
       />
     </div>

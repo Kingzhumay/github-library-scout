@@ -1903,6 +1903,20 @@ export const hinglish: Translation = {
       call: "Call karo",
       edit: "Student edit karo",
     },
+    reduce: {
+      modes: "Badhao ya ghatao",
+      extendTab: "Badhao",
+      reduceTab: "Ghatao",
+      title: "Plan ghatao",
+      help: "Expiry date pehle karo, jaise galti se zyada din jud gaye ho.",
+      minusDays: "−{{days}} din",
+      customDays: "Ya kitne bhi din ghatao",
+      incomeNote: "Sirf expiry date badlegi. Pehle record kiye payments Income mein rahenge.",
+      endsNow:
+        "Yeh date aaj se pehle ki hai. Plan expired dikhega aur is library ke liye app read-only ho jayega.",
+      save: "Chhoti date save karo",
+      errEarlier: "Abhi ki expiry se pehle ki date chuno.",
+    },
     extend: {
       help: "Koi bhi date chuno — trial ke liye kuch din ya paid plan ke liye mahine. Free ho to neeche Free trial chuno.",
       customDays: "Ya kitne bhi din add karo",
