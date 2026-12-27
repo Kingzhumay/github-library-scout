@@ -7,19 +7,26 @@ import { cn } from "@/lib/utils";
 export function ExpiryTimer({ expiry, className }: { expiry: string | null; className?: string }) {
   const { t } = useTranslation();
   const left = expiryLeft(expiry, useNowMinute());
-  const label =
-    left.unit === "expired" ? t("expiry.expired") : t(`expiry.${left.unit}`, { count: left.count });
+  // No expiry at all = plan never started (new sign-up), not "Expired".
+  const notStarted = !expiry;
+  const label = notStarted
+    ? t("expiry.notStarted")
+    : left.unit === "expired"
+      ? t("expiry.expired")
+      : t(`expiry.${left.unit}`, { count: left.count });
   return (
     <span
       title={t("expiry.title")}
       aria-label={`${t("expiry.title")}: ${label}`}
       className={cn(
         "inline-flex shrink-0 items-center gap-1 rounded-full px-2.5 py-1 text-xs font-semibold whitespace-nowrap",
-        left.tone === "expired"
-          ? "bg-destructive/15 text-destructive"
-          : left.tone === "soon"
-            ? "bg-amber-500/15 text-amber-800 dark:text-amber-300"
-            : "bg-primary/10 text-primary",
+        notStarted
+          ? "bg-sky-500/15 text-sky-700 dark:text-sky-300"
+          : left.tone === "expired"
+            ? "bg-destructive/15 text-destructive"
+            : left.tone === "soon"
+              ? "bg-amber-500/15 text-amber-800 dark:text-amber-300"
+              : "bg-primary/10 text-primary",
         className,
       )}
     >

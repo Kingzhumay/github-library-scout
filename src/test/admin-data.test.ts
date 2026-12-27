@@ -9,7 +9,7 @@ describe("admin data helpers", () => {
   it("matches org_writable: suspended, then missing/past expiry is expired", () => {
     const today = "2026-12-24";
     expect(libraryStatus({ suspended: true, plan_expiry: "2027-01-01" }, today)).toBe("suspended");
-    expect(libraryStatus({ suspended: false, plan_expiry: null }, today)).toBe("expired");
+    expect(libraryStatus({ suspended: false, plan_expiry: null }, today)).toBe("new");
     expect(libraryStatus({ suspended: false, plan_expiry: "2026-12-23" }, today)).toBe("expired");
     expect(libraryStatus({ suspended: false, plan_expiry: today }, today)).toBe("active");
   });

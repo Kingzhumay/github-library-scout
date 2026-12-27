@@ -2,7 +2,8 @@ import { z } from "zod";
 
 export const LIBRARIES_PAGE_SIZE = 30;
 
-export type LibraryStatus = "active" | "expired" | "suspended";
+/** "new" = never had a plan yet (e.g. referral self sign-up waiting for its first payment). */
+export type LibraryStatus = "active" | "new" | "expired" | "suspended";
 
 export type LibraryRow = {
   id: string;
@@ -41,7 +42,8 @@ export function libraryStatus(
   today: string = todayIST(),
 ): LibraryStatus {
   if (org.suspended) return "suspended";
-  if (!org.plan_expiry || org.plan_expiry < today) return "expired";
+  if (!org.plan_expiry) return "new";
+  if (org.plan_expiry < today) return "expired";
   return "active";
 }
 

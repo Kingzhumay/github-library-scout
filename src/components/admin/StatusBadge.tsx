@@ -4,6 +4,7 @@ import type { LibraryStatus } from "@/lib/admin-data";
 
 const styles: Record<LibraryStatus, string> = {
   active: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300",
+  new: "bg-sky-500/15 text-sky-700 dark:text-sky-300",
   expired: "bg-amber-500/15 text-amber-700 dark:text-amber-300",
   suspended: "bg-destructive/15 text-destructive",
 };

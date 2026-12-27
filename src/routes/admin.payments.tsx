@@ -46,6 +46,7 @@ import {
 import { isMissingColumn } from "@/lib/db-errors";
 import { getSupabase } from "@/lib/supabase";
 import { cn } from "@/lib/utils";
+import { ReceivingCard } from "@/components/admin/ReceivingCard";
 
 export const Route = createFileRoute("/admin/payments")({
   head: () => ({
@@ -314,6 +315,11 @@ function Page() {
           )}
         </>
       )}
+
+      {/* Where owners pay: the Super Admin's own UPI QR, next to the requests it verifies. */}
+      <div className="max-w-md">
+        <ReceivingCard />
+      </div>
 
       <DecisionDialog action={action} today={today} onClose={() => setAction(null)} />
     </div>

@@ -266,6 +266,7 @@ export const hinglish: Translation = {
     pageOf: "Page {{page}} / {{pages}}",
     status: {
       active: "Active",
+      new: "New · pehla payment baaki",
       expired: "Expired",
       suspended: "Suspended",
     },
@@ -773,6 +774,7 @@ export const hinglish: Translation = {
     minutes_one: "{{count}} min baaki",
     minutes_other: "{{count}} min baaki",
     expired: "Khatam",
+    notStarted: "Shuru nahi hua",
     title: "Subscription ka bacha time",
   },
   home: {

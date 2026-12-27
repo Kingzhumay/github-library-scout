@@ -264,6 +264,7 @@ export const en = {
     pageOf: "Page {{page}} of {{pages}}",
     status: {
       active: "Active",
+      new: "New · first payment pending",
       expired: "Expired",
       suspended: "Suspended",
     },
@@ -772,6 +773,7 @@ export const en = {
     minutes_one: "{{count}} min left",
     minutes_other: "{{count}} min left",
     expired: "Expired",
+    notStarted: "Not started",
     title: "Subscription time left",
   },
   home: {
