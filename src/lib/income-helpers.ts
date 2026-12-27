@@ -234,3 +234,26 @@ export function activeLibraryIncome(
 export function backfillStart(expiry: string, days: number): string {
   return addDays(expiry, -(Math.max(1, days) - 1));
 }
+
+/**
+ * Super admin → Edit entry preview. Same rule as lp_edit_subscription_entry:
+ * new end = start + days − 1; `shift` = how many days the library's expiry
+ * (and later entries) move. Returns null when days/start are invalid.
+ */
+export function editEntryPreview(
+  oldEnd: string,
+  start: string,
+  days: number,
+): { end: string; shift: number } | null {
+  if (!start || !Number.isInteger(days) || days < 1 || days > 1100) return null;
+  const end = subscriptionEnd(start, days);
+  const ms = Date.parse(`${end}T00:00:00Z`) - Date.parse(`${oldEnd}T00:00:00Z`);
+  if (!Number.isFinite(ms)) return null;
+  return { end, shift: Math.round(ms / 86_400_000) };
+}
+
+/** plan_history note written by lp_verify_payment_request starts with "UTR <12 digits>". */
+export function utrFromNote(note: string | null | undefined): string | null {
+  const m = /^UTR (\d{12})/.exec(note ?? "");
+  return m ? m[1]! : null;
+}

@@ -2658,6 +2658,26 @@ export const hinglish: Translation = {
       night: "Baingani",
     },
   },
+  entry: {
+    add: "Payment add karo",
+    edit: "Edit",
+    remove: "Hatao",
+    editAria: "{{name}} ki subscription entry edit karo",
+    editTitle: "Payment entry edit karo",
+    editHelp:
+      "Galat amount, mode, din ya start date theek karo. Income aur analytics apne aap update honge.",
+    newEnd: "Nayi end date: {{date}}.",
+    shift_one: "Library expiry aur baad ki entries {{sign}}{{count}} din khiskengi.",
+    shift_other: "Library expiry aur baad ki entries {{sign}}{{count}} din khiskengi.",
+    edited: "Entry save ho gayi. Library expiry {{date}} hai.",
+    reason: "Wajah (optional)",
+    reasonPlaceholder: "Jaise: galat UTR, do baar entry",
+    fromUpi:
+      "Yeh owner ke UPI payment se bani thi. Request is wajah ke saath Rejected me chali jayegi, aur jo offer ya referral discount laga tha woh wapas mil jayega.",
+    notFound: "Is payment ki income entry nahi mili. Analytics → Income history se theek karo.",
+    needsMigration:
+      "Pehle Supabase me migration 20261227200000_edit_remove_subscription_entry.sql chalao.",
+  },
   exportCsv: {
     button: "Export",
     title: { students: "Students ki file", payments: "Fees ki file", expenses: "Kharche ki file" },

@@ -16,11 +16,14 @@ import {
 import { dialogClass } from "@/components/owner/BranchSettingsDialog";
 import { formatDate } from "@/lib/admin-data";
 import { formatINR, toAmount } from "@/lib/booking-helpers";
-import { rollbackExpiry } from "@/lib/income-helpers";
-import type { PlanHistoryRow } from "@/lib/income-queries";
+import { rollbackExpiry, utrFromNote } from "@/lib/income-helpers";
+import { Input } from "@/components/ui/input";
+import { Field } from "@/components/owner/BookingDialogs";
+import { isMissingFunction } from "@/lib/db-errors";
+import { ENTRY_QUERY_KEYS, type PlanHistoryRow } from "@/lib/income-queries";
 import { getSupabase } from "@/lib/supabase";
 
-/** Super admin → Income → history row → Delete. A wrong entry is removed and income updates. */
+/** Super admin → Income history / Payments → Remove. A wrong entry is removed and income updates. */
 export function DeleteSubscriptionDialog({
   row,
   onOpenChange,
@@ -31,12 +34,14 @@ export function DeleteSubscriptionDialog({
   const { t, i18n } = useTranslation();
   const queryClient = useQueryClient();
   const [rollback, setRollback] = useState(true);
+  const [reason, setReason] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     if (row) {
       setRollback(true);
+      setReason("");
       setError(null);
     }
   }, [row]);
@@ -48,48 +53,27 @@ export function DeleteSubscriptionDialog({
     setBusy(true);
     setError(null);
     try {
-      const { error: delErr } = await supabase.from("plan_history").delete().eq("id", row.id);
-      if (delErr) throw delErr;
-
+      // One database step (lp_delete_subscription_entry): delete + expiry rollback +
+      // undo of the UPI request it came from + audit. Falls back to the old steps
+      // until migration 20261227200000 is run.
       let newExpiry: string | null = null;
-      if (rollback) {
-        const [org, rest] = await Promise.all([
-          supabase.from("organizations").select("plan_expiry").eq("id", row.org_id).maybeSingle(),
-          supabase.from("plan_history").select("end_date").eq("org_id", row.org_id),
-        ]);
-        newExpiry = rollbackExpiry(
-          (org.data?.plan_expiry as string | null) ?? null,
-          row,
-          (rest.data ?? []).map((r) => r.end_date as string),
-        );
-        if (newExpiry) {
-          const { error: updErr } = await supabase
-            .from("organizations")
-            .update({ plan_expiry: newExpiry })
-            .eq("id", row.org_id);
-          if (updErr) throw updErr;
-        }
+      const rpc = await supabase.rpc("lp_delete_subscription_entry", {
+        p_id: row.id,
+        p_rollback: rollback,
+        p_reason: reason.trim() || null,
+      });
+      if (!rpc.error) {
+        const after = (rpc.data as string | null) ?? null;
+        newExpiry = rollback && after && after !== row.end_date ? after : null;
+      } else if (isMissingFunction(rpc.error)) {
+        newExpiry = await legacyRemove(supabase, row, rollback);
+      } else {
+        throw rpc.error;
       }
 
-      const { data: me } = await supabase.auth.getUser();
-      await supabase
-        .from("audit_log")
-        .insert({
-          org_id: row.org_id,
-          user_id: me.user?.id ?? null,
-          action: "subscription_entry_deleted",
-          entity: "plan_history",
-          entity_id: row.id,
-        })
-        .then(
-          () => {},
-          () => {},
-        );
-
-      await Promise.all([
-        queryClient.invalidateQueries({ queryKey: ["income"] }),
-        queryClient.invalidateQueries({ queryKey: ["libraries"] }),
-      ]);
+      await Promise.all(
+        ENTRY_QUERY_KEYS.map((k) => queryClient.invalidateQueries({ queryKey: [...k] })),
+      );
       toast.success(
         newExpiry
           ? t("income.del.doneExpiry", { date: formatDate(newExpiry, i18n.language) })
@@ -133,6 +117,19 @@ export function DeleteSubscriptionDialog({
             </div>
           </dl>
         )}
+        <Field id="del-reason" label={t("entry.reason")}>
+          <Input
+            id="del-reason"
+            maxLength={300}
+            value={reason}
+            onChange={(e) => setReason(e.target.value)}
+            placeholder={t("entry.reasonPlaceholder")}
+            className="min-h-11 rounded-xl"
+          />
+        </Field>
+        {utrFromNote(row?.note) && (
+          <p className="bg-muted rounded-xl px-3 py-2 text-sm">{t("entry.fromUpi")}</p>
+        )}
         <label className="flex items-start gap-3 text-sm">
           <Checkbox
             checked={rollback}
@@ -173,4 +170,50 @@ export function DeleteSubscriptionDialog({
       </DialogContent>
     </Dialog>
   );
+}
+
+type Db = NonNullable<ReturnType<typeof getSupabase>>;
+
+/** Pre-migration path: separate delete, expiry rollback and audit calls. */
+async function legacyRemove(
+  supabase: Db,
+  row: PlanHistoryRow,
+  rollback: boolean,
+): Promise<string | null> {
+  const { error: delErr } = await supabase.from("plan_history").delete().eq("id", row.id);
+  if (delErr) throw delErr;
+  let newExpiry: string | null = null;
+  if (rollback) {
+    const [org, rest] = await Promise.all([
+      supabase.from("organizations").select("plan_expiry").eq("id", row.org_id).maybeSingle(),
+      supabase.from("plan_history").select("end_date").eq("org_id", row.org_id),
+    ]);
+    newExpiry = rollbackExpiry(
+      (org.data?.plan_expiry as string | null) ?? null,
+      row,
+      (rest.data ?? []).map((r) => r.end_date as string),
+    );
+    if (newExpiry) {
+      const { error: updErr } = await supabase
+        .from("organizations")
+        .update({ plan_expiry: newExpiry })
+        .eq("id", row.org_id);
+      if (updErr) throw updErr;
+    }
+  }
+  const { data: me } = await supabase.auth.getUser();
+  await supabase
+    .from("audit_log")
+    .insert({
+      org_id: row.org_id,
+      user_id: me.user?.id ?? null,
+      action: "subscription_entry_deleted",
+      entity: "plan_history",
+      entity_id: row.id,
+    })
+    .then(
+      () => {},
+      () => {},
+    );
+  return newExpiry;
 }

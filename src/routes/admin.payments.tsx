@@ -1,6 +1,13 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { DeleteSubscriptionDialog } from "@/components/admin/DeleteSubscriptionDialog";
+import { EditSubscriptionDialog } from "@/components/admin/EditSubscriptionDialog";
+import { RecordSubscriptionDialog } from "@/components/admin/RecordSubscriptionDialog";
+import type { PlanHistoryRow } from "@/lib/income-queries";
 import {
+  Pencil,
+  Plus,
+  Trash2,
   CheckCircle2,
   Clock,
   Copy,
@@ -75,6 +82,10 @@ function Page() {
   const [tab, setTab] = useState<PaymentRequestStatus>("pending");
   const [page, setPage] = useState(0);
   const [action, setAction] = useState<Action>(null);
+  const [adding, setAdding] = useState(false);
+  const [editing, setEditing] = useState<PlanHistoryRow | null>(null);
+  const [removing, setRemoving] = useState<PlanHistoryRow | null>(null);
+  const [finding, setFinding] = useState<string | null>(null);
   const pendingCount = usePendingPaymentCount(true);
   const today = todayIST();
 
@@ -112,6 +123,27 @@ function Page() {
   const total = list.data?.total ?? 0;
   const pages = Math.max(1, Math.ceil(total / PAYREQ_PAGE_SIZE));
 
+  /** A verified request's income entry = plan_history row whose note starts "UTR <utr>". */
+  const openEntry = async (r: PayReqRow, then: (row: PlanHistoryRow) => void) => {
+    const supabase = getSupabase();
+    if (!supabase) return;
+    setFinding(r.id);
+    const { data, error } = await supabase
+      .from("plan_history")
+      .select(
+        "id, org_id, type, mode, days, amount, note, start_date, end_date, created_at, org:organizations(name, owner_name)",
+      )
+      .eq("org_id", r.org_id)
+      .like("note", `UTR ${r.utr}%`)
+      .order("created_at", { ascending: false })
+      .limit(1)
+      .maybeSingle();
+    setFinding(null);
+    if (error) return void toast.error(t("payreq.loadError"));
+    if (!data) return void toast.error(t("entry.notFound"));
+    then(data as unknown as PlanHistoryRow);
+  };
+
   const copyUtr = (utr: string) =>
     void navigator.clipboard?.writeText(utr).then(
       () => toast(t("payreq.utrCopied")),
@@ -125,7 +157,13 @@ function Page() {
           <h1 className="text-2xl font-bold tracking-tight">{t("nav.payments")}</h1>
           <p className="text-muted-foreground mt-2 text-sm">{t("payreq.subtitle")}</p>
         </div>
-        <ReceivingButton />
+        <div className="flex flex-wrap gap-2">
+          <Button className="min-h-11 rounded-full" onClick={() => setAdding(true)}>
+            <Plus strokeWidth={1.75} aria-hidden />
+            {t("entry.add")}
+          </Button>
+          <ReceivingButton />
+        </div>
       </div>
 
       {ready && (
@@ -270,6 +308,28 @@ function Page() {
                       {t("payreq.reasonLabel")}: {r.reject_reason}
                     </p>
                   )}
+                  {r.status === "verified" && (
+                    <div className="mt-auto flex gap-2 pt-2">
+                      <Button
+                        variant="outline"
+                        className="min-h-11 flex-1 rounded-full"
+                        disabled={finding === r.id}
+                        onClick={() => void openEntry(r, setEditing)}
+                      >
+                        <Pencil strokeWidth={1.75} aria-hidden />
+                        {t("entry.edit")}
+                      </Button>
+                      <Button
+                        variant="outline"
+                        className="text-destructive min-h-11 flex-1 rounded-full"
+                        disabled={finding === r.id}
+                        onClick={() => void openEntry(r, setRemoving)}
+                      >
+                        <Trash2 strokeWidth={1.75} aria-hidden />
+                        {t("entry.remove")}
+                      </Button>
+                    </div>
+                  )}
                   {r.status === "pending" && (
                     <div className="mt-auto flex gap-2 pt-2">
                       <Button
@@ -320,6 +380,9 @@ function Page() {
       )}
 
       <DecisionDialog action={action} today={today} onClose={() => setAction(null)} />
+      <RecordSubscriptionDialog open={adding} onOpenChange={setAdding} />
+      <EditSubscriptionDialog row={editing} onOpenChange={(o) => !o && setEditing(null)} />
+      <DeleteSubscriptionDialog row={removing} onOpenChange={(o) => !o && setRemoving(null)} />
     </div>
   );
 }

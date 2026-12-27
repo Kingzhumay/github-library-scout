@@ -2650,6 +2650,26 @@ export const en = {
       night: "Purple",
     },
   },
+  entry: {
+    add: "Add payment",
+    edit: "Edit",
+    remove: "Remove",
+    editAria: "Edit subscription entry for {{name}}",
+    editTitle: "Edit payment entry",
+    editHelp:
+      "Fix a wrong amount, mode, days or start date. Income and analytics update by themselves.",
+    newEnd: "New end date: {{date}}.",
+    shift_one: "Library expiry and later entries move {{sign}}{{count}} day.",
+    shift_other: "Library expiry and later entries move {{sign}}{{count}} days.",
+    edited: "Entry saved. Library expiry is {{date}}.",
+    reason: "Reason (optional)",
+    reasonPlaceholder: "e.g. Wrong UTR, duplicate entry",
+    fromUpi:
+      "This came from an owner's UPI payment. The request will move to Rejected with this reason, and any offer or referral discount it used is given back.",
+    notFound: "Couldn't find this payment's income entry. Fix it from Analytics → Income history.",
+    needsMigration:
+      "Run migration 20261227200000_edit_remove_subscription_entry.sql in Supabase first.",
+  },
   exportCsv: {
     button: "Export",
     title: { students: "Export students", payments: "Export fees", expenses: "Export expenses" },

@@ -251,3 +251,12 @@ export async function fetchAllPlanHistory(): Promise<PlanHistoryRow[]> {
 }
 
 export { noBannerColumn };
+
+/** Queries that read plan_history / library expiry. Refreshed after edit or remove. */
+export const ENTRY_QUERY_KEYS = [
+  ["income"],
+  ["libraries"],
+  ["payment-requests"],
+  ["offers"],
+  ["analytics"],
+] as const;
