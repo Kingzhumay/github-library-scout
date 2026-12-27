@@ -37,7 +37,8 @@ export const LIBRARY_PLACEHOLDERS = [
 ] as const;
 export const PLACEHOLDERS = [...STUDENT_PLACEHOLDERS, ...LIBRARY_PLACEHOLDERS] as const;
 export type Placeholder = (typeof PLACEHOLDERS)[number];
-export type MessageVars = Partial<Record<Placeholder, string>>;
+/** Built-in values plus the library's own extra details ({hall}, {locker}…). */
+export type MessageVars = Partial<Record<Placeholder, string>> & Record<string, string | undefined>;
 
 export const TEMPLATE_MAX = 1500;
 
@@ -112,16 +113,15 @@ export function writeTemplates(seatColors: unknown, templates: MessageTemplates,
  * Unknown {words} stay as typed.
  */
 export function fillTemplate(template: string, vars: MessageVars): string {
-  const known = new Set<string>(PLACEHOLDERS);
+  const known = new Set<string>([...PLACEHOLDERS, ...Object.keys(vars)]);
   return template
     .split("\n")
     .flatMap((line) => {
       const used = [...line.matchAll(/\{(\w+)\}/g)].map((m) => m[1]!).filter((k) => known.has(k));
-      if (used.length > 0 && used.every((k) => !(vars[k as keyof MessageVars] ?? "").trim()))
-        return [];
+      if (used.length > 0 && used.every((k) => !(vars[k] ?? "").trim())) return [];
       return [
         line.replace(/\{(\w+)\}/g, (all, k: string) =>
-          known.has(k) ? (vars[k as keyof MessageVars] ?? "").trim() : all,
+          known.has(k) ? (vars[k] ?? "").trim() : all,
         ),
       ];
     })
@@ -157,7 +157,18 @@ export type MessageSettings = {
   libraryName: string;
   /** Language messages start in; empty = the app's language. */
   lang: MsgLang | "";
+  /** Message-only values; empty = taken from Branch details / Plans & fees. */
+  upi: string;
+  address: string;
+  wifi: string;
+  rules: string;
+  /** Library's own extra details, used as {key} in messages. */
+  extras: ExtraDetail[];
 };
+export type ExtraDetail = { key: string; label: string; value: string };
+export const EXTRAS_MAX = 10;
+export const EXTRA_LABEL_MAX = 30;
+export const RULES_MAX = 600;
 export const DEFAULT_MESSAGE_SETTINGS: MessageSettings = {
   lateFee: 0,
   lateFeeMode: "once",
@@ -165,6 +176,11 @@ export const DEFAULT_MESSAGE_SETTINGS: MessageSettings = {
   timing: "",
   libraryName: "",
   lang: "",
+  upi: "",
+  address: "",
+  wifi: "",
+  rules: "",
+  extras: [],
 };
 export const LATE_FEE_MAX = 100000;
 export const SETTING_TEXT_MAX = 120;
@@ -186,13 +202,63 @@ export function readMessageSettings(seatColors: unknown): MessageSettings {
     libraryName:
       typeof r.libraryName === "string" ? r.libraryName.trim().slice(0, LIBRARY_NAME_MAX) : "",
     lang: isMsgLang(r.lang) ? r.lang : "",
+    upi: str(r.upi, SETTING_TEXT_MAX),
+    address: str(r.address, 200),
+    wifi: str(r.wifi, SETTING_TEXT_MAX),
+    rules: str(r.rules, RULES_MAX),
+    extras: cleanExtras(r.extras),
   };
+}
+
+function str(v: unknown, max: number): string {
+  return typeof v === "string" ? v.trim().slice(0, max) : "";
+}
+
+/** "Hall no." → "hall_no"; used as {hall_no}. Empty when nothing usable is left. */
+export function extraKey(label: string): string {
+  return label
+    .toLowerCase()
+    .normalize("NFKD")
+    .replace(/[^a-z0-9]+/g, "_")
+    .replace(/^_+|_+$/g, "")
+    .slice(0, 20);
+}
+
+/** Valid, unique extra details that don't clash with the app's own {words}. */
+export function cleanExtras(raw: unknown): ExtraDetail[] {
+  if (!Array.isArray(raw)) return [];
+  const taken = new Set<string>(PLACEHOLDERS);
+  const out: ExtraDetail[] = [];
+  for (const item of raw) {
+    if (!item || typeof item !== "object") continue;
+    const r = item as Record<string, unknown>;
+    const label = str(r["label"], EXTRA_LABEL_MAX);
+    const key = typeof r["key"] === "string" && r["key"] ? extraKey(r["key"]) : extraKey(label);
+    if (!label || !key || taken.has(key)) continue;
+    taken.add(key);
+    out.push({ key, label, value: str(r["value"], SETTING_TEXT_MAX) });
+    if (out.length >= EXTRAS_MAX) break;
+  }
+  return out;
+}
+
+/**
+ * {words} in a text that the app won't fill (e.g. "{sucess library}" typed by hand).
+ * `extraKeys` are the library's own details.
+ */
+export function unknownPlaceholders(text: string, extraKeys: string[] = []): string[] {
+  const known = new Set<string>([...PLACEHOLDERS, ...extraKeys]);
+  const out = new Set<string>();
+  for (const m of text.matchAll(/\{([^{}\n]{1,40})\}/g)) {
+    if (!known.has(m[1]!)) out.add(`{${m[1]}}`);
+  }
+  return [...out];
 }
 
 export function writeMessageSettings(
   seatColors: unknown,
-  settings: Omit<MessageSettings, "libraryName" | "lang"> &
-    Partial<Pick<MessageSettings, "libraryName" | "lang">>,
+  settings: Pick<MessageSettings, "lateFee" | "lateFeeMode" | "contact" | "timing"> &
+    Partial<MessageSettings>,
 ) {
   const base =
     seatColors && typeof seatColors === "object"

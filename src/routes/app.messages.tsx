@@ -58,11 +58,12 @@ import {
   writeTemplates,
   type MessageVars,
   type MsgLang,
+  readMessageSettings,
 } from "@/lib/message-templates";
 import { useSentToday } from "@/lib/sent-today";
 import { branchMsgLang, useMessageFiller, useSaveMessageData } from "@/lib/use-messages";
 import { CustomTypeDialog, PlaceholderChips } from "@/components/owner/MessageTemplateParts";
-import { LangPicker } from "@/components/owner/MessagesSection";
+import { LangPicker, TemplateChecks } from "@/components/owner/MessagesSection";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/app/messages")({
@@ -553,6 +554,10 @@ function Page() {
               className="bg-background min-h-40 rounded-xl text-sm"
             />
             <PlaceholderChips textareaRef={textRef} value={text} onChange={setText} />
+            <TemplateChecks
+              text={text}
+              extraKeys={readMessageSettings(branch?.seat_colors).extras.map((x) => x.key)}
+            />
             <p className="text-muted-foreground text-xs break-words">
               {t("bulkMsg.templateHelp")} {t("bulkMsg.textHelp")}
             </p>

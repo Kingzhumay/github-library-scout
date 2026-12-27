@@ -31,89 +31,23 @@ import { cn } from "@/lib/utils";
 import { Field, ModeToggle, selectClass } from "./BookingDialogs";
 import { dialogClass } from "./BranchSettingsDialog";
 
-/** Super Admin UPI details with copy + WhatsApp. */
-export function AdminPayDialog({
-  open,
-  onOpenChange,
-}: {
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
-}) {
-  const { t } = useTranslation();
-  const contact = useAdminContact();
-  const copy = () => {
-    void navigator.clipboard?.writeText(ADMIN_UPI.upi).then(
-      () => toast.success(t("home.pay.copied")),
-      () => {},
-    );
-  };
-  return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent closeLabel={t("libraries.close")} className={dialogClass}>
-        <DialogHeader className="pr-6 text-left">
-          <DialogTitle>{t("home.pay.title")}</DialogTitle>
-          <DialogDescription>{t("home.pay.help")}</DialogDescription>
-        </DialogHeader>
-        <AdminQr />
-        <div className="bg-muted space-y-3 rounded-[20px] p-4">
-          <div>
-            <p className="text-muted-foreground text-xs">{t("home.pay.name")}</p>
-            <p className="font-semibold">{ADMIN_UPI.name}</p>
-          </div>
-          <div className="flex items-center justify-between gap-2">
-            <div className="min-w-0">
-              <p className="text-muted-foreground text-xs">{t("home.pay.upi")}</p>
-              <p className="truncate font-semibold">{ADMIN_UPI.upi}</p>
-            </div>
-            <Button
-              type="button"
-              variant="outline"
-              size="icon"
-              className="size-11 shrink-0 rounded-full"
-              onClick={copy}
-              aria-label={t("home.pay.copy")}
-            >
-              <Copy strokeWidth={1.75} aria-hidden />
-            </Button>
-          </div>
-        </div>
-        <DialogFooter className="gap-2">
-          <Button asChild variant="outline" className="min-h-11 rounded-full">
-            <a
-              href={`upi://pay?pa=${encodeURIComponent(ADMIN_UPI.upi)}&pn=${encodeURIComponent(ADMIN_UPI.name)}&cu=INR`}
-            >
-              {t("home.pay.openUpi")}
-            </a>
-          </Button>
-          <Button asChild className="min-h-11 rounded-full">
-            <a
-              href={whatsappUrl(contact.data, t("home.pay.waText"))}
-              target="_blank"
-              rel="noreferrer"
-            >
-              <MessageCircle strokeWidth={1.75} aria-hidden />
-              {t("home.pay.whatsapp")}
-            </a>
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
-  );
-}
+/** Pay subscription window: plan, UPI, UTR, WhatsApp screenshot (see PayDialog). */
+export { AdminPayDialog } from "./PayDialog";
+import { AdminPayDialog } from "./PayDialog";
 
 /** Amber (expiring) / red (expired) plan banner. Renders nothing when the plan is fine. */
 export function PlanBanner({ only }: { only?: "soon" | "expired" } = {}) {
   const { t } = useTranslation();
-  const { limits, limitsReady, isLoading, branch, isOwner, viewAs } = useBranch();
+  const { limits, limitsReady, isLoading, branch } = useBranch();
   const [open, setOpen] = useState(false);
-  const navigate = useNavigate();
   const today = useTodayIST();
-  // Owners renew on the Subscription page (Step 13D-2c); staff / view mode see the UPI details.
-  const renew = () =>
-    isOwner && !viewAs ? void navigate({ to: "/app/subscription" }) : setOpen(true);
+  // Everyone gets the Pay window: plan, UPI, UTR (owner) and WhatsApp screenshot.
+  const renew = () => setOpen(true);
   if (isLoading || !limitsReady || !branch) return null;
   const state = planWarning(limits.plan_expiry, today);
   if (!state || (only && state !== only)) return null;
+  // A library that joined by itself (referral link) has no plan until the first payment.
+  const notActive = !limits.plan_expiry;
   return (
     <>
       <div
@@ -128,11 +62,19 @@ export function PlanBanner({ only }: { only?: "soon" | "expired" } = {}) {
         <div className="flex min-w-0 flex-1 items-start gap-3">
           <AlertTriangle className="mt-0.5 size-5 shrink-0" strokeWidth={1.75} aria-hidden />
           <p className="text-sm font-semibold">
-            {state === "expired" ? t("home.plan.expired") : t("home.plan.soon")}
+            {notActive
+              ? t("home.plan.notActive")
+              : state === "expired"
+                ? t("home.plan.expired")
+                : t("home.plan.soon")}
           </p>
         </div>
         <Button className="min-h-11 shrink-0 rounded-full" onClick={renew}>
-          {state === "expired" ? t("home.plan.renew") : t("home.plan.pay")}
+          {notActive
+            ? t("home.plan.activate")
+            : state === "expired"
+              ? t("home.plan.renew")
+              : t("home.plan.pay")}
         </Button>
       </div>
       <AdminPayDialog open={open} onOpenChange={setOpen} />

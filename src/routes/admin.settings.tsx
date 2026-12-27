@@ -26,6 +26,10 @@ import {
   ACCENTS,
   BUILTIN_ACCENT,
   applyPlatformDefault,
+  applyPlatformTheme,
+  isThemeMode,
+  THEME_MODES,
+  type ThemeMode,
   isAccent,
   isDark,
   setDark,
@@ -78,6 +82,8 @@ function Page() {
   const save = useSavePlatformSetting();
   const accentQ = usePlatformSetting(PLATFORM_KEYS.defaultAccent.key);
   const contactQ = usePlatformSetting(PLATFORM_KEYS.contact.key);
+  const modeQ = usePlatformSetting(PLATFORM_KEYS.defaultMode.key);
+  const mode: ThemeMode = isThemeMode(modeQ.data) ? modeQ.data : "system";
   const [def, setDef] = useState<Accent>(BUILTIN_ACCENT);
   const [contact, setContact] = useState("");
   const [dark, setDarkState] = useState(false);
@@ -100,6 +106,29 @@ function Page() {
     setDef(a);
     applyPlatformDefault(a);
     toast.success(t("aSettings.defaultSaved", { name: t(`menu.accent.${a}`) }));
+  };
+
+  const saveMode = async (m: ThemeMode) => {
+    setBusy("mode");
+    const ok = await save(PLATFORM_KEYS.defaultMode.key, m, true);
+    setBusy(null);
+    if (!ok) return void toast.error(t("fees.err.FAILED"));
+    applyPlatformTheme({ accent: def, mode: m, resetAt: null });
+    setDarkState(isDark());
+    toast.success(t("aSettings.modeSaved"));
+  };
+
+  // Everyone's own colour / light-dark pick is forgotten the next time their app opens.
+  const applyToAll = async () => {
+    if (!window.confirm(t("aSettings.applyAllConfirm"))) return;
+    setBusy("all");
+    const at = new Date().toISOString();
+    const ok = await save(PLATFORM_KEYS.themeResetAt.key, at, true);
+    setBusy(null);
+    if (!ok) return void toast.error(t("fees.err.FAILED"));
+    applyPlatformTheme({ accent: def, mode, resetAt: at });
+    setDarkState(isDark());
+    toast.success(t("aSettings.applyAllDone"));
   };
 
   const saveContact = async () => {
@@ -152,6 +181,43 @@ function Page() {
                 )}
               </button>
             ))}
+          </div>
+          <div className="grid gap-1.5 border-t pt-3">
+            <span id="def-mode" className="text-sm font-semibold">
+              {t("aSettings.defaultMode")}
+            </span>
+            <div role="radiogroup" aria-labelledby="def-mode" className="grid grid-cols-3 gap-2">
+              {THEME_MODES.map((m) => (
+                <button
+                  key={m}
+                  type="button"
+                  role="radio"
+                  aria-checked={mode === m}
+                  disabled={busy === "mode"}
+                  onClick={() => void saveMode(m)}
+                  className={cn(
+                    "min-h-11 rounded-xl border px-2 text-sm font-medium",
+                    mode === m ? "border-primary bg-primary/10" : "border-border hover:bg-muted",
+                  )}
+                >
+                  {t(`aSettings.mode.${m}`)}
+                </button>
+              ))}
+            </div>
+          </div>
+          <div className="grid gap-2 border-t pt-3">
+            <p className="text-muted-foreground text-xs break-words">
+              {t("aSettings.applyAllHelp")}
+            </p>
+            <Button
+              type="button"
+              variant="outline"
+              disabled={busy === "all"}
+              onClick={() => void applyToAll()}
+              className="min-h-11 rounded-full"
+            >
+              {t("aSettings.applyAll")}
+            </Button>
           </div>
         </div>
       </section>

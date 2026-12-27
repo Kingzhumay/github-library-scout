@@ -163,7 +163,9 @@ type Row = Record<string, unknown>;
 /**
  * Changes a backup row before it is added back:
  * - branches: branch_no is made by the database.
- * - students: their photo was deleted with them, so the photo paths are cleared; a
+ * - students: the photo link is kept. If the photo file is still in R2 (e.g. the database
+ *   was lost but R2 was not) it shows again; if it was deleted with the student, the app
+ *   shows the initials instead (StudentAvatar falls back). A
  *   student who was in the recycle bin comes back to the bin with a fresh 30 days
  *   (otherwise the auto-purge would delete them again at once).
  * - payments: the database gives a new receipt number.
@@ -177,8 +179,6 @@ export function prepareRow(
   const r: Row = { ...row };
   if (table === "branches") delete r["branch_no"];
   if (table === "students") {
-    r["photo_path"] = null;
-    r["thumb_path"] = null;
     if (r["deleted_at"]) r["deleted_at"] = opts.now.toISOString();
   }
   if (table === "payments") delete r["invoice_no"];

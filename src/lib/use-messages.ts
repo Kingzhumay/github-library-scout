@@ -50,15 +50,18 @@ export function libraryVars(branch: BranchRow | null, libName: string): MessageV
   const wifi = splitWifi(branch?.wifi_text ?? null);
   const upi = parseUpiQr(branch?.upi_qr)?.pa ?? branch?.upi_id ?? "";
   const s = readMessageSettings(branch?.seat_colors);
-  return {
+  const vars: MessageVars = {
     library: s.libraryName || libName,
-    upi,
-    rules: branch?.rules_text ?? "",
-    wifi: [wifi.network, wifi.password].filter(Boolean).join(" / "),
-    address: branch?.address ?? "",
+    // A value typed in "Message details" wins over the branch's own one.
+    upi: s.upi || upi,
+    rules: s.rules || (branch?.rules_text ?? ""),
+    wifi: s.wifi || [wifi.network, wifi.password].filter(Boolean).join(" / "),
+    address: s.address || (branch?.address ?? ""),
     contact: s.contact,
     timing: s.timing,
   };
+  for (const x of s.extras) vars[x.key] = x.value;
+  return vars;
 }
 
 /**

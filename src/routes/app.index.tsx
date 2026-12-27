@@ -11,6 +11,8 @@ import {
   Users,
   Wallet,
   type LucideIcon,
+  ChevronRight,
+  Tags,
 } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -192,6 +194,23 @@ function Page() {
 
       {/* Expired banner is shown on every owner page by AppShell. */}
       <PlanBanner only="soon" />
+
+      {/* Price list to show students: plans, shifts, UPI QR. */}
+      <Link
+        to="/app/price-list"
+        className="bg-card shadow-soft hover:bg-muted/60 flex min-h-16 items-center gap-3 rounded-[20px] px-4 py-3 transition-colors"
+      >
+        <span className="bg-primary/10 text-primary flex size-10 shrink-0 items-center justify-center rounded-full">
+          <Tags className="size-5" strokeWidth={1.75} aria-hidden />
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="block font-semibold">{t("priceList.homeTitle")}</span>
+          <span className="text-muted-foreground block text-xs break-words">
+            {t("priceList.homeHelp")}
+          </span>
+        </span>
+        <ChevronRight className="text-muted-foreground size-5 shrink-0" aria-hidden />
+      </Link>
 
       <div className="grid grid-cols-2 gap-3">
         <Metric

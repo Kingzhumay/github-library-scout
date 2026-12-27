@@ -725,6 +725,32 @@ export const en = {
     needsUpdate: "Own QR needs a database update (migration 20261225190000_branch_upi_qr.sql).",
   },
   join: {
+    create: "Create my library account",
+    password: "Choose a password",
+    password2: "Type the password again",
+    passwordHelp: "At least 8 characters. You log in with your mobile number and this password.",
+    showPw: "Show password",
+    hidePw: "Hide password",
+    notActiveNote:
+      "Your library is made right away. You can look around; to add students, seats and fees, buy a subscription inside the app.",
+    createdTitle: "Your library account is ready! 🎉",
+    createdHelp:
+      "Log in any time with {{mobile}} and your password. It is not active yet: buy a subscription to start adding students and fees.",
+    sendDetails: "Send my details to LibraryPro on WhatsApp",
+    activate: "Activate with subscription",
+    lookAround: "Look around first",
+    waCreated:
+      "Hi, I made my LibraryPro account.\nLibrary: {{library}}\nOwner: {{owner}}\nMobile: {{mobile}}\nCity: {{city}}\nReferral code: {{code}}",
+    err: {
+      LP_NOT_CONFIGURED:
+        "Sign-up isn't available right now. Send your details on WhatsApp instead.",
+      LP_REFERRAL_INVALID:
+        "This referral link isn't valid any more. Ask the library for a new one.",
+      LP_REFERRAL_SELF: "This is your own library's link. Use a different library's link.",
+      LP_DUPLICATE_MOBILE: "This mobile number already has an account. Log in instead.",
+      LP_TOO_MANY: "Too many new libraries from this link today. Try again tomorrow.",
+      LP_FAILED: "Couldn't create the account. Check your internet and try again.",
+    },
     title: "Join LibraryPro",
     subtitle: "Seats, students, fees and income for your study library, on your phone.",
     invitedBy: "Invited by {{library}}",
@@ -770,12 +796,34 @@ export const en = {
     todayPayments: "Payments today",
     noPaymentsToday: "No payments recorded today.",
     plan: {
+      notActive:
+        "Your library is not active yet. You can look around; to add students, seats and fees, buy a subscription.",
+      activate: "Activate with subscription",
       soon: "Plan expiring soon. Renew now to avoid booking locks.",
       expired: "Subscription ended. Renew now. Bookings and fees stay locked until then.",
       renew: "Renew now",
       pay: "Pay Subscription / Contact Admin",
     },
     pay: {
+      help2: "Choose a plan, pay by UPI, then add the UTR or send the screenshot on WhatsApp.",
+      step1: "1. Choose plan",
+      step2: "2. Pay by UPI",
+      step3: "3. Tell us you paid",
+      current: "current",
+      noPlans: "No plans on sale right now. Chat with us on WhatsApp.",
+      toPay: "To pay",
+      openUpiAmount: "Pay {{amount}} in UPI app",
+      submitUtr: "Submit UTR for verification",
+      submitted: "UTR {{utr}} sent. Your plan starts as soon as the Super Admin verifies it.",
+      ownerOnly:
+        "Only the library owner can submit the UTR in the app. You can still send it on WhatsApp.",
+      notReady: "Payment checking isn't set up yet. Send the screenshot on WhatsApp.",
+      sendSs: "Send payment screenshot on WhatsApp",
+      ssHelp:
+        "WhatsApp opens with your library, plan, amount and UTR typed. Attach the payment screenshot and send.",
+      fullPage: "Open Subscription page (history, offers)",
+      waPlan:
+        "Hi, I want to pay for my LibraryPro subscription.\n\n🏫 Library: *{{library}}*\n📦 Plan: {{plan}}\n💰 Amount: *{{amount}}*\n\nPayment screenshot attached.",
       scan: "Scan to pay",
       qrAlt: "UPI QR code for {{upi}}",
       title: "Pay subscription",
@@ -997,12 +1045,20 @@ export const en = {
         text: "+ → Send WhatsApp reminders. Tick one or many students, pick a type and language. A ready message for each student shows one below the other; edit one or all, then send one by one.",
       },
       msgDetails: {
-        title: "Late fee, contact, timing",
-        text: "Settings → Branch settings → WhatsApp messages: library name shown in messages, message language, late fee (one time or per day), contact number and timing.",
+        title: "Library name, UPI, timing & your own details",
+        text: "Settings → Branch settings → WhatsApp messages: type library name, UPI ID, address, WiFi, rules, contact, timing and late fee once. Every message uses them. Add your own details (e.g. Locker fee) and use the {word} shown under each.",
       },
       msgTypes: {
         title: "Own message types & text",
         text: "Same place: edit each message's text in English, Hindi or Hinglish, or add new types like Holiday notice. Tap “Add a detail” to put name, seat, fee and more.",
+      },
+      priceList: {
+        title: "Price list for students",
+        text: "Home → Price list for students: your plans, shifts with timings and UPI QR on one page. Show it, print it or share it on WhatsApp.",
+      },
+      paySub: {
+        title: "Pay subscription",
+        text: "Tap Renew / Activate on the plan banner: choose a plan, pay by UPI, then submit the 12-digit UTR or send the payment screenshot on WhatsApp.",
       },
     },
   },
@@ -1153,6 +1209,26 @@ export const en = {
       LP_NOT_FOUND: "Staff member not found.",
       LP_FAILED: "Something went wrong. Please try again.",
     },
+  },
+  priceList: {
+    title: "Plans & fees",
+    homeTitle: "Price list for students",
+    homeHelp: "Plans, shifts and UPI QR on one page. Show it or share on WhatsApp.",
+    shifts: "Shifts & timings",
+    plans: "Plans",
+    noPlans: "No plans yet. Add them on Plans & shifts.",
+    from: "Plans from {{price}}",
+    forMonths_one: "for {{count}} month",
+    forMonths_other: "for {{count}} months",
+    trialFor_one: "Trial up to {{count}} day",
+    trialFor_other: "Trial up to {{count}} days",
+    day: "day",
+    month: "month",
+    payHere: "Pay here",
+    rules: "Library rules",
+    share: "Share on WhatsApp",
+    print: "Print / Save",
+    edit: "Edit plans",
   },
   feePlans: {
     title: "Plans & shifts",
@@ -1786,6 +1862,15 @@ export const en = {
     trend: "Income vs expenses, last 6 months",
   },
   aSettings: {
+    defaultMode: "Light or dark for everyone",
+    mode: { light: "Light", dark: "Dark", system: "Phone setting" },
+    modeSaved: "Default light / dark saved",
+    applyAll: "Make everyone use this theme now",
+    applyAllHelp:
+      "People who picked their own colour or dark mode keep it. Press this to switch every phone to your colour and light / dark the next time the app opens. They can still change it later.",
+    applyAllConfirm:
+      "Switch every library and staff phone to this colour and light / dark? Their own picks will be removed.",
+    applyAllDone: "Done. Every phone switches the next time the app opens.",
     subtitle: "Platform controls for all libraries.",
     platformTheme: "Default theme for everyone",
     platformThemeHelp:
@@ -1884,11 +1969,11 @@ export const en = {
       },
       photos: {
         what: "Student photo files (only their link is saved)",
-        safe: "Photos stay in Cloudflare R2 photo storage. Restoring a student brings the link back, so the photo shows again.",
+        safe: "Photos stay in Cloudflare R2 photo storage; the file keeps each photo's link. A student still in the app keeps their photo. A restored student gets their link back: the photo shows if its file is still in R2, otherwise their initials show and you can add a new photo. (A student deleted forever has their photo deleted too.)",
       },
       audit: {
         what: "Activity log",
-        safe: "Kept in the database for 90 days, separate from backups.",
+        safe: "Kept in the database for 90 days, separate from backups. It is not in the file, so a restore does not bring it back; new activity is logged as usual.",
       },
       reads: {
         what: "Which announcements were read",
@@ -1966,6 +2051,7 @@ export const en = {
     libsExpired: "Expired / not active",
   },
   msgVars: {
+    ownGroup: "Your own details",
     showChips: "+ Add a detail (name, seat, fee…)",
     hideChips: "Hide details list",
     insert: "Add to message",
@@ -1999,7 +2085,7 @@ export const en = {
     langHelp:
       "Messages start in this language. Each language has its own text below; you can still switch language on the messages page.",
     title: "Message details",
-    help: "Filled into messages wherever you use them. Change them any time.",
+    help: "Type each detail once. Every message below puts it where its {word} is, e.g. {library} → your library name.",
     lateFee: "Late fee (₹)",
     lateFeeMode: "Late fee is",
     mode: {
@@ -2012,6 +2098,37 @@ export const en = {
     fromBranch:
       "Library name, address, rules and WiFi come from Branch details above; UPI from Plans & fees.",
     lateFeeBad: "Late fee must be a number from 0 to 1,00,000.",
+    upi: "UPI ID for payments",
+    upiHelp: "Empty = the UPI ID from Plans & shifts.",
+    emptyUses: "Empty = “{{value}}”",
+    address: "Address",
+    addressPlaceholder: "e.g. 2nd floor, Main Market",
+    wifi: "WiFi name / password",
+    wifiPlaceholder: "e.g. Library_5G / study123",
+    rules: "Library rules",
+    rulesPlaceholder: "e.g. Keep phones silent. No food inside.",
+    rulesFromBranch: "Empty = the rules from Branch details.",
+    extrasTitle: "Your own details",
+    extrasHelp:
+      "Add anything else your messages need, like Locker fee or Holiday. Each gets its own {word}.",
+    extraLabel: "Detail name",
+    extraLabelPlaceholder: "e.g. Locker fee",
+    extraValue: "Value",
+    extraValuePlaceholder: "e.g. ₹200 per month",
+    extraRemove: "Remove {{name}}",
+    extraNeedsName: "Give this detail a name.",
+    extraBadName: "Use English letters or numbers in the name.",
+    extraClash: "Two details have the same name. Change one.",
+    extraUse: "Use {{token}} in a message.",
+    extraAdd: "Add your own detail",
+    extraBad: "Fix the names under Your own details first.",
+  },
+  msgPreview: {
+    show: "See how this message looks",
+    help: "With your details above and a sample student.",
+    sampleName: "Rahul",
+    unknown:
+      "The app can't fill {{words}}. Use the {words} shown above, e.g. {library} for the library name.",
   },
   msgTypes: {
     title: "Your own message types",

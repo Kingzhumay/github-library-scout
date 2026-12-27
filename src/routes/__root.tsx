@@ -14,7 +14,8 @@ import { useEffect, type ReactNode } from "react";
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 import { Toaster } from "@/components/ui/sonner";
-import { THEME_INIT_SCRIPT } from "@/lib/theme";
+import { THEME_INIT_SCRIPT, applyPlatformTheme } from "@/lib/theme";
+import { getPublicTheme } from "@/lib/theme.functions";
 import { restoreLanguage } from "@/lib/i18n";
 import { registerServiceWorker } from "@/lib/register-sw";
 import { listenForInstallPrompt } from "@/lib/install-app";
@@ -148,6 +149,10 @@ function RootComponent() {
     listenForInstallPrompt();
     restoreLanguage();
     void registerServiceWorker();
+    // Super Admin's colour + light / dark, also before login (login, join pages).
+    getPublicTheme()
+      .then(applyPlatformTheme)
+      .catch(() => {});
     return installWhatsAppLinks();
   }, []);
 

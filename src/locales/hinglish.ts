@@ -729,6 +729,30 @@ export const hinglish: Translation = {
       "Apne QR ke liye database update chahiye (migration 20261225190000_branch_upi_qr.sql).",
   },
   join: {
+    create: "Meri library ka account banao",
+    password: "Password chuno",
+    password2: "Password dobara likho",
+    passwordHelp: "Kam se kam 8 characters. Login mobile number aur isi password se hoga.",
+    showPw: "Password dikhao",
+    hidePw: "Password chhupao",
+    notActiveNote:
+      "Library turant ban jaayegi. Aap sab dekh sakte ho; students, seats aur fees jodne ke liye app mein subscription lo.",
+    createdTitle: "Aapki library ka account ready hai! 🎉",
+    createdHelp:
+      "Kabhi bhi {{mobile}} aur apne password se login karo. Yeh abhi active nahi hai: students aur fees jodne ke liye subscription lo.",
+    sendDetails: "Meri details WhatsApp par LibraryPro ko bhejo",
+    activate: "Subscription lekar active karo",
+    lookAround: "Pehle dekh leta hoon",
+    waCreated:
+      "Hi, maine LibraryPro account banaya hai.\nLibrary: {{library}}\nOwner: {{owner}}\nMobile: {{mobile}}\nCity: {{city}}\nReferral code: {{code}}",
+    err: {
+      LP_NOT_CONFIGURED: "Abhi sign-up nahi ho sakta. Apni details WhatsApp par bhejo.",
+      LP_REFERRAL_INVALID: "Yeh referral link ab sahi nahi hai. Library se naya link maango.",
+      LP_REFERRAL_SELF: "Yeh aapki apni library ka link hai. Kisi aur library ka link lo.",
+      LP_DUPLICATE_MOBILE: "Is mobile number ka account pehle se hai. Login karo.",
+      LP_TOO_MANY: "Aaj is link se bahut libraries ban chuki hain. Kal phir try karo.",
+      LP_FAILED: "Account nahi ban saka. Internet check karke phir try karo.",
+    },
     title: "LibraryPro join karo",
     subtitle: "Aapki study library ke seats, students, fees aur income — phone par.",
     invitedBy: "{{library}} ne invite kiya",
@@ -773,12 +797,33 @@ export const hinglish: Translation = {
     todayPayments: "Aaj ke payments",
     noPaymentsToday: "Aaj koi payment record nahi hua.",
     plan: {
+      notActive:
+        "Aapki library abhi active nahi hai. Aap sab dekh sakte ho; students, seats aur fees jodne ke liye subscription lo.",
+      activate: "Subscription lekar active karo",
       soon: "Plan jaldi khatam ho raha hai. Booking lock se bachne ke liye abhi renew karo.",
       expired: "Subscription khatam, renew karo. Tab tak booking aur fees lock rahengi.",
       renew: "Renew karo",
       pay: "Subscription bharo / Admin se baat karo",
     },
     pay: {
+      help2: "Plan chuno, UPI se pay karo, phir UTR daalo ya WhatsApp par screenshot bhejo.",
+      step1: "1. Plan chuno",
+      step2: "2. UPI se pay karo",
+      step3: "3. Payment ki jaankari do",
+      current: "abhi wala",
+      noPlans: "Abhi koi plan available nahi hai. WhatsApp par baat karo.",
+      toPay: "Dena hai",
+      openUpiAmount: "UPI app mein {{amount}} pay karo",
+      submitUtr: "Verification ke liye UTR bhejo",
+      submitted: "UTR {{utr}} bhej diya. Super Admin ke verify karte hi plan shuru ho jaayega.",
+      ownerOnly: "App mein UTR sirf library owner bhej sakta hai. WhatsApp par bhej sakte ho.",
+      notReady: "Payment checking abhi set nahi hai. WhatsApp par screenshot bhejo.",
+      sendSs: "Payment screenshot WhatsApp par bhejo",
+      ssHelp:
+        "WhatsApp mein library, plan, amount aur UTR likha hua khulega. Screenshot attach karke bhejo.",
+      fullPage: "Subscription page kholo (history, offers)",
+      waPlan:
+        "Hi, main LibraryPro subscription ka payment kar raha/rahi hoon.\n\n🏫 Library: *{{library}}*\n📦 Plan: {{plan}}\n💰 Amount: *{{amount}}*\n\nPayment screenshot saath mein hai.",
       scan: "Scan karke pay karo",
       qrAlt: "{{upi}} ka UPI QR code",
       title: "Subscription payment",
@@ -994,12 +1039,20 @@ export const hinglish: Translation = {
         text: "+ → Send WhatsApp reminders. Ek ya kai students tick karo, type aur bhasha chuno. Har student ka taiyaar message ek ke neeche ek dikhta hai; ek ya sabka edit karo, phir ek-ek karke bhejo.",
       },
       msgDetails: {
-        title: "Late fee, contact, timing",
-        text: "Settings → Branch settings → WhatsApp messages: message mein library ka naam, message ki bhasha, late fee (ek baar ya har din), contact number aur timing.",
+        title: "Library naam, UPI, timing aur apni details",
+        text: "Settings → Branch settings → WhatsApp messages: library naam, UPI ID, address, WiFi, rules, contact, timing aur late fee ek baar likho. Har message inhe use karega. Apni details (jaise Locker fee) bhi jodo aur neeche dikha {word} likho.",
       },
       msgTypes: {
         title: "Apne message types aur text",
         text: "Wahi jagah: har message ka text English, Hindi ya Hinglish mein badlo, ya Holiday notice jaise naye types jodo. “Detail jodo” se naam, seat, fee wagera daalo.",
+      },
+      priceList: {
+        title: "Students ke liye rate list",
+        text: "Home → Students ke liye rate list: aapke plans, shift timing aur UPI QR ek page par. Dikhao, print karo ya WhatsApp par bhejo.",
+      },
+      paySub: {
+        title: "Subscription payment",
+        text: "Plan banner par Renew / Activate dabao: plan chuno, UPI se pay karo, phir 12-digit UTR bhejo ya WhatsApp par screenshot bhejo.",
       },
     },
   },
@@ -1149,6 +1202,26 @@ export const hinglish: Translation = {
       LP_NOT_FOUND: "Staff nahi mila.",
       LP_FAILED: "Kuch gadbad hui. Dobara try karo.",
     },
+  },
+  priceList: {
+    title: "Plans & fees",
+    homeTitle: "Students ke liye rate list",
+    homeHelp: "Plans, shifts aur UPI QR ek page par. Dikhao ya WhatsApp par bhejo.",
+    shifts: "Shifts aur timing",
+    plans: "Plans",
+    noPlans: "Abhi koi plan nahi. Plans & shifts mein jodo.",
+    from: "Plans {{price}} se shuru",
+    forMonths_one: "{{count}} mahine ke liye",
+    forMonths_other: "{{count}} mahine ke liye",
+    trialFor_one: "Trial {{count}} din tak",
+    trialFor_other: "Trial {{count}} din tak",
+    day: "din",
+    month: "mahina",
+    payHere: "Yahan pay karo",
+    rules: "Library ke rules",
+    share: "WhatsApp par bhejo",
+    print: "Print / Save",
+    edit: "Plans badlo",
   },
   feePlans: {
     title: "Plans & shifts",
@@ -1787,6 +1860,15 @@ export const hinglish: Translation = {
     trend: "Income vs kharcha, pichhle 6 mahine",
   },
   aSettings: {
+    defaultMode: "Sabke liye Light ya Dark",
+    mode: { light: "Light", dark: "Dark", system: "Phone ki setting" },
+    modeSaved: "Default light / dark save ho gaya",
+    applyAll: "Sabko abhi yahi theme do",
+    applyAllHelp:
+      "Jinhone apna colour ya dark mode chuna hai, unka wahi rehta hai. Yeh dabao to agli baar app khulte hi har phone par aapka colour aur light / dark aa jaayega. Baad mein woh badal sakte hain.",
+    applyAllConfirm:
+      "Har library aur staff phone par yahi colour aur light / dark lagaye? Unki apni pasand hat jaayegi.",
+    applyAllDone: "Ho gaya. Agli baar app khulte hi har phone badal jaayega.",
     subtitle: "Sab libraries ke liye platform controls.",
     platformTheme: "Sabke liye default theme",
     platformThemeHelp:
@@ -1884,11 +1966,11 @@ export const hinglish: Translation = {
       },
       photos: {
         what: "Student photo files (sirf link save hota hai)",
-        safe: "Photos Cloudflare R2 storage mein rehti hain. Student restore karne par link wapas aata hai aur photo phir dikhti hai.",
+        safe: "Photos Cloudflare R2 mein rehti hain; file mein har photo ka link save hota hai. Jo student app mein hai uski photo waisi hi rehti hai. Restore hue student ka link wapas aata hai: file R2 mein ho to photo dikhti hai, warna naam ke letters dikhte hain aur nayi photo laga sakte ho. (Hamesha ke liye delete hue student ki photo bhi delete ho jaati hai.)",
       },
       audit: {
         what: "Activity log",
-        safe: "Database mein 90 din alag se rehta hai.",
+        safe: "Database mein 90 din alag se rehta hai. Yeh file mein nahi hai, isliye restore se wapas nahi aata; aage ki activity pehle ki tarah likhi jaati hai.",
       },
       reads: {
         what: "Kaunsa announcement padha gaya",
@@ -1966,6 +2048,7 @@ export const hinglish: Translation = {
     libsExpired: "Expired / inactive",
   },
   msgVars: {
+    ownGroup: "Apni details",
     showChips: "+ Detail jodo (naam, seat, fee…)",
     hideChips: "Details list chhupao",
     insert: "Message mein jodo",
@@ -2000,7 +2083,7 @@ export const hinglish: Translation = {
     langHelp:
       "Messages is bhasha mein shuru honge. Har bhasha ka apna text neeche hai; messages page par bhi bhasha badal sakte ho.",
     title: "Message ki details",
-    help: "Jahan use karo wahan message mein bhar jaati hain. Kabhi bhi badlo.",
+    help: "Har detail ek baar likho. Neeche har message mein woh apne {word} ki jagah aa jaayegi, jaise {library} → aapki library ka naam.",
     lateFee: "Late fee (₹)",
     lateFeeMode: "Late fee",
     mode: {
@@ -2013,6 +2096,37 @@ export const hinglish: Translation = {
     fromBranch:
       "Library ka naam, address, rules aur WiFi upar Branch details se; UPI Plans & fees se aata hai.",
     lateFeeBad: "Late fee 0 se 1,00,000 ke beech ka number honi chahiye.",
+    upi: "Payment ke liye UPI ID",
+    upiHelp: "Khaali = Plans & shifts wali UPI ID.",
+    emptyUses: "Khaali = “{{value}}”",
+    address: "Address",
+    addressPlaceholder: "jaise 2nd floor, Main Market",
+    wifi: "WiFi naam / password",
+    wifiPlaceholder: "jaise Library_5G / study123",
+    rules: "Library ke rules",
+    rulesPlaceholder: "jaise Phone silent rakho. Andar khana nahi.",
+    rulesFromBranch: "Khaali = Branch details wale rules.",
+    extrasTitle: "Apni details",
+    extrasHelp:
+      "Message mein aur kuch chahiye to jodo, jaise Locker fee ya Holiday. Har ek ka apna {word} banega.",
+    extraLabel: "Detail ka naam",
+    extraLabelPlaceholder: "jaise Locker fee",
+    extraValue: "Kya likhna hai",
+    extraValuePlaceholder: "jaise ₹200 har mahine",
+    extraRemove: "{{name}} hatao",
+    extraNeedsName: "Is detail ko naam do.",
+    extraBadName: "Naam mein English letters ya number likho.",
+    extraClash: "Do details ka naam same hai. Ek badlo.",
+    extraUse: "Message mein {{token}} likho.",
+    extraAdd: "Apni detail jodo",
+    extraBad: "Pehle “Apni details” ke naam theek karo.",
+  },
+  msgPreview: {
+    show: "Dekho yeh message kaisa dikhega",
+    help: "Upar ki details aur ek sample student ke saath.",
+    sampleName: "Rahul",
+    unknown:
+      "App {{words}} nahi bhar sakta. Upar dikhaye {word} likho, jaise library ke naam ke liye {library}.",
   },
   msgTypes: {
     title: "Aapke apne message types",

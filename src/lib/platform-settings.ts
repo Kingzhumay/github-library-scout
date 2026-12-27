@@ -1,11 +1,13 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect } from "react";
 import { getSupabase } from "@/lib/supabase";
-import { applyPlatformDefault, isAccent } from "@/lib/theme";
+import { applyPlatformTheme } from "@/lib/theme";
 
 /** Keys the Super Admin edits on the Settings page. */
 export const PLATFORM_KEYS = {
   defaultAccent: { key: "default_accent", public: true },
+  defaultMode: { key: "default_mode", public: true },
+  themeResetAt: { key: "theme_reset_at", public: true },
   contact: { key: "admin_contact_number", public: true },
   appUrl: { key: "public_app_url", public: true },
 } as const;
@@ -45,10 +47,18 @@ export function useSavePlatformSetting() {
   };
 }
 
-/** Follows the Super Admin's default colour on every signed-in phone. */
+/** Follows the Super Admin's default colour and light / dark on every signed-in phone. */
 export function usePlatformAccent(enabled = true) {
-  const q = usePlatformSetting(PLATFORM_KEYS.defaultAccent.key);
+  const accent = usePlatformSetting(PLATFORM_KEYS.defaultAccent.key);
+  const mode = usePlatformSetting(PLATFORM_KEYS.defaultMode.key);
+  const reset = usePlatformSetting(PLATFORM_KEYS.themeResetAt.key);
+  const ready = accent.isFetched && mode.isFetched && reset.isFetched;
   useEffect(() => {
-    if (enabled && isAccent(q.data)) applyPlatformDefault(q.data);
-  }, [enabled, q.data]);
+    if (enabled && ready)
+      applyPlatformTheme({
+        accent: accent.data ?? null,
+        mode: mode.data ?? null,
+        resetAt: reset.data ?? null,
+      });
+  }, [enabled, ready, accent.data, mode.data, reset.data]);
 }

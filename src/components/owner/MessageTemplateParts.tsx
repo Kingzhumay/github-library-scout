@@ -19,9 +19,11 @@ import {
   TYPE_NAME_MAX,
   TYPE_NAME_MIN,
   insertAt,
+  readMessageSettings,
   type CustomMessageType,
-  type Placeholder,
+  type ExtraDetail,
 } from "@/lib/message-templates";
+import { useBranch } from "@/lib/branch-context";
 import { dialogClass } from "./BranchSettingsDialog";
 
 /**
@@ -33,16 +35,21 @@ export function PlaceholderChips({
   value,
   onChange,
   disabled,
+  extras,
 }: {
   textareaRef: RefObject<HTMLTextAreaElement | null>;
   value: string;
   onChange: (text: string) => void;
   disabled?: boolean;
+  /** Library's own details; default = the active branch's saved ones. */
+  extras?: ExtraDetail[];
 }) {
   const { t } = useTranslation();
+  const { branch } = useBranch();
+  const own = extras ?? readMessageSettings(branch?.seat_colors).extras;
   // Folded by default so the message box stays clean; open only when needed.
   const [open, setOpen] = useState(false);
-  const add = (k: Placeholder) => {
+  const add = (k: string) => {
     const el = textareaRef.current;
     const { text, cursor } = insertAt(value, `{${k}}`, el?.selectionStart, el?.selectionEnd);
     onChange(text);
@@ -51,7 +58,11 @@ export function PlaceholderChips({
       el?.setSelectionRange(cursor, cursor);
     });
   };
-  const group = (title: string, keys: readonly Placeholder[]) => (
+  const group = (
+    title: string,
+    keys: readonly string[],
+    label = (k: string) => t(`msgVars.${k}`),
+  ) => (
     <div>
       <p className="text-muted-foreground text-[11px] font-semibold tracking-wide uppercase">
         {title}
@@ -66,7 +77,7 @@ export function PlaceholderChips({
             title={`{${k}}`}
             className="border-border hover:bg-muted min-h-9 rounded-full border px-2.5 text-xs font-medium disabled:opacity-50"
           >
-            + {t(`msgVars.${k}`)}
+            + {label(k)}
           </button>
         ))}
       </div>
@@ -89,6 +100,12 @@ export function PlaceholderChips({
     <div className="grid gap-2" aria-label={t("msgVars.insert")}>
       {group(t("msgVars.studentGroup"), STUDENT_PLACEHOLDERS)}
       {group(t("msgVars.libraryGroup"), LIBRARY_PLACEHOLDERS)}
+      {own.length > 0 &&
+        group(
+          t("msgVars.ownGroup"),
+          own.map((x) => x.key),
+          (k) => own.find((x) => x.key === k)?.label ?? k,
+        )}
       <button
         type="button"
         onClick={() => setOpen(false)}

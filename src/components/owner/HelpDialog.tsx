@@ -46,6 +46,8 @@ const ITEMS: { key: string; icon: LucideIcon }[] = [
   { key: "waMessages", icon: MessageCircle },
   { key: "msgDetails", icon: SlidersHorizontal },
   { key: "msgTypes", icon: ListPlus },
+  { key: "priceList", icon: CalendarClock },
+  { key: "paySub", icon: Wallet },
 ];
 
 /** Avatar menu → Help: what each button does, in a few words. */

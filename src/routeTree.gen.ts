@@ -35,6 +35,7 @@ import { Route as AppExpensesRouteImport } from './routes/app.expenses'
 import { Route as AppFeesRouteImport } from './routes/app.fees'
 import { Route as AppMessagesRouteImport } from './routes/app.messages'
 import { Route as AppPlansRouteImport } from './routes/app.plans'
+import { Route as AppPriceListRouteImport } from './routes/app.price-list'
 import { Route as AppReferralsRouteImport } from './routes/app.referrals'
 import { Route as AppSeatsRouteImport } from './routes/app.seats'
 import { Route as AppSettingsRouteImport } from './routes/app.settings'
@@ -172,6 +173,11 @@ const AppPlansRoute = AppPlansRouteImport.update({
   path: '/plans',
   getParentRoute: () => AppRoute,
 } as any)
+const AppPriceListRoute = AppPriceListRouteImport.update({
+  id: '/price-list',
+  path: '/price-list',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppReferralsRoute = AppReferralsRouteImport.update({
   id: '/referrals',
   path: '/referrals',
@@ -228,6 +234,7 @@ export interface FileRoutesByFullPath {
   '/app/fees': typeof AppFeesRoute
   '/app/messages': typeof AppMessagesRoute
   '/app/plans': typeof AppPlansRoute
+  '/app/price-list': typeof AppPriceListRoute
   '/app/referrals': typeof AppReferralsRoute
   '/app/seats': typeof AppSeatsRoute
   '/app/settings': typeof AppSettingsRoute
@@ -260,6 +267,7 @@ export interface FileRoutesByTo {
   '/app/fees': typeof AppFeesRoute
   '/app/messages': typeof AppMessagesRoute
   '/app/plans': typeof AppPlansRoute
+  '/app/price-list': typeof AppPriceListRoute
   '/app/referrals': typeof AppReferralsRoute
   '/app/seats': typeof AppSeatsRoute
   '/app/settings': typeof AppSettingsRoute
@@ -295,6 +303,7 @@ export interface FileRoutesById {
   '/app/fees': typeof AppFeesRoute
   '/app/messages': typeof AppMessagesRoute
   '/app/plans': typeof AppPlansRoute
+  '/app/price-list': typeof AppPriceListRoute
   '/app/referrals': typeof AppReferralsRoute
   '/app/seats': typeof AppSeatsRoute
   '/app/settings': typeof AppSettingsRoute
@@ -331,6 +340,7 @@ export interface FileRouteTypes {
     | '/app/fees'
     | '/app/messages'
     | '/app/plans'
+    | '/app/price-list'
     | '/app/referrals'
     | '/app/seats'
     | '/app/settings'
@@ -363,6 +373,7 @@ export interface FileRouteTypes {
     | '/app/fees'
     | '/app/messages'
     | '/app/plans'
+    | '/app/price-list'
     | '/app/referrals'
     | '/app/seats'
     | '/app/settings'
@@ -397,6 +408,7 @@ export interface FileRouteTypes {
     | '/app/fees'
     | '/app/messages'
     | '/app/plans'
+    | '/app/price-list'
     | '/app/referrals'
     | '/app/seats'
     | '/app/settings'
@@ -602,6 +614,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppPlansRouteImport
       parentRoute: typeof AppRoute
     }
+    '/app/price-list': {
+      id: '/app/price-list'
+      path: '/price-list'
+      fullPath: '/app/price-list'
+      preLoaderRoute: typeof AppPriceListRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/app/referrals': {
       id: '/app/referrals'
       path: '/referrals'
@@ -684,6 +703,7 @@ interface AppRouteChildren {
   AppFeesRoute: typeof AppFeesRoute
   AppMessagesRoute: typeof AppMessagesRoute
   AppPlansRoute: typeof AppPlansRoute
+  AppPriceListRoute: typeof AppPriceListRoute
   AppReferralsRoute: typeof AppReferralsRoute
   AppSeatsRoute: typeof AppSeatsRoute
   AppSettingsRoute: typeof AppSettingsRoute
@@ -700,6 +720,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppFeesRoute: AppFeesRoute,
   AppMessagesRoute: AppMessagesRoute,
   AppPlansRoute: AppPlansRoute,
+  AppPriceListRoute: AppPriceListRoute,
   AppReferralsRoute: AppReferralsRoute,
   AppSeatsRoute: AppSeatsRoute,
   AppSettingsRoute: AppSettingsRoute,

@@ -143,7 +143,7 @@ describe("restore: rows", () => {
       { id: "s", photo_path: "p", thumb_path: "t", deleted_at: "2026-11-01T00:00:00Z" },
       { now, keepReferral: false },
     );
-    expect(s).toMatchObject({ photo_path: null, thumb_path: null, deleted_at: now.toISOString() });
+    expect(s).toMatchObject({ photo_path: "p", thumb_path: "t", deleted_at: now.toISOString() });
     expect(
       prepareRow("students", { id: "s", deleted_at: null }, { now, keepReferral: false })[
         "deleted_at"
@@ -212,7 +212,7 @@ describe("restore: run", () => {
     });
     expect(db["students"]!.find((s) => s["id"] === "s1")!["name"]).toBe("Asha (edited)");
     expect(db["students"]!.find((s) => s["id"] === "s2")).toMatchObject({
-      photo_path: null,
+      photo_path: "o1/b1/s2.webp",
       deleted_at: "2026-12-26T00:00:00.000Z",
     });
     expect(db["branches"]!).toHaveLength(1);
