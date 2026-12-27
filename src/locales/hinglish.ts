@@ -2684,6 +2684,29 @@ export const hinglish: Translation = {
       night: "Baingani",
     },
   },
+  payreqFix: {
+    editTitle: "Payment request edit karo",
+    editHelp:
+      "Verify se pehle galat UTR, amount ya days theek karo. Yeh abhi income nahi hai, isliye analytics Verify ke baad hi badlega.",
+    amount: "Amount paid (₹)",
+    days: "Din",
+    save: "Save karo",
+    saved: "Request save ho gayi.",
+    removeTitle: "Yeh request hatani hai?",
+    removeHelp:
+      "{{name}} · {{amount}} · UTR {{utr}}. Yeh income nahi hai, isliye analytics nahi badlega. Owner ise dobara bhej sakta hai.",
+    remove: "Hatao",
+    cancel: "Cancel",
+    removed: "Request hata di.",
+    err: {
+      utr: "UTR 12 digit ka hona chahiye.",
+      amount: "Amount 0 se zyada hona chahiye.",
+      days: "Din 1 se 1100 tak hon.",
+      dupUtr: "Yeh UTR doosri request me pehle se hai.",
+      decided: "Yeh request pehle hi verify ho chuki hai. Uski entry par Edit/Remove use karo.",
+      failed: "Save nahi hua. Phir try karo.",
+    },
+  },
   entry: {
     add: "Payment add karo",
     edit: "Edit",

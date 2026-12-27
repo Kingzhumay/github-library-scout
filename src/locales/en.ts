@@ -2677,6 +2677,29 @@ export const en = {
       night: "Purple",
     },
   },
+  payreqFix: {
+    editTitle: "Edit payment request",
+    editHelp:
+      "Fix a wrong UTR, amount or days before you verify. Not income yet, so analytics changes only after Verify.",
+    amount: "Amount paid (₹)",
+    days: "Days",
+    save: "Save",
+    saved: "Request saved.",
+    removeTitle: "Remove this request?",
+    removeHelp:
+      "{{name}} · {{amount}} · UTR {{utr}}. It is not income, so analytics does not change. The owner can send it again.",
+    remove: "Remove",
+    cancel: "Cancel",
+    removed: "Request removed.",
+    err: {
+      utr: "UTR must be 12 digits.",
+      amount: "Amount must be more than 0.",
+      days: "Days must be 1 to 1100.",
+      dupUtr: "This UTR is already used in another request.",
+      decided: "This request was already verified. Use Edit/Remove on its entry.",
+      failed: "Could not save. Try again.",
+    },
+  },
   entry: {
     add: "Add payment",
     edit: "Edit",

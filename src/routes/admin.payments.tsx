@@ -3,6 +3,10 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { DeleteSubscriptionDialog } from "@/components/admin/DeleteSubscriptionDialog";
 import { EditSubscriptionDialog } from "@/components/admin/EditSubscriptionDialog";
 import { RecordSubscriptionDialog } from "@/components/admin/RecordSubscriptionDialog";
+import {
+  EditPaymentRequestDialog,
+  RemovePaymentRequestDialog,
+} from "@/components/admin/PaymentRequestFixDialogs";
 import type { PlanHistoryRow } from "@/lib/income-queries";
 import {
   Pencil,
@@ -86,6 +90,8 @@ function Page() {
   const [editing, setEditing] = useState<PlanHistoryRow | null>(null);
   const [removing, setRemoving] = useState<PlanHistoryRow | null>(null);
   const [finding, setFinding] = useState<string | null>(null);
+  const [fixing, setFixing] = useState<PayReqRow | null>(null);
+  const [dropping, setDropping] = useState<PayReqRow | null>(null);
   const pendingCount = usePendingPaymentCount(true);
   const today = todayIST();
 
@@ -330,6 +336,28 @@ function Page() {
                       </Button>
                     </div>
                   )}
+                  {r.status !== "verified" && (
+                    <div className="flex gap-2 pt-2">
+                      {r.status === "pending" && (
+                        <Button
+                          variant="ghost"
+                          className="min-h-11 flex-1 rounded-full"
+                          onClick={() => setFixing(r)}
+                        >
+                          <Pencil strokeWidth={1.75} aria-hidden />
+                          {t("entry.edit")}
+                        </Button>
+                      )}
+                      <Button
+                        variant="ghost"
+                        className="text-destructive min-h-11 flex-1 rounded-full"
+                        onClick={() => setDropping(r)}
+                      >
+                        <Trash2 strokeWidth={1.75} aria-hidden />
+                        {t("entry.remove")}
+                      </Button>
+                    </div>
+                  )}
                   {r.status === "pending" && (
                     <div className="mt-auto flex gap-2 pt-2">
                       <Button
@@ -383,6 +411,8 @@ function Page() {
       <RecordSubscriptionDialog open={adding} onOpenChange={setAdding} />
       <EditSubscriptionDialog row={editing} onOpenChange={(o) => !o && setEditing(null)} />
       <DeleteSubscriptionDialog row={removing} onOpenChange={(o) => !o && setRemoving(null)} />
+      <EditPaymentRequestDialog req={fixing} onClose={() => setFixing(null)} />
+      <RemovePaymentRequestDialog req={dropping} onClose={() => setDropping(null)} />
     </div>
   );
 }
