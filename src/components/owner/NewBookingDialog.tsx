@@ -55,6 +55,7 @@ import {
   useRefreshBookings,
 } from "./BookingDialogs";
 import { HelpTip } from "./HelpTip";
+import { QuickShiftSetup } from "./QuickShiftSetup";
 import { ReceiptPanel } from "./ReceiptPanel";
 import { UpiQr } from "./UpiQr";
 
@@ -681,8 +682,14 @@ export function BookingDialog({
                     );
                   })}
                 </div>
-              ) : (
+              ) : shifts.isLoading ? (
                 <p className="text-muted-foreground text-sm">{t("fees.fullDay")}</p>
+              ) : (
+                <QuickShiftSetup
+                  branchId={branch.id}
+                  isOwner={isOwner}
+                  writable={limits.writable}
+                />
               )}
               {isFullDay && !seat && (
                 <p className="text-xs text-amber-700 dark:text-amber-400">

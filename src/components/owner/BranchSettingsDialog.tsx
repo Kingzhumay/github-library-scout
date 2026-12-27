@@ -30,6 +30,7 @@ import {
 } from "@/lib/seat-helpers";
 import { getSupabase } from "@/lib/supabase";
 import { overlappingShift } from "@/lib/fee-plan-helpers";
+import { QuickShiftSetup } from "./QuickShiftSetup";
 
 export const dialogClass =
   "bg-card z-[70] max-h-[90dvh] w-[calc(100%-2rem)] overflow-y-auto rounded-lg border-0 shadow-pill";
@@ -295,7 +296,10 @@ export function ShiftsSection({
       {shifts.isLoading ? (
         <Loader2 className="text-muted-foreground size-5 animate-spin" aria-hidden />
       ) : list.length === 0 ? (
-        <p className="text-muted-foreground text-sm">{t("shifts.empty")}</p>
+        <div className="grid gap-2">
+          <p className="text-muted-foreground text-sm">{t("shifts.empty")}</p>
+          {canEdit && <QuickShiftSetup branchId={branchId} isOwner writable={canEdit} />}
+        </div>
       ) : (
         <ul className="grid gap-2">
           {list.map((s) => (
