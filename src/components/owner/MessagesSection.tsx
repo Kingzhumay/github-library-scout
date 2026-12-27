@@ -6,10 +6,14 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import type { BranchRow } from "@/lib/branch-context";
+import { useLibraryName } from "@/lib/booking-queries";
+import { LANGUAGES } from "@/lib/i18n";
 import {
   CUSTOM_TYPES_MAX,
   LATE_FEE_MAX,
+  LIBRARY_NAME_MAX,
   MESSAGE_KEYS,
+  MSG_LANGS,
   SETTING_TEXT_MAX,
   TEMPLATE_MAX,
   newTypeId,
@@ -22,27 +26,46 @@ import {
   type CustomMessageType,
   type LateFeeMode,
   type MessageKey,
+  type MsgLang,
 } from "@/lib/message-templates";
-import { useDefaultMessages, useSaveMessageData } from "@/lib/use-messages";
+import { appMsgLang, useDefaultMessages, useSaveMessageData } from "@/lib/use-messages";
 import { cn } from "@/lib/utils";
 import { CustomTypeDialog, PlaceholderChips } from "./MessageTemplateParts";
 
-type Details = { lateFee: string; lateFeeMode: LateFeeMode; contact: string; timing: string };
+type Details = {
+  lateFee: string;
+  lateFeeMode: LateFeeMode;
+  contact: string;
+  timing: string;
+  libraryName: string;
+};
+type Forms = Record<MsgLang, Record<MessageKey, string>>;
 
 /**
  * Branch settings → WhatsApp messages: message details (late fee, contact, timing),
  * the library's own text for each message, and the owner's own message types.
  */
 export function MessagesSection({ branch, canEdit }: { branch: BranchRow; canEdit: boolean }) {
-  const { t } = useTranslation();
-  const defaults = useDefaultMessages();
+  const { t, i18n } = useTranslation();
+  const orgName = useLibraryName(branch.org_id).data || branch.name;
+  const allDefaults: Record<MsgLang, Record<MessageKey, string>> = {
+    en: useDefaultMessages("en"),
+    hi: useDefaultMessages("hi"),
+    hinglish: useDefaultMessages("hinglish"),
+  };
   const saveData = useSaveMessageData();
-  const [form, setForm] = useState<Record<MessageKey, string>>(defaults);
+  const [lang, setLang] = useState<MsgLang>(appMsgLang(i18n.language));
+  const [forms, setForms] = useState<Forms>(allDefaults);
+  const defaults = allDefaults[lang];
+  const form = forms[lang];
+  const setForm = (fn: (f: Record<MessageKey, string>) => Record<MessageKey, string>) =>
+    setForms((all) => ({ ...all, [lang]: fn(all[lang]) }));
   const [details, setDetails] = useState<Details>({
     lateFee: "",
     lateFeeMode: "once",
     contact: "",
     timing: "",
+    libraryName: "",
   });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -52,19 +75,25 @@ export function MessagesSection({ branch, canEdit }: { branch: BranchRow; canEdi
   const types = readCustomTypes(branch.seat_colors);
 
   useEffect(() => {
-    const saved = readTemplates(branch.seat_colors);
-    setForm(
-      Object.fromEntries(MESSAGE_KEYS.map((k) => [k, saved[k] ?? defaults[k]])) as Record<
-        MessageKey,
-        string
-      >,
+    setForms(
+      Object.fromEntries(
+        MSG_LANGS.map((l) => {
+          const saved = readTemplates(branch.seat_colors, l);
+          return [
+            l,
+            Object.fromEntries(MESSAGE_KEYS.map((k) => [k, saved[k] ?? allDefaults[l][k]])),
+          ];
+        }),
+      ) as Forms,
     );
     const s = readMessageSettings(branch.seat_colors);
+    if (s.lang) setLang(s.lang);
     setDetails({
       lateFee: s.lateFee ? String(s.lateFee) : "",
       lateFeeMode: s.lateFeeMode,
       contact: s.contact,
       timing: s.timing,
+      libraryName: s.libraryName,
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [branch.id, branch.seat_colors]);
@@ -76,18 +105,27 @@ export function MessagesSection({ branch, canEdit }: { branch: BranchRow; canEdi
     if (lateFeeBad) return setError(t("msgSettings.lateFeeBad"));
     setBusy(true);
     setError(null);
-    // Same as the app's text → keep empty, so it follows the language the owner picks.
-    const custom = Object.fromEntries(
-      MESSAGE_KEYS.map((k) => [k, form[k].trim() === defaults[k].trim() ? "" : form[k]]),
-    );
-    const err = await saveData(branch.id, (cur) =>
-      writeMessageSettings(writeTemplates(cur, custom), {
+    // Same as the app's text → keep empty, so a later app update of that text still applies.
+    const err = await saveData(branch.id, (cur) => {
+      let next = cur;
+      for (const l of MSG_LANGS) {
+        const custom = Object.fromEntries(
+          MESSAGE_KEYS.map((k) => [
+            k,
+            forms[l][k].trim() === allDefaults[l][k].trim() ? "" : forms[l][k],
+          ]),
+        );
+        next = writeTemplates(next, custom, l);
+      }
+      return writeMessageSettings(next, {
         lateFee: Math.round(lateFeeNum),
         lateFeeMode: details.lateFeeMode,
         contact: details.contact,
         timing: details.timing,
-      }),
-    );
+        libraryName: details.libraryName,
+        lang,
+      });
+    });
     setBusy(false);
     if (err) return setError(t(err));
     toast(t("x27.msg.saved"));
@@ -136,6 +174,23 @@ export function MessagesSection({ branch, canEdit }: { branch: BranchRow; canEdi
         <div>
           <p className="text-sm font-semibold">{t("msgSettings.title")}</p>
           <p className="text-muted-foreground text-xs break-words">{t("msgSettings.help")}</p>
+        </div>
+        <div className="grid gap-1.5">
+          <label htmlFor="ms-libname" className="text-sm font-medium">
+            {t("msgSettings.libraryName")}
+          </label>
+          <Input
+            id="ms-libname"
+            disabled={!canEdit}
+            value={details.libraryName}
+            maxLength={LIBRARY_NAME_MAX}
+            onChange={(e) => setD("libraryName")(e.target.value)}
+            placeholder={t("msgSettings.libraryNamePlaceholder")}
+            className="min-h-11 rounded-xl"
+          />
+          <p className="text-muted-foreground text-xs break-words">
+            {t("msgSettings.libraryNameHelp", { name: orgName })}
+          </p>
         </div>
         <div className="grid gap-3 sm:grid-cols-2">
           <div className="grid gap-1.5">
@@ -210,6 +265,15 @@ export function MessagesSection({ branch, canEdit }: { branch: BranchRow; canEdi
         <p className="text-muted-foreground text-xs break-words">{t("msgSettings.fromBranch")}</p>
       </div>
 
+      {/* Message language: each language keeps its own text. */}
+      <div className="grid gap-1.5">
+        <span id="ms-lang" className="text-sm font-semibold">
+          {t("msgSettings.lang")}
+        </span>
+        <LangPicker value={lang} onChange={setLang} labelledBy="ms-lang" />
+        <p className="text-muted-foreground text-xs break-words">{t("msgSettings.langHelp")}</p>
+      </div>
+
       {/* Saved text per message type. */}
       {MESSAGE_KEYS.map((k) => (
         <div key={k} className="grid gap-1.5">
@@ -230,6 +294,7 @@ export function MessagesSection({ branch, canEdit }: { branch: BranchRow; canEdi
           </div>
           <Textarea
             id={`wa-${k}`}
+            lang={lang === "hinglish" ? "hi-Latn" : lang}
             rows={5}
             maxLength={TEMPLATE_MAX}
             disabled={!canEdit}
@@ -322,5 +387,36 @@ export function MessagesSection({ branch, canEdit }: { branch: BranchRow; canEdi
         onDelete={deleteType}
       />
     </section>
+  );
+}
+
+/** English / हिन्दी / Hinglish switch for message text. */
+export function LangPicker({
+  value,
+  onChange,
+  labelledBy,
+}: {
+  value: MsgLang;
+  onChange: (l: MsgLang) => void;
+  labelledBy: string;
+}) {
+  return (
+    <div role="radiogroup" aria-labelledby={labelledBy} className="grid grid-cols-3 gap-2">
+      {LANGUAGES.map((l) => (
+        <button
+          key={l.code}
+          type="button"
+          role="radio"
+          aria-checked={value === l.code}
+          onClick={() => onChange(l.code)}
+          className={cn(
+            "min-h-11 rounded-xl border px-2 text-sm font-medium",
+            value === l.code ? "border-primary bg-primary/10" : "border-border hover:bg-muted",
+          )}
+        >
+          {l.label}
+        </button>
+      ))}
+    </div>
   );
 }

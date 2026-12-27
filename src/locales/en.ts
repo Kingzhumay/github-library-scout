@@ -994,15 +994,15 @@ export const en = {
       },
       waMessages: {
         title: "WhatsApp messages",
-        text: "+ → Send WhatsApp reminders. Search and tick students, pick a type (fee, late fee, welcome…), check the filled-in message, then send one by one.",
+        text: "+ → Send WhatsApp reminders. Tick one or many students, pick a type and language. A ready message for each student shows one below the other; edit one or all, then send one by one.",
       },
       msgDetails: {
         title: "Late fee, contact, timing",
-        text: "Branch settings → WhatsApp messages → Message details. Set late fee (one time or per day), contact number and timing once; every message uses them.",
+        text: "Settings → Branch settings → WhatsApp messages: library name shown in messages, message language, late fee (one time or per day), contact number and timing.",
       },
       msgTypes: {
         title: "Own message types & text",
-        text: "Branch settings → WhatsApp messages: edit each message's text, or add new types like Holiday notice. Tap the buttons to add name, seat, fee and more.",
+        text: "Same place: edit each message's text in English, Hindi or Hinglish, or add new types like Holiday notice. Tap “Add a detail” to put name, seat, fee and more.",
       },
     },
   },
@@ -1966,6 +1966,8 @@ export const en = {
     libsExpired: "Expired / not active",
   },
   msgVars: {
+    showChips: "+ Add a detail (name, seat, fee…)",
+    hideChips: "Hide details list",
     insert: "Add to message",
     studentGroup: "Student (changes for each)",
     libraryGroup: "Library (from settings)",
@@ -1990,6 +1992,12 @@ export const en = {
     wifi: "WiFi",
   },
   msgSettings: {
+    libraryName: "Library name in messages",
+    libraryNamePlaceholder: "e.g. Success Library",
+    libraryNameHelp: "Shown at the top and end of every message. Leave empty to use “{{name}}”.",
+    lang: "Message language",
+    langHelp:
+      "Messages start in this language. Each language has its own text below; you can still switch language on the messages page.",
     title: "Message details",
     help: "Filled into messages wherever you use them. Change them any time.",
     lateFee: "Late fee (₹)",
@@ -2028,6 +2036,21 @@ export const en = {
     max: "You can keep up to {{count}} own types.",
   },
   bulkMsg: {
+    lang: "Message language",
+    step3: "3. Messages",
+    editAll: "Edit message for all",
+    editAllDone: "Done editing",
+    editOne: "Edit",
+    doneOne: "Done",
+    resetOne: "Undo my edit",
+    editedNote: "Edited for this student only",
+    sendOne: "Send on WhatsApp",
+    pickHint: "Tick students above. A ready message for each one shows here, one below the other.",
+    templateHelp:
+      "Same text for every selected student; each one's name, seat, fee and dates are filled in. Library name, late fee, contact and timing are set in Settings → Branch settings → WhatsApp messages.",
+    count_one: "{{count}} message",
+    count_other: "{{count}} messages",
+    textHelp: "Changes here are for this send only unless you tap Save.",
     openPage: "Other messages: advance, late fee, welcome…",
     title: "WhatsApp messages",
     subtitle:
@@ -2035,7 +2058,6 @@ export const en = {
     loadError: "Couldn't load students. Check your internet and try again.",
     step1: "1. Choose students",
     step2: "2. What is the message about?",
-    step3: "3. Message",
     step4: "4. Send",
     cat: {
       fee: "Fee due",
@@ -2057,8 +2079,6 @@ export const en = {
     resetText: "Use saved text",
     customPlaceholder:
       "Type your message. Tap the buttons below to add the student's name, seat, amount…",
-    textHelp:
-      "Student details change for each student. Library details (late fee, contact, timing, address, rules, UPI) come from Branch settings → WhatsApp messages. Edits here are for this send only unless you tap Save.",
     search: "Search name, mobile or seat no.",
     selectAll: "Select all shown ({{count}})",
     noStudents: "No active students yet. Add students first.",
@@ -2105,15 +2125,16 @@ export const en = {
       chat: "Open chat",
       saved: "Messages saved",
       defaults: {
+        fee: "*{library}* | Fee Due Notice ⏰\nHi {name},\nYour library booking ends on {date}.\n• Pending Amount: {amount}\n• Seat: {seat}\n• Pay via UPI: {upi}\nPlease renew on time to keep your seat reserved. Share a payment screenshot once done.\nThank you!\n– {library}",
         advance:
-          "Namaste {name},\nYour booking at {library} ends on {date}. You can pay the next fee of {amount} in advance to keep your seat {seat}.\nPay by UPI: {upi}\nThank you!",
-        late: "Namaste {name},\nYour fee of {amount} at {library} is late. Please pay today to keep your seat {seat}.\nLate by: {late_days} days\nLate fee: {late_fee}\nTotal to pay: {total}\nBooking till: {date}\nPay by UPI: {upi}\nContact: {contact}\nThank you!",
-        fee: "Namaste {name},\nYour fee of {amount} at {library} is due. Your booking ends on {date}.\nPay by UPI: {upi}\nThank you!",
+          "*{library}* | Advance Fee Reminder 📅\nHi {name},\nYour library booking ends on {date}.\n• Days left: {days_left}\n• Next Fee: {amount}\n• Seat: {seat}\n• Pay via UPI: {upi}\nPay in advance to keep your seat reserved. Share a payment screenshot once done.\nThank you!\n– {library}",
+        late: "*{library}* | Late Fee Notice ⚠️\nHi {name},\nYour booking ended on {date} and your fee is still pending.\n• Pending Amount: {amount}\n• Late by: {late_days} days\n• Late Fee: {late_fee}\n• Total to Pay: {total}\n• Pay via UPI: {upi}\nPlease pay today to keep your seat reserved. Share a payment screenshot once done.\n📞 Contact: {contact}\n– {library}",
         renew:
-          "Namaste {name},\nYour booking at {library} ends on {date}. To keep your seat, please pay the next fee.\nSeat: {seat}\nPay by UPI: {upi}\nThank you!",
+          "*{library}* | Renewal Reminder 🔄\nHi {name},\nYour library booking ends on {date}.\n• Seat: {seat}\n• Renewal Fee: {amount}\n• Pay via UPI: {upi}\nRenew on time to keep the same seat. Share a payment screenshot once done.\nThank you!\n– {library}",
         welcome:
-          "Welcome to {library}, {name}! 🎉\nSeat: {seat}\nValid till: {date}\nTiming: {timing}\nWiFi: {wifi}\nAddress: {address}\nContact: {contact}\nRules:\n{rules}\nAll the best for your studies!",
-        rules: "Namaste {name}, please follow the rules of {library}:\n{rules}\nThank you!",
+          "*Welcome to {library}!* 🎉\nHi {name}, we are happy to have you.\n• Seat: {seat}\n• Valid till: {date}\n• Timing: {timing}\n• WiFi: {wifi}\n• Address: {address}\n• Contact: {contact}\n📋 Rules: {rules}\nHappy Studying! 📚\n– {library}",
+        rules:
+          "*{library}* | Library Rules 📋\nHi {name},\nPlease follow these rules:\n{rules}\nThank you for keeping the library peaceful!\n– {library}",
       },
     },
     pay: {

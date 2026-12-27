@@ -41,21 +41,46 @@ export type MessageVars = Partial<Record<Placeholder, string>>;
 
 export const TEMPLATE_MAX = 1500;
 
-/** Templates saved for a branch (bad / missing data → none). */
-export function readTemplates(seatColors: unknown): MessageTemplates {
-  if (!seatColors || typeof seatColors !== "object") return {};
-  const m = (seatColors as Record<string, unknown>)["messages"];
+/** Languages a message can be written in (separate from the app's own language). */
+export const MSG_LANGS = ["en", "hi", "hinglish"] as const;
+export type MsgLang = (typeof MSG_LANGS)[number];
+export const isMsgLang = (v: unknown): v is MsgLang =>
+  typeof v === "string" && (MSG_LANGS as readonly string[]).includes(v);
+
+function cleanTemplates(m: unknown): MessageTemplates {
   if (!m || typeof m !== "object") return {};
   const out: MessageTemplates = {};
   for (const k of MESSAGE_KEYS) {
     const v = (m as Record<string, unknown>)[k];
-    if (typeof v === "string" && v.trim()) out[k] = v.slice(0, TEMPLATE_MAX);
+    if (typeof v === "string" && v.trim()) out[k] = v.trim().slice(0, TEMPLATE_MAX);
   }
   return out;
 }
 
-/** New seat_colors value with these templates (empty ones removed, other keys kept). */
-export function writeTemplates(seatColors: unknown, templates: MessageTemplates) {
+/**
+ * Templates saved for a branch (bad / missing data → none).
+ * With a language: that language's own text ("messagesByLang"), over any older text
+ * saved before languages existed ("messages").
+ */
+export function readTemplates(seatColors: unknown, lang?: MsgLang): MessageTemplates {
+  if (!seatColors || typeof seatColors !== "object") return {};
+  const sc = seatColors as Record<string, unknown>;
+  const legacy = cleanTemplates(sc["messages"]);
+  if (!lang) return legacy;
+  const byLang = sc["messagesByLang"];
+  const own =
+    byLang && typeof byLang === "object"
+      ? cleanTemplates((byLang as Record<string, unknown>)[lang])
+      : {};
+  return { ...legacy, ...own };
+}
+
+/**
+ * New seat_colors value with these templates (empty ones removed, other keys kept).
+ * With a language the text is saved for that language only, and the older
+ * language-less text is folded in and removed so it stops covering other languages.
+ */
+export function writeTemplates(seatColors: unknown, templates: MessageTemplates, lang?: MsgLang) {
   const base =
     seatColors && typeof seatColors === "object"
       ? { ...(seatColors as Record<string, unknown>) }
@@ -65,7 +90,20 @@ export function writeTemplates(seatColors: unknown, templates: MessageTemplates)
     const v = (templates[k] ?? "").trim();
     if (v) messages[k] = v.slice(0, TEMPLATE_MAX);
   }
-  return { ...base, messages };
+  if (!lang) return { ...base, messages };
+  const prev =
+    base["messagesByLang"] && typeof base["messagesByLang"] === "object"
+      ? (base["messagesByLang"] as Record<string, unknown>)
+      : {};
+  const byLang: Record<string, MessageTemplates> = {};
+  for (const l of MSG_LANGS) {
+    const cur = cleanTemplates(prev[l]);
+    if (Object.keys(cur).length) byLang[l] = cur;
+  }
+  byLang[lang] = messages;
+  const out: Record<string, unknown> = { ...base, messagesByLang: byLang };
+  delete out["messages"];
+  return out;
 }
 
 /**
@@ -115,15 +153,22 @@ export type MessageSettings = {
   contact: string;
   /** Opening hours, e.g. "6 AM – 11 PM". */
   timing: string;
+  /** Name shown in messages, e.g. "Success Library"; empty = the library's own name. */
+  libraryName: string;
+  /** Language messages start in; empty = the app's language. */
+  lang: MsgLang | "";
 };
 export const DEFAULT_MESSAGE_SETTINGS: MessageSettings = {
   lateFee: 0,
   lateFeeMode: "once",
   contact: "",
   timing: "",
+  libraryName: "",
+  lang: "",
 };
 export const LATE_FEE_MAX = 100000;
 export const SETTING_TEXT_MAX = 120;
+export const LIBRARY_NAME_MAX = 60;
 
 export function readMessageSettings(seatColors: unknown): MessageSettings {
   const raw =
@@ -138,15 +183,22 @@ export function readMessageSettings(seatColors: unknown): MessageSettings {
     lateFeeMode: r.lateFeeMode === "day" ? "day" : "once",
     contact: typeof r.contact === "string" ? r.contact.trim().slice(0, SETTING_TEXT_MAX) : "",
     timing: typeof r.timing === "string" ? r.timing.trim().slice(0, SETTING_TEXT_MAX) : "",
+    libraryName:
+      typeof r.libraryName === "string" ? r.libraryName.trim().slice(0, LIBRARY_NAME_MAX) : "",
+    lang: isMsgLang(r.lang) ? r.lang : "",
   };
 }
 
-export function writeMessageSettings(seatColors: unknown, settings: MessageSettings) {
+export function writeMessageSettings(
+  seatColors: unknown,
+  settings: Omit<MessageSettings, "libraryName" | "lang"> &
+    Partial<Pick<MessageSettings, "libraryName" | "lang">>,
+) {
   const base =
     seatColors && typeof seatColors === "object"
       ? { ...(seatColors as Record<string, unknown>) }
       : {};
-  const clean = readMessageSettings({ msgSettings: settings });
+  const clean = readMessageSettings({ msgSettings: { ...readMessageSettings(base), ...settings } });
   return { ...base, msgSettings: clean };
 }
 

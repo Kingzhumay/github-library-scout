@@ -69,6 +69,8 @@ describe("message details settings", () => {
       lateFeeMode: "once",
       contact: "",
       timing: "",
+      libraryName: "",
+      lang: "",
     });
     const saved = writeMessageSettings(
       { a: 1, messages: { fee: "x" } },
@@ -80,6 +82,8 @@ describe("message details settings", () => {
       lateFeeMode: "day",
       contact: "98765",
       timing: "6 AM – 11 PM",
+      libraryName: "",
+      lang: "",
     });
     expect(readMessageSettings({ msgSettings: { lateFee: -5, lateFeeMode: "x" } })).toMatchObject({
       lateFee: 0,

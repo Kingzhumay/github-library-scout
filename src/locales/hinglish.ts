@@ -991,15 +991,15 @@ export const hinglish: Translation = {
       },
       waMessages: {
         title: "WhatsApp messages",
-        text: "+ → Send WhatsApp reminders. Students search karke tick karo, type chuno (fee, late fee, welcome…), bhara hua message dekho, phir ek-ek karke bhejo.",
+        text: "+ → Send WhatsApp reminders. Ek ya kai students tick karo, type aur bhasha chuno. Har student ka taiyaar message ek ke neeche ek dikhta hai; ek ya sabka edit karo, phir ek-ek karke bhejo.",
       },
       msgDetails: {
         title: "Late fee, contact, timing",
-        text: "Branch settings → WhatsApp messages → Message ki details. Late fee (ek baar ya har din), contact number aur timing ek baar daalo; har message inhe use karta hai.",
+        text: "Settings → Branch settings → WhatsApp messages: message mein library ka naam, message ki bhasha, late fee (ek baar ya har din), contact number aur timing.",
       },
       msgTypes: {
         title: "Apne message types aur text",
-        text: "Branch settings → WhatsApp messages: har message ka text badlo, ya Holiday notice jaise naye types jodo. Naam, seat, fee wagera buttons dabakar jodo.",
+        text: "Wahi jagah: har message ka text English, Hindi ya Hinglish mein badlo, ya Holiday notice jaise naye types jodo. “Detail jodo” se naam, seat, fee wagera daalo.",
       },
     },
   },
@@ -1966,6 +1966,8 @@ export const hinglish: Translation = {
     libsExpired: "Expired / inactive",
   },
   msgVars: {
+    showChips: "+ Detail jodo (naam, seat, fee…)",
+    hideChips: "Details list chhupao",
     insert: "Message mein jodo",
     studentGroup: "Student (har student ke liye badalta hai)",
     libraryGroup: "Library (settings se)",
@@ -1990,6 +1992,13 @@ export const hinglish: Translation = {
     wifi: "WiFi",
   },
   msgSettings: {
+    libraryName: "Message mein library ka naam",
+    libraryNamePlaceholder: "jaise Success Library",
+    libraryNameHelp:
+      "Har message ke upar aur end mein aata hai. Khaali chhodo to “{{name}}” aayega.",
+    lang: "Message ki bhasha",
+    langHelp:
+      "Messages is bhasha mein shuru honge. Har bhasha ka apna text neeche hai; messages page par bhi bhasha badal sakte ho.",
     title: "Message ki details",
     help: "Jahan use karo wahan message mein bhar jaati hain. Kabhi bhi badlo.",
     lateFee: "Late fee (₹)",
@@ -2028,6 +2037,21 @@ export const hinglish: Translation = {
     max: "Aap {{count}} tak apne types rakh sakte ho.",
   },
   bulkMsg: {
+    lang: "Message ki bhasha",
+    step3: "3. Messages",
+    editAll: "Sabka message edit karo",
+    editAllDone: "Edit ho gaya",
+    editOne: "Edit",
+    doneOne: "Ho gaya",
+    resetOne: "Apna edit hatao",
+    editedNote: "Sirf is student ke liye badla",
+    sendOne: "WhatsApp par bhejo",
+    pickHint: "Upar students tick karo. Har ek ka taiyaar message yahan ek ke neeche ek dikhega.",
+    templateHelp:
+      "Sab tick kiye students ke liye ek hi text; har ek ka naam, seat, fee aur dates apne-aap bharte hain. Library naam, late fee, contact aur timing Settings → Branch settings → WhatsApp messages mein badlo.",
+    count_one: "{{count}} message",
+    count_other: "{{count}} messages",
+    textHelp: "Yahan ka badlav sirf is baar ke liye hai, jab tak Save na dabao.",
     openPage: "Aur messages: advance, late fee, welcome…",
     title: "WhatsApp messages",
     subtitle:
@@ -2035,7 +2059,6 @@ export const hinglish: Translation = {
     loadError: "Students load nahi hue. Internet check karke dobara try karo.",
     step1: "1. Students chuno",
     step2: "2. Message kis baare mein hai?",
-    step3: "3. Message",
     step4: "4. Bhejo",
     cat: {
       fee: "Fee baaki",
@@ -2057,8 +2080,6 @@ export const hinglish: Translation = {
     resetText: "Saved text lo",
     customPlaceholder:
       "Apna message likho. Student ka naam, seat, amount… jodne ke liye neeche ke buttons dabao",
-    textHelp:
-      "Student ki details har student ke liye badalti hain. Library ki details (late fee, contact, timing, address, rules, UPI) Branch settings → WhatsApp messages se aati hain. Yahan ke badlav sirf is baar ke liye hain, jab tak Save na karo.",
     search: "Naam, mobile ya seat no. search karo",
     selectAll: "Dikh rahe sab chuno ({{count}})",
     noStudents: "Abhi koi active student nahi. Pehle students add karo.",
@@ -2106,15 +2127,16 @@ export const hinglish: Translation = {
       chat: "Chat kholo",
       saved: "Messages save ho gaye",
       defaults: {
+        fee: "Namaste {name}! 📚\nReminder from *{library}*: Aapki current booking {date} ko expire ho rahi hai.\n• Due Fee: {amount}\n• Seat: {seat}\n• UPI ID: {upi}\nApni seat retain karne ke liye kripya timely payment complete kar dein aur screenshot share kar dein.\nHappy Studying!\n– {library}",
         advance:
-          "Namaste {name},\n{library} mein aapki booking {date} ko khatam ho rahi hai. Apni seat {seat} rakhne ke liye agli fee {amount} advance mein de sakte ho.\nUPI se pay karo: {upi}\nDhanyavaad!",
-        late: "Namaste {name},\n{library} mein aapki {amount} ki fee late ho gayi hai. Apni seat {seat} rakhne ke liye aaj hi pay karo.\nLate: {late_days} din\nLate fee: {late_fee}\nKul pay karna hai: {total}\nBooking: {date} tak\nUPI se pay karo: {upi}\nContact: {contact}\nDhanyavaad!",
-        fee: "Namaste {name},\n{library} mein aapki fee {amount} baaki hai. Aapki booking {date} ko khatam hoti hai.\nUPI se pay karein: {upi}\nDhanyavaad!",
+          "Namaste {name}! 📅\n*{library}* se advance fee reminder: Aapki booking {date} ko khatam ho rahi hai.\n• Bache din: {days_left}\n• Agli fee: {amount}\n• Seat: {seat}\n• UPI ID: {upi}\nSeat pakki rakhne ke liye fee advance mein jama kar dein aur screenshot share kar dein.\nHappy Studying!\n– {library}",
+        late: "Namaste {name}! ⚠️\n*{library}* se late fee reminder: Aapki booking {date} ko khatam ho chuki hai aur fee abhi baaki hai.\n• Baaki fee: {amount}\n• Late: {late_days} din\n• Late fee: {late_fee}\n• Kul pay karna hai: {total}\n• UPI ID: {upi}\nSeat bachaane ke liye kripya aaj hi payment kar dein aur screenshot share kar dein.\n📞 Contact: {contact}\n– {library}",
         renew:
-          "Namaste {name},\n{library} mein aapki booking {date} ko khatam ho rahi hai. Seat rakhne ke liye agli fee jama karein.\nSeat: {seat}\nUPI se pay karein: {upi}\nDhanyavaad!",
+          "Namaste {name}! 🔄\n*{library}* se renewal reminder: Aapki booking {date} ko khatam ho rahi hai.\n• Seat: {seat}\n• Renewal fee: {amount}\n• UPI ID: {upi}\nWahi seat rakhne ke liye time par renew kar dein aur screenshot share kar dein.\nHappy Studying!\n– {library}",
         welcome:
-          "{library} mein swagat hai, {name}! 🎉\nSeat: {seat}\nValid till: {date}\nTiming: {timing}\nWiFi: {wifi}\nAddress: {address}\nContact: {contact}\nNiyam:\n{rules}\nPadhai ke liye all the best!",
-        rules: "Namaste {name}, {library} ke niyam:\n{rules}\nDhanyavaad!",
+          "*{library}* mein aapka swagat hai, {name}! 🎉\n• Seat: {seat}\n• Valid till: {date}\n• Timing: {timing}\n• WiFi: {wifi}\n• Address: {address}\n• Contact: {contact}\n📋 Niyam: {rules}\nPadhai ke liye all the best! 📚\n– {library}",
+        rules:
+          "Namaste {name}! 📋\n*{library}* ke niyam:\n{rules}\nLibrary ko shaant rakhne ke liye dhanyavaad!\n– {library}",
       },
     },
     pay: {

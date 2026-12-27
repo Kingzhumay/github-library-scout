@@ -1,4 +1,4 @@
-import { useCallback } from "react";
+import { useCallback, useMemo } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { useBranch } from "@/lib/branch-context";
@@ -10,7 +10,9 @@ import {
   readCustomTypes,
   readMessageSettings,
   readTemplates,
+  isMsgLang,
   type MessageKey,
+  type MsgLang,
   type MessageVars,
 } from "@/lib/message-templates";
 import { setupErrorCode, splitWifi } from "@/lib/seat-helpers";
@@ -18,15 +20,29 @@ import { getSupabase } from "@/lib/supabase";
 import type { BranchRow } from "@/lib/branch-context";
 import { parseUpiQr } from "@/lib/upi-qr";
 
-/** App's default text for each message, in the current language. */
-export function useDefaultMessages(): Record<MessageKey, string> {
-  const { t } = useTranslation();
-  return Object.fromEntries(
-    MESSAGE_KEYS.map((k) => [
-      k,
-      t(`x27.msg.defaults.${k}`, { interpolation: { escapeValue: false } }),
-    ]),
-  ) as Record<MessageKey, string>;
+/** The app's language as a message language. */
+export function appMsgLang(lang: string): MsgLang {
+  return isMsgLang(lang) ? lang : "en";
+}
+
+/** Language a branch's messages start in: its saved choice, else the app's language. */
+export function branchMsgLang(branch: BranchRow | null, appLang: string): MsgLang {
+  return readMessageSettings(branch?.seat_colors).lang || appMsgLang(appLang);
+}
+
+/** App's default text for each message, in the given language (default: the app's). */
+export function useDefaultMessages(lang?: MsgLang): Record<MessageKey, string> {
+  const { i18n } = useTranslation();
+  const l = lang ?? appMsgLang(i18n.language);
+  return useMemo(() => {
+    const t = i18n.getFixedT(l);
+    return Object.fromEntries(
+      MESSAGE_KEYS.map((k) => [
+        k,
+        t(`x27.msg.defaults.${k}`, { interpolation: { escapeValue: false } }),
+      ]),
+    ) as Record<MessageKey, string>;
+  }, [i18n, l]);
 }
 
 /** Library-wide values every message can use (from Branch settings). */
@@ -35,7 +51,7 @@ export function libraryVars(branch: BranchRow | null, libName: string): MessageV
   const upi = parseUpiQr(branch?.upi_qr)?.pa ?? branch?.upi_id ?? "";
   const s = readMessageSettings(branch?.seat_colors);
   return {
-    library: libName,
+    library: s.libraryName || libName,
     upi,
     rules: branch?.rules_text ?? "",
     wifi: [wifi.network, wifi.password].filter(Boolean).join(" / "),
@@ -51,16 +67,18 @@ export function libraryVars(branch: BranchRow | null, libName: string): MessageV
  */
 export function useMessages() {
   const { branch } = useBranch();
+  const { i18n } = useTranslation();
   const library = useLibraryName(branch?.org_id);
-  const defaults = useDefaultMessages();
+  const lang = branchMsgLang(branch, i18n.language);
+  const defaults = useDefaultMessages(lang);
   const libName = library.data || branch?.name || "";
   return useCallback(
     (key: MessageKey, vars: MessageVars = {}) =>
-      messageText(key, readTemplates(branch?.seat_colors), defaults, {
+      messageText(key, readTemplates(branch?.seat_colors, lang), defaults, {
         ...libraryVars(branch, libName),
         ...vars,
       }),
-    [branch, defaults, libName],
+    [branch, defaults, libName, lang],
   );
 }
 
@@ -68,14 +86,14 @@ export function useMessages() {
  * For the WhatsApp messages page: the library's saved text for a type, and a filler that
  * adds the library name, UPI, rules and WiFi to any text the owner edits for one send.
  */
-export function useMessageFiller() {
+export function useMessageFiller(lang: MsgLang) {
   const { branch } = useBranch();
   const library = useLibraryName(branch?.org_id);
-  const defaults = useDefaultMessages();
+  const defaults = useDefaultMessages(lang);
   const libName = library.data || branch?.name || "";
   const templateFor = useCallback(
-    (key: MessageKey) => readTemplates(branch?.seat_colors)[key] || defaults[key],
-    [branch, defaults],
+    (key: MessageKey) => readTemplates(branch?.seat_colors, lang)[key] || defaults[key],
+    [branch, defaults, lang],
   );
   const fill = useCallback(
     (text: string, vars: MessageVars = {}) =>
@@ -84,7 +102,7 @@ export function useMessageFiller() {
   );
   const settings = readMessageSettings(branch?.seat_colors);
   const customTypes = readCustomTypes(branch?.seat_colors);
-  return { templateFor, fill, libName, settings, customTypes };
+  return { templateFor, fill, libName, settings, customTypes, defaults };
 }
 
 /**

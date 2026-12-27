@@ -40,6 +40,8 @@ export function PlaceholderChips({
   disabled?: boolean;
 }) {
   const { t } = useTranslation();
+  // Folded by default so the message box stays clean; open only when needed.
+  const [open, setOpen] = useState(false);
   const add = (k: Placeholder) => {
     const el = textareaRef.current;
     const { text, cursor } = insertAt(value, `{${k}}`, el?.selectionStart, el?.selectionEnd);
@@ -70,10 +72,31 @@ export function PlaceholderChips({
       </div>
     </div>
   );
+  if (!open) {
+    return (
+      <button
+        type="button"
+        disabled={disabled}
+        onClick={() => setOpen(true)}
+        aria-expanded={false}
+        className="text-primary min-h-9 self-start text-left text-xs font-semibold disabled:opacity-50"
+      >
+        {t("msgVars.showChips")}
+      </button>
+    );
+  }
   return (
     <div className="grid gap-2" aria-label={t("msgVars.insert")}>
       {group(t("msgVars.studentGroup"), STUDENT_PLACEHOLDERS)}
       {group(t("msgVars.libraryGroup"), LIBRARY_PLACEHOLDERS)}
+      <button
+        type="button"
+        onClick={() => setOpen(false)}
+        aria-expanded
+        className="text-muted-foreground min-h-9 self-start text-left text-xs font-semibold"
+      >
+        {t("msgVars.hideChips")}
+      </button>
     </div>
   );
 }
