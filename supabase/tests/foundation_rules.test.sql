@@ -111,7 +111,7 @@ select pg_temp.act_as('00000000-0000-0000-0000-0000000000a1');
 select pg_temp.check((select count(*) from students) = 3, 'expired owner can still read');
 select pg_temp.check((select is_locked from org_status) = true, 'org_status shows locked');
 select pg_temp.expect_error($q$insert into students(branch_id,name) values ('20000000-0000-0000-0000-00000000000a','Late')$q$,'row-level security');
-select pg_temp.check((select count(*) from platform_settings) = 2, 'only public settings visible');
+select pg_temp.check((select count(*) from platform_settings) >= 2 and not exists (select 1 from platform_settings where not is_public), 'only public settings visible');
 
 -- ---------- 5. super admin sees everything ----------
 select pg_temp.act_as('00000000-0000-0000-0000-00000000000a');

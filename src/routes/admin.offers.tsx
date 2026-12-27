@@ -28,6 +28,7 @@ import {
 import { addDays, formatDate, todayIST } from "@/lib/admin-data";
 import { formatINR } from "@/lib/booking-helpers";
 import { OfferPrices } from "@/components/admin/OfferPrices";
+import { FestivalChip, FestivalDoodle } from "@/components/admin/FestivalDoodle";
 import {
   OFFER_FIELDS,
   isMissingOffers,
@@ -190,9 +191,16 @@ function Page() {
             const status = offerStatus(offer, today);
             const planIds = offer.plan_ids ?? [];
             return (
-              <li key={offer.id} className="bg-card shadow-soft flex flex-col gap-3 rounded-lg p-5">
-                <div className="flex items-start justify-between gap-3">
-                  <h2 className="min-w-0 font-semibold break-words">{offer.name}</h2>
+              <li
+                key={offer.id}
+                className="bg-card shadow-soft relative isolate flex flex-col gap-3 overflow-hidden rounded-lg p-5 pt-6"
+              >
+                <FestivalDoodle name={offer.name} startDate={offer.start_date} />
+                <div className="relative flex items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <h2 className="font-semibold break-words">{offer.name}</h2>
+                    <FestivalChip name={offer.name} startDate={offer.start_date} />
+                  </div>
                   <span
                     className={cn(
                       "shrink-0 rounded-full px-2.5 py-0.5 text-xs font-semibold",

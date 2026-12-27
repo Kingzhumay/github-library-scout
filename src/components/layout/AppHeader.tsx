@@ -17,6 +17,8 @@ import {
   LogOut,
   Megaphone,
   Moon,
+  Volume2,
+  VolumeX,
   Receipt,
   Settings,
   Sun,
@@ -39,6 +41,7 @@ import { LANGUAGES, setLanguage, type LanguageCode } from "@/lib/i18n";
 import type { Role } from "@/lib/nav";
 import { cn } from "@/lib/utils";
 import { isDark, setDark } from "@/lib/theme";
+import { playTone, setSoundsOn, soundsOn } from "@/lib/sounds";
 import { ThemePicker } from "@/components/settings/ThemePicker";
 import { signOut } from "@/lib/auth";
 import { useBranch } from "@/lib/branch-context";
@@ -68,8 +71,10 @@ export function AppHeader({ role }: { role: Role }) {
   const { t, i18n } = useTranslation();
   const navigate = useNavigate();
   const [dark, setDarkState] = useState(false);
+  const [sound, setSoundState] = useState(true);
   useEffect(() => {
     setDarkState(isDark());
+    setSoundState(soundsOn());
   }, []);
 
   const { branches, branch, setBranchId, setSettingsOpen, isOwner, perms, limits, limitsReady } =
@@ -287,6 +292,22 @@ export function AppHeader({ role }: { role: Role }) {
                 <Moon className="size-5" strokeWidth={1.75} aria-hidden />
               )}
               {dark ? t("menu.lightMode") : t("menu.darkMode")}
+            </DropdownMenuItem>
+            <DropdownMenuItem
+              className={itemClass}
+              onSelect={(e) => {
+                e.preventDefault();
+                setSoundsOn(!sound);
+                setSoundState(!sound);
+                if (!sound) playTone("accepted");
+              }}
+            >
+              {sound ? (
+                <Volume2 className="size-5" strokeWidth={1.75} aria-hidden />
+              ) : (
+                <VolumeX className="size-5" strokeWidth={1.75} aria-hidden />
+              )}
+              {t(sound ? "sa27.sound.on" : "sa27.sound.off")}
             </DropdownMenuItem>
             <div className="px-3 pt-2 pb-1">
               <p className="text-muted-foreground mb-2 text-xs font-semibold">

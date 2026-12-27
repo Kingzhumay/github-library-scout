@@ -19,6 +19,7 @@ import { cn } from "@/lib/utils";
 import type { PurgeReminder } from "@/lib/purge-helpers";
 import { PurgeReminderCard } from "@/components/owner/PurgeReminder";
 import { OfferPrices, type PricedPlan } from "@/components/admin/OfferPrices";
+import { FestivalChip, FestivalDoodle } from "@/components/admin/FestivalDoodle";
 import { formatDate, todayIST } from "@/lib/admin-data";
 import { formatINR } from "@/lib/booking-helpers";
 import { offerStatus } from "@/lib/offer-helpers";
@@ -122,9 +123,11 @@ export function AnnouncementsSheet({
           {(offers.data?.offers ?? []).map((o) => (
             <article
               key={o.id}
-              className="bg-card shadow-soft border-primary/30 rounded-[20px] border-2 p-4"
+              className="bg-card shadow-soft border-primary/30 relative isolate overflow-hidden rounded-[20px] border-2 p-4 pt-5"
             >
-              <h3 className="flex items-center gap-2 font-semibold">
+              <FestivalDoodle name={o.name} startDate={o.start_date} />
+              <FestivalChip name={o.name} startDate={o.start_date} />
+              <h3 className="relative flex items-center gap-2 font-semibold">
                 <BadgePercent
                   className="text-primary size-4 shrink-0"
                   strokeWidth={1.75}

@@ -17,7 +17,7 @@ export type RevenueRow = {
   created_at: string;
 };
 
-export type OrgExpiry = { id: string; plan_expiry: string | null };
+export type OrgExpiry = { id: string; plan_expiry: string | null; created_at?: string | null };
 
 /** Only real money counts: UPI and cash rows. Free extensions are ignored. */
 export function isRevenue(row: Pick<RevenueRow, "mode">): boolean {

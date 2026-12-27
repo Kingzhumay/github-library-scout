@@ -32,6 +32,7 @@ import { useAutoPurge, usePurgeReminder } from "@/lib/purge-queries";
 import { signOut } from "@/lib/auth";
 import { usePlatformAccent } from "@/lib/platform-settings";
 import { Button } from "@/components/ui/button";
+import { useLiveSync } from "@/lib/live-sync";
 
 export function AppShell({ role, children }: { role: Role; children: ReactNode }) {
   if (role === "admin") return <Shell role={role}>{children}</Shell>;
@@ -59,6 +60,13 @@ function Shell({ role, children }: { role: Role; children: ReactNode }) {
   const attention = useAttentionCount(admin ? undefined : branch?.id);
   const pendingPayments = usePendingPaymentCount(admin);
   usePlatformAccent();
+  // 27 Dec: live updates + tones (payment / accepted / referral). Not while viewing as.
+  useLiveSync({
+    admin,
+    orgId: branch?.org_id,
+    branchId: branch?.id,
+    enabled: admin || (!!branch && !viewAs && !libraryDeleted),
+  });
   // Step 14B: 30-day recycle-bin purge + owner reminder 10/5/2 days before.
   useAutoPurge(admin || (!!branch && !libraryDeleted));
   const purge = usePurgeReminder(branch?.org_id, !admin && isOwner && !libraryDeleted);

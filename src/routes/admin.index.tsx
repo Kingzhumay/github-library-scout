@@ -2,6 +2,7 @@ import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { startViewAs } from "@/lib/view-as";
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
+  BadgeCheck,
   Building2,
   CalendarPlus,
   ChevronLeft,
@@ -10,12 +11,16 @@ import {
   KeyRound,
   LayoutDashboard,
   Loader2,
+  MessageCircle,
+  StickyNote,
+  TimerReset,
+  TrendingDown,
   Plus,
   Power,
   RotateCcw,
   Trash2,
 } from "lucide-react";
-import { useContext, useEffect, useRef, useState } from "react";
+import { useContext, useEffect, useMemo, useRef, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
@@ -33,8 +38,34 @@ import { OrgLogo } from "@/components/admin/OrgLogoPicker";
 import { useOrgLogos } from "@/lib/org-logo";
 import { ExpiryTimer } from "@/components/layout/ExpiryTimer";
 import { StatusBadge } from "@/components/admin/StatusBadge";
-import { LIBRARIES_PAGE_SIZE, formatDate, libraryStatus, type LibraryRow } from "@/lib/admin-data";
+import {
+  LIBRARIES_PAGE_SIZE,
+  formatDate,
+  libraryStatus,
+  todayIST,
+  type LibraryRow,
+} from "@/lib/admin-data";
 import { getSupabase } from "@/lib/supabase";
+import { cn } from "@/lib/utils";
+import { LibraryNoteDialog } from "@/components/admin/LibraryNoteDialog";
+import {
+  EXPIRING_DAYS,
+  INACTIVE_DAYS,
+  LIBRARY_FILTERS,
+  expiringUntil,
+  inactiveDays,
+  isExpiringSoon,
+  isFollowUpDue,
+  isInactive,
+  renewalMessage,
+  waTo,
+  type LibraryFilter,
+} from "@/lib/library-insights";
+import {
+  usePaidLibraries,
+  useLibraryActivity,
+  useLibraryNotes,
+} from "@/lib/library-insights-queries";
 import { DeleteLibraryDialog } from "@/components/admin/DeleteLibraryDialog";
 import { deleteLibraryForever } from "@/lib/delete-library.functions";
 import {
@@ -101,21 +132,95 @@ function Page() {
   const [deleting, setDeleting] = useState<LibraryRow | null>(null);
   const [purging, setPurging] = useState<LibraryRow | null>(null);
   const callForever = useServerFn(deleteLibraryForever);
+  const [filter, setFilter] = useState<LibraryFilter>("all");
+  const [noting, setNoting] = useState<LibraryRow | null>(null);
+  const notes = useLibraryNotes();
+  const activity = useLibraryActivity();
+  const paid = usePaidLibraries();
+  const today = todayIST();
+
+  // Ids for the Inactive / Follow-up filters, worked out on the phone from two tiny queries.
+  const inactiveIds = useMemo(() => {
+    if (!activity.data) return null;
+    const now = new Date();
+    return [...activity.data.values()]
+      .filter((a) =>
+        isInactive(
+          {
+            created_at: a.created_at ?? "",
+            plan_expiry: a.plan_expiry ?? null,
+            suspended: a.suspended,
+          },
+          a,
+          now,
+        ),
+      )
+      .map((a) => a.org_id);
+  }, [activity.data]);
+  const followUpIds = useMemo(
+    () =>
+      notes.data
+        ? [...notes.data.values()].filter((n) => isFollowUpDue(n, today)).map((n) => n.org_id)
+        : null,
+    [notes.data, today],
+  );
+  const filterIds =
+    filter === "inactive" ? inactiveIds : filter === "followup" ? followUpIds : null;
+
+  const expiringCount = useQuery({
+    queryKey: ["libraries", "expiring-count", today],
+    staleTime: 5 * 60 * 1000,
+    queryFn: async (): Promise<number> => {
+      const supabase = getSupabase();
+      if (!supabase) return 0;
+      const run = (withBin: boolean) => {
+        let q = supabase
+          .from("organizations")
+          .select("id", { count: "exact", head: true })
+          .eq("suspended", false)
+          .gte("plan_expiry", today)
+          .lte("plan_expiry", expiringUntil(today));
+        if (withBin) q = q.is("deleted_at", null);
+        return q;
+      };
+      let res = await run(true);
+      if (res.error && isMissingDeletedAt(res.error)) res = await run(false);
+      if (res.error) throw res.error;
+      return res.count ?? 0;
+    },
+  });
 
   const list = useQuery({
-    queryKey: ["libraries", view, page],
+    queryKey: [
+      "libraries",
+      view,
+      page,
+      view === "active" ? filter : "all",
+      filterIds?.join(",") ?? "",
+    ],
     placeholderData: keepPreviousData,
     staleTime: 5 * 60 * 1000,
     queryFn: async (): Promise<ListResult> => {
       const supabase = getSupabase();
       if (!supabase) return { rows: [], total: 0, binReady: false };
       const from = page * LIBRARIES_PAGE_SIZE;
+      const f = view === "active" ? filter : "all";
+      if ((f === "inactive" || f === "followup") && !filterIds?.length)
+        return { rows: [], total: 0, binReady: true };
       const run = (withBin: boolean) => {
         let q = supabase
           .from("organizations")
           .select(withBin ? `${SELECT}, deleted_at` : SELECT, { count: "exact" });
         if (withBin)
           q = view === "bin" ? q.not("deleted_at", "is", null) : q.is("deleted_at", null);
+        if (f === "expiring")
+          return q
+            .eq("suspended", false)
+            .gte("plan_expiry", today)
+            .lte("plan_expiry", expiringUntil(today))
+            .order("plan_expiry", { ascending: true })
+            .range(from, from + LIBRARIES_PAGE_SIZE - 1);
+        if (filterIds) q = q.in("id", filterIds);
         return q
           .order(withBin && view === "bin" ? "deleted_at" : "created_at", { ascending: false })
           .range(from, from + LIBRARIES_PAGE_SIZE - 1);
@@ -333,6 +438,58 @@ function Page() {
         </div>
       )}
 
+      {view === "active" && (
+        <div
+          className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1"
+          role="tablist"
+          aria-label={t("sa27.filter.label")}
+        >
+          {LIBRARY_FILTERS.filter(
+            (f) =>
+              (f !== "inactive" || activity.data !== null) &&
+              (f !== "followup" || notes.data !== null),
+          ).map((f) => {
+            const count =
+              f === "expiring"
+                ? expiringCount.data
+                : f === "inactive"
+                  ? inactiveIds?.length
+                  : f === "followup"
+                    ? followUpIds?.length
+                    : undefined;
+            return (
+              <Button
+                key={f}
+                role="tab"
+                aria-selected={filter === f}
+                variant={filter === f ? "default" : "outline"}
+                size="sm"
+                className="min-h-10 shrink-0 rounded-full"
+                onClick={() => {
+                  setFilter(f);
+                  setPage(0);
+                }}
+              >
+                {f === "expiring" && <TimerReset strokeWidth={1.75} aria-hidden />}
+                {f === "inactive" && <TrendingDown strokeWidth={1.75} aria-hidden />}
+                {f === "followup" && <StickyNote strokeWidth={1.75} aria-hidden />}
+                {t(`sa27.filter.${f}`, { days: f === "expiring" ? EXPIRING_DAYS : INACTIVE_DAYS })}
+                {count !== undefined && count > 0 && (
+                  <span
+                    className={cn(
+                      "rounded-full px-1.5 text-[11px] font-bold",
+                      filter === f ? "bg-background/25" : "bg-muted",
+                    )}
+                  >
+                    {count}
+                  </span>
+                )}
+              </Button>
+            );
+          })}
+        </div>
+      )}
+
       {list.isLoading ? (
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3" aria-busy="true">
           {Array.from({ length: 6 }, (_, i) => (
@@ -424,6 +581,17 @@ function Page() {
             })}
           </ul>
         )
+      ) : total === 0 && filter !== "all" ? (
+        <section className="bg-card shadow-soft flex flex-col items-center rounded-lg px-6 py-14 text-center">
+          <h2 className="text-lg font-semibold">{t(`sa27.empty.${filter}`)}</h2>
+          <Button
+            variant="outline"
+            className="mt-5 min-h-11 rounded-full"
+            onClick={() => setFilter("all")}
+          >
+            {t("sa27.filter.showAll")}
+          </Button>
+        </section>
       ) : total === 0 ? (
         <section
           className="bg-card shadow-soft flex flex-col items-center rounded-lg px-6 py-16 text-center"
@@ -449,6 +617,23 @@ function Page() {
             {rows.map((org) => {
               const status = libraryStatus(org);
               const busy = toggle.isPending && toggle.variables?.id === org.id;
+              const note = notes.data?.get(org.id);
+              const act = activity.data?.get(org.id);
+              const sleepy = !!activity.data && isInactive(org, act);
+              const soon = isExpiringSoon(org, today);
+              const remind = status === "new" || status === "expired" || soon;
+              const waText = renewalMessage(
+                {
+                  owner: org.owner_name,
+                  library: org.name,
+                  plan: org.plan?.name ?? null,
+                  expiry: org.plan_expiry,
+                  expiryLabel: formatDate(org.plan_expiry, i18n.language),
+                  link: `${typeof window === "undefined" ? "" : window.location.origin}/app/subscription`,
+                },
+                i18n.language,
+                today,
+              );
               return (
                 <li key={org.id} className="bg-card shadow-soft flex flex-col gap-4 rounded-lg p-5">
                   <div className="flex items-start justify-between gap-3">
@@ -457,7 +642,15 @@ function Page() {
                       <h2 className="truncate font-semibold">{org.name}</h2>
                       <p className="text-muted-foreground truncate text-sm">{org.city || "—"}</p>
                     </div>
-                    <StatusBadge status={status} />
+                    <div className="flex shrink-0 flex-col items-end gap-1">
+                      <StatusBadge status={status} />
+                      {paid.data?.has(org.id) && (
+                        <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 px-2.5 py-0.5 text-xs font-semibold text-emerald-700 dark:text-emerald-300">
+                          <BadgeCheck className="size-3.5" strokeWidth={2} aria-hidden />
+                          {t("sa27.paid")}
+                        </span>
+                      )}
+                    </div>
                   </div>
                   <dl className="grid grid-cols-2 gap-x-4 gap-y-2 text-sm">
                     <div className="min-w-0">
@@ -487,7 +680,59 @@ function Page() {
                     </div>
                   </dl>
                   <ExpiryTimer expiry={org.plan_expiry} className="self-start" />
+                  {sleepy && (
+                    <p className="flex items-center gap-1.5 rounded-xl bg-amber-500/15 px-3 py-2 text-xs font-medium text-amber-800 dark:text-amber-300">
+                      <TrendingDown className="size-4 shrink-0" strokeWidth={1.75} aria-hidden />
+                      {t("sa27.inactiveLine", { count: inactiveDays(org, act) })}
+                    </p>
+                  )}
+                  {note && (note.note || note.follow_up_on) && (
+                    <button
+                      type="button"
+                      onClick={() => setNoting(org)}
+                      className="bg-muted rounded-xl px-3 py-2 text-left text-sm"
+                    >
+                      {note.note && <span className="block break-words">{note.note}</span>}
+                      {note.follow_up_on && (
+                        <span
+                          className={cn(
+                            "mt-0.5 block text-xs font-semibold",
+                            isFollowUpDue(note, today)
+                              ? "text-destructive"
+                              : "text-muted-foreground",
+                          )}
+                        >
+                          {t("sa27.note.on", {
+                            date: formatDate(note.follow_up_on, i18n.language),
+                          })}
+                        </span>
+                      )}
+                    </button>
+                  )}
                   <div className="mt-auto flex flex-wrap gap-2">
+                    {remind && !org.suspended && (
+                      <Button
+                        asChild
+                        size="sm"
+                        className="min-h-10 rounded-full bg-emerald-600 text-white hover:bg-emerald-700"
+                      >
+                        <a href={waTo(org.phone, waText)} target="_blank" rel="noreferrer">
+                          <MessageCircle strokeWidth={1.75} aria-hidden />
+                          {t(status === "new" ? "sa27.waFirst" : "sa27.waRenew")}
+                        </a>
+                      </Button>
+                    )}
+                    {notes.data !== null && (
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        className="min-h-10 rounded-full"
+                        onClick={() => setNoting(org)}
+                      >
+                        <StickyNote strokeWidth={1.75} aria-hidden />
+                        {t("sa27.note.button")}
+                      </Button>
+                    )}
                     <Button
                       variant="outline"
                       size="sm"
@@ -605,6 +850,11 @@ function Page() {
         library={purging}
         onOpenChange={(o) => !o && setPurging(null)}
         onConfirm={() => removeForever(purging!)}
+      />
+      <LibraryNoteDialog
+        library={noting}
+        note={noting ? notes.data?.get(noting.id) : undefined}
+        onOpenChange={(o) => !o && setNoting(null)}
       />
       <ResetPasswordDialog library={resetting} onOpenChange={(o) => !o && setResetting(null)} />
       <ExtendExpiryDialog

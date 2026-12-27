@@ -7,6 +7,7 @@ import {
   ChevronRight,
   Copy,
   IndianRupee,
+  Download,
   Loader2,
   MessageCircle,
   Plus,
@@ -54,10 +55,18 @@ import {
   usePlanHistory,
   type PlanHistoryRow,
   useIncomeStats,
+  fetchAllPlanHistory,
   useSubscriptionOptions,
 } from "@/lib/income-queries";
 import { getSupabase } from "@/lib/supabase";
 import { cn } from "@/lib/utils";
+import {
+  conversionFunnel,
+  downloadText,
+  funnelPercent,
+  toCsv,
+  type Funnel,
+} from "@/lib/library-insights";
 import { ymLabel } from "@/components/settings/MonthStepper";
 import { NeedsMigration, lastYms, monthTotal, usePlatformExpenses } from "@/lib/platform-expenses";
 import { IncomeMeter } from "@/components/charts/IncomeMeter";
@@ -99,6 +108,52 @@ function Metric({
   );
 }
 
+function FunnelCard({ funnel }: { funnel: Funnel }) {
+  const { t } = useTranslation();
+  const rows = [
+    {
+      label: t("sa27.funnel.trials"),
+      done: funnel.trialsPaid,
+      of: funnel.trials,
+    },
+    {
+      label: t("sa27.funnel.signups"),
+      done: funnel.signupsPaid,
+      of: funnel.signups,
+    },
+  ];
+  return (
+    <section className="bg-card shadow-soft rounded-[20px] p-4" aria-labelledby="funnel-title">
+      <h2
+        id="funnel-title"
+        className="text-muted-foreground flex items-center gap-2 text-xs font-medium"
+      >
+        <Sparkles className="size-4" strokeWidth={1.75} aria-hidden />
+        {t("sa27.funnel.title")}
+      </h2>
+      <div className="mt-3 grid gap-4 sm:grid-cols-2">
+        {rows.map((r) => (
+          <div key={r.label}>
+            <div className="flex items-baseline justify-between gap-2">
+              <p className="text-sm">{r.label}</p>
+              <p className="text-2xl font-bold tracking-tight">{funnelPercent(r.done, r.of)}%</p>
+            </div>
+            <div className="bg-muted mt-2 h-2 overflow-hidden rounded-full">
+              <div
+                className="h-full rounded-full bg-emerald-500"
+                style={{ width: `${funnelPercent(r.done, r.of)}%` }}
+              />
+            </div>
+            <p className="text-muted-foreground mt-1 text-xs">
+              {t("sa27.funnel.ofLine", { done: r.done, of: r.of })}
+            </p>
+          </div>
+        ))}
+      </div>
+    </section>
+  );
+}
+
 function Page() {
   const { t, i18n } = useTranslation();
   const [page, setPage] = useState(0);
@@ -117,6 +172,7 @@ function Page() {
       month: monthRevenue(h),
       active: activeSubscriptions(o),
       trial: trialCount(o, h),
+      funnel: conversionFunnel(h, o),
     };
   }, [stats.data]);
 
@@ -147,6 +203,46 @@ function Page() {
     [options.data, stats.data],
   );
 
+  const [exporting, setExporting] = useState(false);
+  const exportCsv = async () => {
+    setExporting(true);
+    try {
+      const all = await fetchAllPlanHistory();
+      const csv = toCsv(
+        [
+          t("sa27.csv.date"),
+          t("sa27.csv.library"),
+          t("sa27.csv.owner"),
+          t("sa27.csv.type"),
+          t("sa27.csv.mode"),
+          t("sa27.csv.amount"),
+          t("sa27.csv.days"),
+          t("sa27.csv.from"),
+          t("sa27.csv.to"),
+          t("sa27.csv.note"),
+        ],
+        all.map((r) => [
+          todayIST(new Date(r.created_at)),
+          r.org?.name ?? "",
+          r.org?.owner_name ?? "",
+          t(`income.type.${r.type}`),
+          t(`income.mode.${r.mode}`),
+          Number(r.amount),
+          r.days,
+          r.start_date,
+          r.end_date,
+          r.note ?? "",
+        ]),
+      );
+      downloadText(`librarypro-income-${todayIST()}.csv`, csv);
+      toast(t("sa27.csv.done", { count: all.length }));
+    } catch {
+      toast.error(t("income.loadError"));
+    } finally {
+      setExporting(false);
+    }
+  };
+
   const rows = history.data?.rows ?? [];
   const total = history.data?.total ?? 0;
   const pages = Math.max(1, Math.ceil(total / INCOME_PAGE_SIZE));
@@ -158,13 +254,28 @@ function Page() {
           <h1 className="text-2xl font-bold tracking-tight">{t("aIncome.title")}</h1>
           <p className="text-muted-foreground mt-2 text-sm">{t("aIncome.subtitle")}</p>
         </div>
-        <Button
-          onClick={() => setOpen(true)}
-          className="bg-brand-gradient text-brand-foreground shadow-glow min-h-11 rounded-full px-5"
-        >
-          <Plus strokeWidth={1.75} aria-hidden />
-          {t("income.record")}
-        </Button>
+        <div className="flex flex-wrap gap-2">
+          <Button
+            variant="outline"
+            disabled={exporting}
+            onClick={() => void exportCsv()}
+            className="min-h-11 rounded-full px-4"
+          >
+            {exporting ? (
+              <Loader2 className="animate-spin" strokeWidth={1.75} aria-hidden />
+            ) : (
+              <Download strokeWidth={1.75} aria-hidden />
+            )}
+            {t("sa27.csv.button")}
+          </Button>
+          <Button
+            onClick={() => setOpen(true)}
+            className="bg-brand-gradient text-brand-foreground shadow-glow min-h-11 rounded-full px-5"
+          >
+            <Plus strokeWidth={1.75} aria-hidden />
+            {t("income.record")}
+          </Button>
+        </div>
       </div>
 
       {stats.isError ? (
@@ -202,6 +313,8 @@ function Page() {
           )}
         </div>
       )}
+
+      {!stats.isLoading && !stats.isError && <FunnelCard funnel={metrics.funnel} />}
 
       {!stats.isLoading && !stats.isError && (
         <section className="grid gap-3 lg:grid-cols-3">

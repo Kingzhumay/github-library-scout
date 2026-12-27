@@ -39,7 +39,7 @@ export function useIncomeStats() {
       if (!supabase) return { history: [] as RevenueRow[], orgs: [] as OrgExpiry[] };
       const [h, o] = await Promise.all([
         supabase.from("plan_history").select("org_id, type, mode, amount, start_date, created_at"),
-        liveOrgs(supabase, "id, plan_expiry"),
+        liveOrgs(supabase, "id, plan_expiry, created_at"),
       ]);
       if (h.error) throw h.error;
       if (o.error) throw o.error;
@@ -171,4 +171,23 @@ export function useMyAnnouncements(orgId: string | undefined) {
       };
     },
   });
+}
+
+/** Every subscription entry with the library name, for the CSV download (one query, on tap). */
+export async function fetchAllPlanHistory(): Promise<PlanHistoryRow[]> {
+  const supabase = getSupabase();
+  if (!supabase) return [];
+  const out: PlanHistoryRow[] = [];
+  for (let from = 0; ; from += 1000) {
+    const { data, error } = await supabase
+      .from("plan_history")
+      .select(
+        "id, org_id, type, mode, days, amount, note, start_date, end_date, created_at, org:organizations(name, owner_name)",
+      )
+      .order("created_at", { ascending: false })
+      .range(from, from + 999);
+    if (error) throw error;
+    out.push(...((data ?? []) as unknown as PlanHistoryRow[]));
+    if (!data || data.length < 1000) return out;
+  }
 }
