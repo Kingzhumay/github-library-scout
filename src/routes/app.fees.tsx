@@ -18,6 +18,7 @@ import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useOwnerActions } from "@/components/owner/BookingDialogs";
 import { HelpTip } from "@/components/owner/HelpTip";
+import { ExportCsvButton } from "@/components/owner/ExportCsvButton";
 import { PaymentFixDialog, type FixPaymentTarget } from "@/components/owner/PaymentFixDialog";
 import { formatDate } from "@/lib/admin-data";
 import { useBranch } from "@/lib/branch-context";
@@ -217,12 +218,15 @@ function Page() {
     <div className="space-y-4">
       <div className="flex items-center justify-between gap-2">
         <h1 className="text-2xl font-bold tracking-tight">{t("nav.fees")}</h1>
-        {limits.writable && perms.can_collect_fees && (
-          <Button className="min-h-11 rounded-full" onClick={() => owner.openPayment()}>
-            <Plus strokeWidth={2} aria-hidden />
-            {t("actions.collectFee")}
-          </Button>
-        )}
+        <div className="flex gap-2">
+          {isOwner && branch && <ExportCsvButton kind="payments" branchId={branch.id} />}
+          {limits.writable && perms.can_collect_fees && (
+            <Button className="min-h-11 rounded-full" onClick={() => owner.openPayment()}>
+              <Plus strokeWidth={2} aria-hidden />
+              {t("actions.collectFee")}
+            </Button>
+          )}
+        </div>
       </div>
 
       <div className="grid grid-cols-3 gap-3">

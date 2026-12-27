@@ -47,6 +47,7 @@ import {
   type ExpenseRow,
 } from "@/lib/home-helpers";
 import { useExpenses, useMonthExpenses } from "@/lib/home-queries";
+import { ExportCsvButton } from "@/components/owner/ExportCsvButton";
 import { getSupabase } from "@/lib/supabase";
 import { cn } from "@/lib/utils";
 
@@ -187,12 +188,15 @@ function Page() {
     <div className="space-y-4">
       <div className="flex items-center justify-between gap-2">
         <h1 className="text-2xl font-bold tracking-tight">{t("menu.expenses")}</h1>
-        {limits.writable && (
-          <Button className="min-h-11 rounded-full" onClick={() => setAddOpen(true)}>
-            <Plus strokeWidth={2} aria-hidden />
-            {t("expenses.add")}
-          </Button>
-        )}
+        <div className="flex gap-2">
+          {isOwner && branch && <ExportCsvButton kind="expenses" branchId={branch.id} />}
+          {limits.writable && (
+            <Button className="min-h-11 rounded-full" onClick={() => setAddOpen(true)}>
+              <Plus strokeWidth={2} aria-hidden />
+              {t("expenses.add")}
+            </Button>
+          )}
+        </div>
       </div>
 
       <MonthStepper

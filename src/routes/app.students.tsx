@@ -38,6 +38,7 @@ import {
 } from "@/lib/student-queries";
 import { useOwnerActions } from "@/components/owner/BookingDialogs";
 import { StudentTimer } from "@/components/owner/StudentTimer";
+import { ExportCsvButton } from "@/components/owner/ExportCsvButton";
 import { formatINR } from "@/lib/booking-helpers";
 import { getSupabase } from "@/lib/supabase";
 import { cn } from "@/lib/utils";
@@ -62,7 +63,7 @@ type Confirm = { kind: "bin" | "forever"; student: StudentRow } | null;
 function Page() {
   const { t, i18n } = useTranslation();
   const queryClient = useQueryClient();
-  const { branch, limits, perms, isLoading, isError, viewAs } = useBranch();
+  const { branch, limits, perms, isLoading, isError, viewAs, isOwner } = useBranch();
   const [view, setView] = useState<StudentView>("active");
   const [input, setInput] = useState("");
   const [search, setSearch] = useState("");
@@ -180,12 +181,17 @@ function Page() {
             {branch.name} · {t("students.count", { count })}
           </p>
         </div>
-        {canEdit && view !== "bin" && (
-          <Button className="min-h-11 rounded-full px-5" onClick={openAdd}>
-            <Plus strokeWidth={1.75} aria-hidden />
-            {t("students.add")}
-          </Button>
-        )}
+        <div className="flex gap-2">
+          {isOwner && view !== "bin" && (
+            <ExportCsvButton kind="students" branchId={branch.id} studentStatus={view} />
+          )}
+          {canEdit && view !== "bin" && (
+            <Button className="min-h-11 rounded-full px-5" onClick={openAdd}>
+              <Plus strokeWidth={1.75} aria-hidden />
+              {t("students.add")}
+            </Button>
+          )}
+        </div>
       </div>
 
       {!limits.writable && (
