@@ -6,7 +6,7 @@ import { getSupabase } from "@/lib/supabase";
 import { keysFor, toneFor, type Change } from "@/lib/live-sync-helpers";
 import { playTone, unlockSoundsOnFirstTap } from "@/lib/sounds";
 
-const BACK_AFTER_MS = 30 * 1000;
+const BACK_AFTER_MS = 2 * 60 * 1000;
 const FALLBACK_MS = 2 * 60 * 1000;
 
 /**
@@ -14,7 +14,8 @@ const FALLBACK_MS = 2 * 60 * 1000;
  * - Data stays cached on the phone (fast, few requests).
  * - Supabase Realtime tells us the moment a row changes (another phone, staff, Super Admin);
  *   only the screens that use that table refresh. RLS decides which rows reach this device.
- * - Coming back to the app after 30 s refreshes what is on screen.
+ * - Coming back to the app after 2 min away refreshes what is on screen (fewer repeat fetches
+ *   on quick app switches; live updates cover changes in between).
  * - If live updates are not switched on yet (migration pending), the open screen refreshes
  *   every 2 minutes while the app is visible instead.
  */

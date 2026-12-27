@@ -129,6 +129,26 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
   errorComponent: ErrorComponent,
 });
 
+const THEME_CHECKED_KEY = "lp-theme-checked-at";
+const THEME_CHECK_EVERY_MS = 60 * 60 * 1000;
+
+function themeCheckDue(): boolean {
+  try {
+    const last = Number(localStorage.getItem(THEME_CHECKED_KEY) ?? 0);
+    return !(last > 0 && Date.now() - last < THEME_CHECK_EVERY_MS);
+  } catch {
+    return true;
+  }
+}
+
+function markThemeChecked(): void {
+  try {
+    localStorage.setItem(THEME_CHECKED_KEY, String(Date.now()));
+  } catch {
+    // storage unavailable: check again next open
+  }
+}
+
 function RootShell({ children }: { children: ReactNode }) {
   return (
     <html lang="en" suppressHydrationWarning>
@@ -150,9 +170,19 @@ function RootComponent() {
     restoreLanguage();
     void registerServiceWorker();
     // Super Admin's colour + light / dark, also before login (login, join pages).
-    getPublicTheme()
-      .then(applyPlatformTheme)
-      .catch(() => {});
+    // Checked at most once an hour per phone: the last answer is cached in localStorage and
+    // applied before paint by THEME_INIT_SCRIPT, so this saves a Worker request on most opens.
+    if (themeCheckDue()) {
+      getPublicTheme()
+        .then((theme) => {
+          markThemeChecked();
+          applyPlatformTheme(theme);
+        })
+        .catch(() => {});
+    } else {
+      // Re-apply the cached default (orange when none was ever picked).
+      applyPlatformTheme({ accent: null, mode: null, resetAt: null });
+    }
     return installWhatsAppLinks();
   }, []);
 
