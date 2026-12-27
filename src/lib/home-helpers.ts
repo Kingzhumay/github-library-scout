@@ -109,3 +109,20 @@ export function groupByDate<T extends { spent_on: string }>(
   }
   return out;
 }
+
+/**
+ * 27 Dec: owner's morning list — fees due today or already overdue (a balance left, or
+ * the plan ended today/earlier). Most overdue first. Pure; `useDues` already loads these.
+ */
+export function morningDue<
+  T extends { days_left: number; balance_due: number; booking_id: string },
+>(rows: T[]): T[] {
+  return rows
+    .filter((r) => r.days_left <= 0 || Number(r.balance_due) > 0)
+    .sort((a, b) => a.days_left - b.days_left || Number(b.balance_due) - Number(a.balance_due));
+}
+
+/** Which reminders were already sent today on this phone (no server writes). */
+export function sentKey(branchId: string, day: string): string {
+  return `lp-sent-${branchId}-${day}`;
+}

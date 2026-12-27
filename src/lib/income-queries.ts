@@ -121,9 +121,20 @@ export type AnnouncementRow = {
   pinned: boolean;
   expires_at: string | null;
   created_at: string;
+  /** 27 Dec banner template; null/missing = plain card. */
+  banner?: string | null;
 };
 
+export { noBannerColumn };
 export const ANNOUNCEMENT_FIELDS = "id, title, message, target, pinned, expires_at, created_at";
+const WITH_BANNER = `${ANNOUNCEMENT_FIELDS}, banner`;
+
+/** Missing "banner" column (27 Dec migration not run yet): retry without it. */
+function noBannerColumn(err: { code?: string; message?: string } | null): boolean {
+  return (
+    !!err && (err.code === "42703" || err.code === "PGRST204" || /banner/.test(err.message ?? ""))
+  );
+}
 
 /** Super admin: every announcement, newest first. */
 export function useAllAnnouncements() {
@@ -133,13 +144,16 @@ export function useAllAnnouncements() {
     queryFn: async () => {
       const supabase = getSupabase();
       if (!supabase) return [] as AnnouncementRow[];
-      const { data, error } = await supabase
-        .from("announcements")
-        .select(ANNOUNCEMENT_FIELDS)
-        .order("created_at", { ascending: false })
-        .limit(100);
+      const run = (cols: string) =>
+        supabase
+          .from("announcements")
+          .select(cols)
+          .order("created_at", { ascending: false })
+          .limit(100);
+      let { data, error } = await run(WITH_BANNER);
+      if (noBannerColumn(error)) ({ data, error } = await run(ANNOUNCEMENT_FIELDS));
       if (error) throw error;
-      return (data ?? []) as AnnouncementRow[];
+      return (data ?? []) as unknown as AnnouncementRow[];
     },
   });
 }
@@ -154,19 +168,23 @@ export function useMyAnnouncements(orgId: string | undefined) {
       const supabase = getSupabase();
       if (!supabase) return { rows: [] as AnnouncementRow[], read: new Set<string>() };
       const nowIso = new Date().toISOString();
-      const [a, r] = await Promise.all([
+      const run = (cols: string) =>
         supabase
           .from("announcements")
-          .select(ANNOUNCEMENT_FIELDS)
+          .select(cols)
           .or(`expires_at.is.null,expires_at.gt.${nowIso}`)
           .order("created_at", { ascending: false })
-          .limit(50),
+          .limit(50);
+      const [first, r] = await Promise.all([
+        run(WITH_BANNER),
         supabase.from("announcement_reads").select("announcement_id").eq("org_id", orgId!),
       ]);
+      let a = first;
+      if (noBannerColumn(a.error)) a = await run(ANNOUNCEMENT_FIELDS);
       if (a.error) throw a.error;
       if (r.error) throw r.error;
       return {
-        rows: (a.data ?? []) as AnnouncementRow[],
+        rows: (a.data ?? []) as unknown as AnnouncementRow[],
         read: new Set((r.data ?? []).map((x: { announcement_id: string }) => x.announcement_id)),
       };
     },

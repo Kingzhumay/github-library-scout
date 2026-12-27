@@ -33,6 +33,9 @@ import { signOut } from "@/lib/auth";
 import { usePlatformAccent } from "@/lib/platform-settings";
 import { Button } from "@/components/ui/button";
 import { useLiveSync } from "@/lib/live-sync";
+import { WaitlistHost } from "@/components/owner/Waitlist";
+import { OfflineFeesPill } from "@/components/owner/OfflineFeesPill";
+import { useOutboxSync } from "@/lib/offline-fees";
 
 export function AppShell({ role, children }: { role: Role; children: ReactNode }) {
   if (role === "admin") return <Shell role={role}>{children}</Shell>;
@@ -40,6 +43,7 @@ export function AppShell({ role, children }: { role: Role; children: ReactNode }
     <BranchProvider>
       <OwnerActionsProvider>
         <Shell role={role}>{children}</Shell>
+        <WaitlistHost />
       </OwnerActionsProvider>
       <BranchSettingsDialog />
     </BranchProvider>
@@ -60,6 +64,8 @@ function Shell({ role, children }: { role: Role; children: ReactNode }) {
   const attention = useAttentionCount(admin ? undefined : branch?.id);
   const pendingPayments = usePendingPaymentCount(admin);
   usePlatformAccent();
+  // 27 Dec: fee entries saved while offline go up as soon as the net is back.
+  useOutboxSync();
   // 27 Dec: live updates + tones (payment / accepted / referral). Not while viewing as.
   useLiveSync({
     admin,
@@ -199,6 +205,11 @@ function Shell({ role, children }: { role: Role; children: ReactNode }) {
                 {!admin && (
                   <div className="mb-4 empty:hidden">
                     <PlanBanner only="expired" />
+                  </div>
+                )}
+                {!admin && (
+                  <div className="mb-4 empty:hidden">
+                    <OfflineFeesPill branchId={branch?.id} />
                   </div>
                 )}
                 {purge.reminder && !purge.dismissed && pathname !== "/app/backup" && (

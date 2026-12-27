@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Layers, Loader2, Pencil } from "lucide-react";
+import { Layers, Loader2, Pencil, Plus } from "lucide-react";
 import { useEffect, useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
@@ -39,6 +39,7 @@ const inr = (n: number) => `₹${Number(n).toLocaleString("en-IN")}`;
 function Page() {
   const { t } = useTranslation();
   const [editing, setEditing] = useState<PlanRow | null>(null);
+  const [creating, setCreating] = useState(false);
 
   const plans = useQuery({
     queryKey: ["plans", "all"],
@@ -57,9 +58,18 @@ function Page() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold tracking-tight">{t("nav.plans")}</h1>
-        <p className="text-muted-foreground mt-2 text-sm">{t("plans.subtitle")}</p>
+      <div className="flex flex-wrap items-start justify-between gap-4">
+        <div className="min-w-0">
+          <h1 className="text-2xl font-bold tracking-tight">{t("nav.plans")}</h1>
+          <p className="text-muted-foreground mt-2 text-sm">{t("plans.subtitle")}</p>
+        </div>
+        <Button
+          onClick={() => setCreating(true)}
+          className="bg-brand-gradient text-brand-foreground shadow-glow min-h-11 rounded-full px-5"
+        >
+          <Plus strokeWidth={1.75} aria-hidden />
+          {t("sa27.plan.new")}
+        </Button>
       </div>
       {plans.isLoading ? (
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3" aria-busy="true">
@@ -133,10 +143,28 @@ function Page() {
           ))}
         </ul>
       )}
-      <EditPlanDialog plan={editing} onClose={() => setEditing(null)} />
+      <EditPlanDialog
+        plan={creating ? NEW_PLAN : editing}
+        onClose={() => {
+          setEditing(null);
+          setCreating(false);
+        }}
+      />
     </div>
   );
 }
+
+/** Blank plan for the "New plan" button (id "" = insert instead of update). */
+const NEW_PLAN: PlanRow = {
+  id: "",
+  name: "",
+  price: 0,
+  max_seats: 50,
+  max_branches: 1,
+  max_shifts: 4,
+  active: true,
+  features: {},
+} as PlanRow;
 
 const numberFields = [
   ["price", "plans.price"],
@@ -177,15 +205,15 @@ function EditPlanDialog({ plan, onClose }: { plan: PlanRow | null; onClose: () =
     if (!supabase) return setError(t("auth.notConfigured"));
     setBusy(true);
     setError(null);
-    const { error: err } = await supabase
-      .from("plans")
-      .update({ ...parsed.data, active, features: { ...(plan.features ?? {}), ...features } })
-      .eq("id", plan.id);
+    const row = { ...parsed.data, active, features: { ...(plan.features ?? {}), ...features } };
+    const { error: err } = plan.id
+      ? await supabase.from("plans").update(row).eq("id", plan.id)
+      : await supabase.from("plans").insert(row);
     setBusy(false);
     if (err) return setError(t("libraries.saveFailed"));
     await queryClient.invalidateQueries({ queryKey: ["plans"] });
     void queryClient.invalidateQueries({ queryKey: ["libraries"] });
-    toast(t("plans.saved"));
+    toast(t(plan.id ? "plans.saved" : "sa27.plan.created"));
     onClose();
   };
 
@@ -197,8 +225,10 @@ function EditPlanDialog({ plan, onClose }: { plan: PlanRow | null; onClose: () =
       >
         <form onSubmit={onSubmit} className="grid gap-4" noValidate>
           <DialogHeader className="pr-6 text-left">
-            <DialogTitle>{t("plans.editTitle")}</DialogTitle>
-            <DialogDescription>{t("plans.editHelp")}</DialogDescription>
+            <DialogTitle>{t(plan?.id === "" ? "sa27.plan.new" : "plans.editTitle")}</DialogTitle>
+            <DialogDescription>
+              {t(plan?.id === "" ? "sa27.plan.newHelp" : "plans.editHelp")}
+            </DialogDescription>
           </DialogHeader>
           <div className="grid gap-2">
             <label htmlFor="plan-name" className="text-sm font-medium">
@@ -271,7 +301,7 @@ function EditPlanDialog({ plan, onClose }: { plan: PlanRow | null; onClose: () =
             </Button>
             <Button type="submit" disabled={busy} className="min-h-11 rounded-full">
               {busy && <Loader2 className="animate-spin" strokeWidth={1.75} aria-hidden />}
-              {t("plans.save")}
+              {t(plan?.id === "" ? "sa27.plan.create" : "plans.save")}
             </Button>
           </DialogFooter>
         </form>

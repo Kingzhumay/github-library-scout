@@ -1,4 +1,7 @@
 import { useMessages } from "@/lib/use-messages";
+import { MorningDue } from "@/components/owner/MorningDue";
+import { MonthlyReportCard } from "@/components/owner/MonthlyReport";
+import { WaitlistNudge } from "@/components/owner/Waitlist";
 import { initials } from "@/lib/seat-helpers";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import {
@@ -112,7 +115,7 @@ const TONES: Record<Tone, { chip: string; text: string; glow: string; ring: stri
 
 function Page() {
   const { t, i18n } = useTranslation();
-  const { branch, limits, perms, isLoading, isError, viewAs } = useBranch();
+  const { branch, limits, perms, isLoading, isError, viewAs, isOwner } = useBranch();
   const owner = useOwnerActions();
   const [expenseOpen, setExpenseOpen] = useState(false);
   const seats = useSeats(branch?.id);
@@ -265,6 +268,10 @@ function Page() {
           </div>
         </section>
       )}
+
+      <MorningDue branchId={branch.id} rows={dueRows} />
+      <WaitlistNudge />
+      {isOwner && <MonthlyReportCard branchId={branch.id} library={library.data || branch.name} />}
 
       <section className="space-y-2">
         <div className="flex items-center justify-between">

@@ -39,6 +39,8 @@ export type OrgLimits = {
   analytics: boolean;
   /** plans.features.staff */
   staff: boolean;
+  /** plans.features.waitlist (missing key = allowed) */
+  waitlist: boolean;
   /** Super Admin moved this library to the recycle bin (Step 13C-3). */
   deleted: boolean;
 };
@@ -71,6 +73,7 @@ const NO_LIMITS: OrgLimits = {
   expenses: false,
   analytics: false,
   staff: false,
+  waitlist: false,
   deleted: false,
 };
 const noop = () => {};
@@ -178,6 +181,7 @@ export function BranchProvider({ children }: { children: ReactNode }) {
         expenses: row?.plan?.features?.["expenses"] === true,
         analytics: !!row && planAllowsAnalytics(row.plan?.features),
         staff: !!row && planAllowsStaff(row.plan?.features),
+        waitlist: !!row && row.plan?.features?.["waitlist"] !== false,
         deleted: !!row?.deleted_at,
       };
     },

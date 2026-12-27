@@ -72,3 +72,19 @@ describe("home helpers", () => {
     ]);
   });
 });
+
+import { morningDue } from "@/lib/home-helpers";
+describe("morning due list", () => {
+  it("keeps today/overdue, most overdue first", () => {
+    const r = (id: string, d: number, bal: number) => ({
+      booking_id: id,
+      days_left: d,
+      balance_due: bal,
+    });
+    expect(
+      morningDue([r("a", 2, 100), r("b", 0, 0), r("c", -5, 300), r("d", -5, 900)]).map(
+        (x) => x.booking_id,
+      ),
+    ).toEqual(["d", "c", "b", "a"]);
+  });
+});

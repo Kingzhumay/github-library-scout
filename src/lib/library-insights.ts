@@ -207,3 +207,88 @@ export function downloadText(filename: string, text: string, type = "text/csv;ch
   a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
+
+/** First and last day (YYYY-MM-DD) of the IST month that contains `today`. */
+export function monthRange(today: string = todayIST()): { start: string; end: string } {
+  const [y, m] = today.split("-").map(Number) as [number, number];
+  const last = new Date(Date.UTC(y, m, 0)).getUTCDate();
+  const mm = String(m).padStart(2, "0");
+  return { start: `${y}-${mm}-01`, end: `${y}-${mm}-${String(last).padStart(2, "0")}` };
+}
+
+export type RenewalOrg = {
+  id: string;
+  name: string;
+  owner_name: string;
+  phone: string;
+  plan_expiry: string | null;
+  plan: { name: string; price: number } | null;
+};
+export type ExpectedRow = RenewalOrg & { amount: number; source: "last" | "plan" };
+
+/**
+ * 27 Dec: "is mahine expected renewal ₹". Each library whose plan ends this month is
+ * expected to pay what it paid last time; never paid → its plan's price.
+ */
+export function expectedRenewals(
+  orgs: RenewalOrg[],
+  lastPaid: Map<string, number>,
+): { rows: ExpectedRow[]; total: number } {
+  const rows = orgs
+    .map((o): ExpectedRow => {
+      const last = lastPaid.get(o.id);
+      return last && last > 0
+        ? { ...o, amount: last, source: "last" }
+        : { ...o, amount: Number(o.plan?.price ?? 0), source: "plan" };
+    })
+    .sort((a, b) => (a.plan_expiry ?? "").localeCompare(b.plan_expiry ?? ""));
+  return { rows, total: rows.reduce((s, r) => s + r.amount, 0) };
+}
+
+/** Previous IST month of `today`: its range and a key like "2026-11". */
+export function lastMonth(today: string = todayIST()): { start: string; end: string; key: string } {
+  const [y, m] = today.split("-").map(Number) as [number, number];
+  const py = m === 1 ? y - 1 : y;
+  const pm = m === 1 ? 12 : m - 1;
+  const r = monthRange(`${py}-${String(pm).padStart(2, "0")}-01`);
+  return { ...r, key: r.start.slice(0, 7) };
+}
+
+export type MonthReport = {
+  collected: number;
+  upi: number;
+  cash: number;
+  entries: number;
+  expenses: number;
+  joined: number;
+  left: number;
+};
+
+/** 27 Dec: owner's monthly report numbers from raw rows (pure, tested). */
+export function buildMonthReport(input: {
+  payments: { amount: number; mode: string }[];
+  expenses: { amount: number }[];
+  joined: number;
+  left: number;
+}): MonthReport & { profit: number } {
+  let upi = 0;
+  let cash = 0;
+  let collected = 0;
+  for (const p of input.payments) {
+    const a = Number(p.amount) || 0;
+    collected += a;
+    if (p.mode === "upi") upi += a;
+    else if (p.mode === "cash") cash += a;
+  }
+  const expenses = input.expenses.reduce((s, e) => s + (Number(e.amount) || 0), 0);
+  return {
+    collected,
+    upi,
+    cash,
+    entries: input.payments.length,
+    expenses,
+    joined: input.joined,
+    left: input.left,
+    profit: collected - expenses,
+  };
+}

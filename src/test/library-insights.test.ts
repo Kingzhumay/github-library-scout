@@ -148,3 +148,62 @@ describe("detectFestival", () => {
     expect(detectFestival("Big sale", "2026-06-01")).toBeNull();
   });
 });
+
+import { expectedRenewals, monthRange } from "@/lib/library-insights";
+describe("expected renewals", () => {
+  it("month range in IST", () => {
+    expect(monthRange("2026-12-27")).toEqual({ start: "2026-12-01", end: "2026-12-31" });
+    expect(monthRange("2028-02-10")).toEqual({ start: "2028-02-01", end: "2028-02-29" });
+  });
+  it("uses last paid amount, else plan price", () => {
+    const o = (id: string, exp: string, price: number) => ({
+      id,
+      name: id,
+      owner_name: "x",
+      phone: "9",
+      plan_expiry: exp,
+      plan: { name: "Basic", price },
+    });
+    const r = expectedRenewals(
+      [o("b", "2026-12-30", 300), o("a", "2026-12-05", 500)],
+      new Map([["a", 450]]),
+    );
+    expect(r.rows.map((x) => [x.id, x.amount, x.source])).toEqual([
+      ["a", 450, "last"],
+      ["b", 300, "plan"],
+    ]);
+    expect(r.total).toBe(750);
+  });
+});
+
+import { buildMonthReport, lastMonth } from "@/lib/library-insights";
+describe("monthly report", () => {
+  it("previous month across a year end", () => {
+    expect(lastMonth("2027-01-03")).toEqual({
+      start: "2026-12-01",
+      end: "2026-12-31",
+      key: "2026-12",
+    });
+    expect(lastMonth("2026-03-15").end).toBe("2026-02-28");
+  });
+  it("sums money and profit", () => {
+    const r = buildMonthReport({
+      payments: [
+        { amount: 500, mode: "upi" },
+        { amount: 300, mode: "cash" },
+        { amount: -100, mode: "cash" },
+      ],
+      expenses: [{ amount: 200 }],
+      joined: 4,
+      left: 1,
+    });
+    expect(r).toMatchObject({
+      collected: 700,
+      upi: 500,
+      cash: 200,
+      expenses: 200,
+      profit: 500,
+      entries: 3,
+    });
+  });
+});

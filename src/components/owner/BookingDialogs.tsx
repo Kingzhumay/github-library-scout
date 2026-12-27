@@ -36,6 +36,8 @@ import {
 } from "@/components/ui/dialog";
 import { formatDate, todayIST } from "@/lib/admin-data";
 import { useBranch } from "@/lib/branch-context";
+import { openWaitlist } from "@/lib/waitlist-queries";
+import { isNetworkError, newPaymentId, queueFee } from "@/lib/offline-fees";
 import { useSeats, useShifts } from "@/lib/branch-queries";
 import {
   BALANCE_FIELDS,
@@ -131,8 +133,24 @@ export function useRefreshBookings() {
     ]);
 }
 
+/** 27 Dec: after a seat gets free, point to the waiting list when anyone waits. */
+function useWaitlistNudge() {
+  const { t } = useTranslation();
+  const queryClient = useQueryClient();
+  const { branch } = useBranch();
+  return () => {
+    const waiting = queryClient.getQueryData<unknown[]>(["waitlist", branch?.id]);
+    if (waiting?.length)
+      toast(t("sa27.wait.seatFreed", { count: waiting.length }), {
+        action: { label: t("sa27.wait.open"), onClick: openWaitlist },
+        duration: 8000,
+      });
+  };
+}
+
 export function OwnerActionsProvider({ children }: { children: ReactNode }) {
   const { t } = useTranslation();
+  const nudgeWaitlist = useWaitlistNudge();
   const refresh = useRefreshBookings();
   const { branch } = useBranch();
   const [booking, setBooking] = useState<{
@@ -164,6 +182,8 @@ export function OwnerActionsProvider({ children }: { children: ReactNode }) {
           return false;
         }
         toast.success(t(status === "left" ? "fees.markedLeft" : "fees.ended"));
+        // 27 Dec: a seat just got free — nudge to the waiting list if anyone waits.
+        nudgeWaitlist();
         await refresh();
         return true;
       },
@@ -493,22 +513,30 @@ export function PaymentDialog({
     if (!supabase) return setError(t("fees.err.FAILED"));
     setBusy(true);
     setError(null);
-    const { data, error: err } = await supabase
-      .from("payments")
-      .insert({
-        branch_id: branch.id,
-        student_id: student.id,
-        booking_id: bookingId || null,
-        amount: value,
-        mode,
-        paid_on: paidOn,
-        period_from: from || null,
-        period_to: to || null,
-      })
-      .select("invoice_no")
-      .single();
+    const row = {
+      id: newPaymentId(),
+      branch_id: branch.id,
+      student_id: student.id,
+      booking_id: bookingId || null,
+      amount: value,
+      mode,
+      paid_on: paidOn,
+      period_from: from || null,
+      period_to: to || null,
+    };
+    // 27 Dec: no net → keep it on this phone and send it when the net is back.
+    const offline = typeof navigator !== "undefined" && navigator.onLine === false;
+    const res = offline
+      ? null
+      : await supabase.from("payments").insert(row).select("invoice_no").single();
     setBusy(false);
-    if (err) return setError(t(`fees.err.${bookingErrorCode(err)}`));
+    const data = res?.data;
+    const err = res?.error;
+    const queued = offline || isNetworkError(err);
+    if (queued) {
+      queueFee(row, student.name);
+      toast(t("sa27.offline.saved"));
+    } else if (err) return setError(t(`fees.err.${bookingErrorCode(err)}`));
     setReceipt({
       invoice: (data as { invoice_no: string | null } | null)?.invoice_no ?? null,
       amount: value,
@@ -889,6 +917,7 @@ export function LeaveDialog({
   const { isOwner, limits } = useBranch();
   const refresh = useRefreshBookings();
   const queryClient = useQueryClient();
+  const nudgeWaitlist = useWaitlistNudge();
   const row = useBookingBalance(target?.bookingId);
   const b = row.data;
   const history = useStudentBookings(b?.student_id, !!target && !!b);
@@ -1005,6 +1034,8 @@ export function LeaveDialog({
       }
     } else {
       toast.success(t(status === "left" ? "fees.markedLeft" : "fees.ended"));
+      // 27 Dec: a seat just got free — nudge to the waiting list if anyone waits.
+      nudgeWaitlist();
     }
     await refresh();
     setBusy(false);

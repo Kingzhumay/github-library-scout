@@ -80,8 +80,9 @@ export function useLiveSync({
           { table: "organizations", filter: `id=eq.${orgId}` },
           { table: "payment_requests", filter: `org_id=eq.${orgId}` },
           { table: "plan_history", filter: `org_id=eq.${orgId}` },
+          { table: "announcements" },
           ...(branchId
-            ? ["students", "bookings", "payments", "expenses"].map((table) => ({
+            ? ["students", "bookings", "payments", "expenses", "waitlist"].map((table) => ({
                 table,
                 filter: `branch_id=eq.${branchId}`,
               }))

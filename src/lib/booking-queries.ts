@@ -1,3 +1,4 @@
+import { isNetworkError, offlineStudents, rememberStudents } from "@/lib/offline-fees";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { todayIST } from "@/lib/admin-data";
 import {
@@ -159,9 +160,13 @@ export function useStudentPicker(branchId: string | undefined, search: string, e
     enabled: !!branchId && enabled,
     staleTime: STALE,
     placeholderData: keepPreviousData,
+    // 27 Dec: runs offline too, answering from the list saved on this phone.
+    networkMode: "always",
     queryFn: async (): Promise<StudentLite[]> => {
       const supabase = getSupabase();
       if (!supabase) return [];
+      if (typeof navigator !== "undefined" && navigator.onLine === false)
+        return offlineStudents(branchId!, search);
       let q = supabase
         .from("students")
         .select("id, name, phone, thumb_path, photo_path")
@@ -171,7 +176,11 @@ export function useStudentPicker(branchId: string | undefined, search: string, e
       const pattern = searchPattern(search);
       if (pattern) q = q.or(`name.ilike.${pattern},phone.ilike.${pattern}`);
       const { data, error } = await q.order("name").limit(20);
-      if (error) throw error;
+      if (error) {
+        if (isNetworkError(error)) return offlineStudents(branchId!, search);
+        throw error;
+      }
+      rememberStudents(branchId!, (data ?? []) as StudentLite[]);
       return (data ?? []) as StudentLite[];
     },
   });

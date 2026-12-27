@@ -19,6 +19,8 @@ import { cn } from "@/lib/utils";
 import type { PurgeReminder } from "@/lib/purge-helpers";
 import { PurgeReminderCard } from "@/components/owner/PurgeReminder";
 import { OfferPrices, type PricedPlan } from "@/components/admin/OfferPrices";
+import { AnnouncementBanner } from "@/components/layout/AnnouncementBanner";
+import { isBanner } from "@/lib/banner-styles";
 import { FestivalChip, FestivalDoodle } from "@/components/admin/FestivalDoodle";
 import { formatDate, todayIST } from "@/lib/admin-data";
 import { formatINR } from "@/lib/booking-helpers";
@@ -190,6 +192,11 @@ export function AnnouncementsSheet({
               const isNew = !!read && !read.has(a.id);
               return (
                 <article key={a.id} className="bg-card shadow-soft rounded-[20px] p-4">
+                  {isBanner(a.banner) && (
+                    <div className="mb-3">
+                      <AnnouncementBanner style={a.banner} title={a.title} />
+                    </div>
+                  )}
                   <h3 className="flex items-center gap-2 font-semibold">
                     {a.pinned && (
                       <Pin

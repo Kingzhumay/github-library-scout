@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
-import { Loader2, Megaphone, Pin, Plus, Trash2 } from "lucide-react";
+import { Eye, Loader2, Megaphone, Pin, Plus, Trash2 } from "lucide-react";
+import { cn } from "@/lib/utils";
 import { useEffect, useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
@@ -27,7 +28,9 @@ import {
   sortAnnouncements,
   type AnnouncementTarget,
 } from "@/lib/income-helpers";
-import { useAllAnnouncements } from "@/lib/income-queries";
+import { noBannerColumn, useAllAnnouncements } from "@/lib/income-queries";
+import { AnnouncementBanner } from "@/components/layout/AnnouncementBanner";
+import { BANNERS, isBanner, type BannerStyle } from "@/lib/banner-styles";
 import { getSupabase } from "@/lib/supabase";
 
 export const Route = createFileRoute("/admin/announce")({
@@ -113,6 +116,11 @@ function Page() {
             const expired = !!a.expires_at && a.expires_at <= now;
             return (
               <li key={a.id} className="bg-card shadow-soft rounded-[20px] p-5">
+                {isBanner(a.banner) && (
+                  <div className="mb-3">
+                    <AnnouncementBanner style={a.banner} title={a.title} />
+                  </div>
+                )}
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
                     <h2 className="flex items-center gap-2 font-semibold">
@@ -195,6 +203,8 @@ function NewAnnouncementDialog({
   const [target, setTarget] = useState<AnnouncementTarget>("all");
   const [pinned, setPinned] = useState(false);
   const [expiry, setExpiry] = useState("");
+  const [banner, setBanner] = useState<BannerStyle | null>(null);
+  const [preview, setPreview] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -205,6 +215,7 @@ function NewAnnouncementDialog({
     setTarget("all");
     setPinned(false);
     setExpiry("");
+    setBanner(null);
     setError(null);
   }, [open]);
 
@@ -217,13 +228,21 @@ function NewAnnouncementDialog({
     if (!supabase) return setError(t("announce.saveFailed"));
     setBusy(true);
     setError(null);
-    const { error: err } = await supabase.from("announcements").insert({
+    const row = {
       title: title.trim(),
       message: message.trim(),
       target,
       pinned,
       expires_at: expiryEndOfDayIST(expiry),
-    });
+    };
+    let { error: err } = await supabase
+      .from("announcements")
+      .insert([banner ? { ...row, banner } : row] as (typeof row)[]);
+    // 27 Dec migration not run yet: send it as a plain card instead of failing.
+    if (banner && noBannerColumn(err)) {
+      ({ error: err } = await supabase.from("announcements").insert(row));
+      if (!err) toast(t("sa27.banner.noColumn"));
+    }
     setBusy(false);
     if (err) return setError(t("announce.saveFailed"));
     await queryClient.invalidateQueries({ queryKey: ["announcements"] });
@@ -272,6 +291,46 @@ function NewAnnouncementDialog({
               ))}
             </select>
           </Field>
+          <fieldset className="grid gap-2">
+            <legend className="mb-1 text-sm font-medium">{t("sa27.banner.pick")}</legend>
+            <div className="grid grid-cols-2 gap-2">
+              <button
+                type="button"
+                onClick={() => setBanner(null)}
+                aria-pressed={banner === null}
+                className={cn(
+                  "bg-muted text-muted-foreground flex aspect-[3/1] items-center justify-center rounded-2xl text-xs font-semibold ring-2 ring-transparent",
+                  banner === null && "ring-primary",
+                )}
+              >
+                {t("sa27.banner.none")}
+              </button>
+              {BANNERS.map((b) => (
+                <button
+                  key={b}
+                  type="button"
+                  onClick={() => setBanner(b)}
+                  aria-pressed={banner === b}
+                  aria-label={t(`sa27.banner.s.${b}`)}
+                  className={cn(
+                    "rounded-2xl ring-2 ring-transparent ring-offset-2 ring-offset-transparent",
+                    banner === b && "ring-primary",
+                  )}
+                >
+                  <AnnouncementBanner style={b} title={title || t(`sa27.banner.s.${b}`)} />
+                </button>
+              ))}
+            </div>
+            <Button
+              type="button"
+              variant="outline"
+              className="min-h-11 rounded-full"
+              onClick={() => setPreview(true)}
+            >
+              <Eye strokeWidth={1.75} aria-hidden />
+              {t("sa27.banner.preview")}
+            </Button>
+          </fieldset>
           <div className="flex min-h-11 items-center justify-between gap-3">
             <label htmlFor="ann-pinned" className="text-sm font-medium">
               {t("announce.pinToTop")}
@@ -309,6 +368,34 @@ function NewAnnouncementDialog({
           </DialogFooter>
         </form>
       </DialogContent>
+      <Dialog open={preview} onOpenChange={setPreview}>
+        <DialogContent closeLabel={t("libraries.close")} className={dialogClass}>
+          <DialogHeader className="pr-6 text-left">
+            <DialogTitle>{t("sa27.banner.previewTitle")}</DialogTitle>
+            <DialogDescription>{t("sa27.banner.previewHelp")}</DialogDescription>
+          </DialogHeader>
+          <article className="bg-card shadow-soft rounded-[20px] border p-4">
+            {banner && (
+              <div className="mb-3">
+                <AnnouncementBanner style={banner} title={title} />
+              </div>
+            )}
+            <h3 className="flex items-center gap-2 font-semibold">
+              {pinned && <Pin className="text-primary size-4 shrink-0" aria-hidden />}
+              <span className="min-w-0 flex-1">{title.trim() || t("announce.title")}</span>
+              <span className="bg-destructive text-destructive-foreground rounded-full px-2 py-0.5 text-[10px] font-bold">
+                {t("announce.new_badge")}
+              </span>
+            </h3>
+            <p className="text-muted-foreground mt-1 text-sm whitespace-pre-line">
+              {message.trim() || t("announce.message")}
+            </p>
+          </article>
+          <Button className="min-h-11 rounded-full" onClick={() => setPreview(false)}>
+            {t("sa27.banner.looksGood")}
+          </Button>
+        </DialogContent>
+      </Dialog>
     </Dialog>
   );
 }

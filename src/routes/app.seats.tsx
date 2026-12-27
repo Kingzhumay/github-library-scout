@@ -1,3 +1,4 @@
+import { WaitlistNudge } from "@/components/owner/Waitlist";
 import { createFileRoute } from "@tanstack/react-router";
 import { Armchair, Pencil, Plus } from "lucide-react";
 import { useMemo, useState } from "react";
@@ -168,8 +169,11 @@ function Page() {
           <span className="truncate">{branch.name}</span>
           <Pencil className="size-4 shrink-0" strokeWidth={2} aria-hidden />
         </button>
+        <span className="ml-auto">
+          <WaitlistNudge compact />
+        </span>
         {branch.general_seats > 0 && (
-          <span className="text-muted-foreground ml-auto text-xs">
+          <span className="text-muted-foreground text-xs">
             {t("seats.general")}: {generalUsed}/{branch.general_seats}
           </span>
         )}

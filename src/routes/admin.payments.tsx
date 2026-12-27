@@ -46,7 +46,7 @@ import {
 import { isMissingColumn } from "@/lib/db-errors";
 import { getSupabase } from "@/lib/supabase";
 import { cn } from "@/lib/utils";
-import { ReceivingCard } from "@/components/admin/ReceivingCard";
+import { ReceivingButton } from "@/components/admin/ReceivingButton";
 
 export const Route = createFileRoute("/admin/payments")({
   head: () => ({
@@ -120,9 +120,12 @@ function Page() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold tracking-tight">{t("nav.payments")}</h1>
-        <p className="text-muted-foreground mt-2 text-sm">{t("payreq.subtitle")}</p>
+      <div className="flex flex-wrap items-start justify-between gap-4">
+        <div className="min-w-0">
+          <h1 className="text-2xl font-bold tracking-tight">{t("nav.payments")}</h1>
+          <p className="text-muted-foreground mt-2 text-sm">{t("payreq.subtitle")}</p>
+        </div>
+        <ReceivingButton />
       </div>
 
       {ready && (
@@ -315,11 +318,6 @@ function Page() {
           )}
         </>
       )}
-
-      {/* Where owners pay: the Super Admin's own UPI QR, next to the requests it verifies. */}
-      <div className="max-w-md">
-        <ReceivingCard />
-      </div>
 
       <DecisionDialog action={action} today={today} onClose={() => setAction(null)} />
     </div>

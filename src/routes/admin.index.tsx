@@ -47,6 +47,8 @@ import {
 } from "@/lib/admin-data";
 import { getSupabase } from "@/lib/supabase";
 import { cn } from "@/lib/utils";
+import { ReceivingButton } from "@/components/admin/ReceivingButton";
+import { ExpectedRenewalsButton } from "@/components/admin/ExpectedRenewalsButton";
 import { LibraryNoteDialog } from "@/components/admin/LibraryNoteDialog";
 import {
   EXPIRING_DAYS,
@@ -412,6 +414,12 @@ function Page() {
           <Plus strokeWidth={1.75} aria-hidden />
           {t("actions.addLibrary")}
         </Button>
+      </div>
+
+      {/* 27 Dec: Pay here (receiving QR) + this month's expected renewals, both as popups. */}
+      <div className="flex flex-wrap gap-2">
+        <ReceivingButton />
+        <ExpectedRenewalsButton />
       </div>
 
       {binReady && (

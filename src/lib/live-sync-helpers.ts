@@ -40,6 +40,10 @@ export function keysFor(table: string, admin: boolean): string[][] {
       return [["payments"], ["home"], ["dues"], ["analytics"], ["bookings"]];
     case "expenses":
       return [["expenses"], ["home"], ["analytics"]];
+    case "announcements":
+      return [["announcements"]];
+    case "waitlist":
+      return [["waitlist"]];
     default:
       return [];
   }
