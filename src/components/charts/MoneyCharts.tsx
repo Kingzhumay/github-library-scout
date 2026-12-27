@@ -13,6 +13,7 @@ import {
   YAxis,
 } from "recharts";
 import { formatINR } from "@/lib/booking-helpers";
+import { MONEY_HEX, zeroOffset } from "@/lib/money-tone";
 
 const short = (n: number) =>
   n >= 100000
@@ -45,15 +46,17 @@ export function IncomeSpentChart({
   profitLabel: string;
 }) {
   const withProfit = data.map((d) => ({ ...d, profit: d.income - d.spent }));
+  const split = zeroOffset(withProfit.map((d) => d.profit));
+  const anyLoss = withProfit.some((d) => d.profit < 0);
   return (
     <div className="space-y-3">
       <div className="text-muted-foreground flex gap-4 text-xs">
         <span className="flex items-center gap-1.5">
-          <span className="bg-primary size-2.5 rounded-full" aria-hidden />
+          <span className="size-2.5 rounded-full bg-emerald-500" aria-hidden />
           {incomeLabel}
         </span>
         <span className="flex items-center gap-1.5">
-          <span className="bg-destructive/70 size-2.5 rounded-full" aria-hidden />
+          <span className="size-2.5 rounded-full bg-rose-500" aria-hidden />
           {spentLabel}
         </span>
       </div>
@@ -81,15 +84,15 @@ export function IncomeSpentChart({
             <Bar
               dataKey="income"
               name={incomeLabel}
-              fill="var(--primary)"
+              fill={MONEY_HEX.income}
               radius={[6, 6, 0, 0]}
               maxBarSize={18}
             />
             <Bar
               dataKey="spent"
               name={spentLabel}
-              fill="var(--destructive)"
-              fillOpacity={0.7}
+              fill={MONEY_HEX.expense}
+              fillOpacity={0.8}
               radius={[6, 6, 0, 0]}
               maxBarSize={18}
             />
@@ -99,14 +102,22 @@ export function IncomeSpentChart({
       <p className="text-muted-foreground flex items-center gap-1.5 text-xs">
         <span className="size-2.5 rounded-full bg-emerald-500" aria-hidden />
         {profitLabel}
+        {anyLoss && <span className="ml-1 size-2.5 rounded-full bg-rose-500" aria-hidden />}
       </p>
       <div className="h-36 w-full" role="img" aria-label={profitLabel}>
         <ResponsiveContainer width="100%" height="100%">
           <AreaChart data={withProfit} margin={{ top: 8, right: 4, left: -12, bottom: 0 }}>
             <defs>
+              {/* Above zero = green (profit), below zero = red (loss). */}
               <linearGradient id="lp-profit" x1="0" x2="0" y1="0" y2="1">
-                <stop offset="0%" stopColor="#10b981" stopOpacity={0.45} />
-                <stop offset="100%" stopColor="#10b981" stopOpacity={0} />
+                <stop offset={0} stopColor={MONEY_HEX.income} stopOpacity={0.4} />
+                <stop offset={split} stopColor={MONEY_HEX.income} stopOpacity={0.05} />
+                <stop offset={split} stopColor={MONEY_HEX.expense} stopOpacity={0.05} />
+                <stop offset={1} stopColor={MONEY_HEX.expense} stopOpacity={0.4} />
+              </linearGradient>
+              <linearGradient id="lp-profit-line" x1="0" x2="0" y1="0" y2="1">
+                <stop offset={split} stopColor={MONEY_HEX.income} />
+                <stop offset={split} stopColor={MONEY_HEX.expense} />
               </linearGradient>
             </defs>
             <CartesianGrid vertical={false} strokeDasharray="3 3" stroke="var(--border)" />
@@ -126,7 +137,7 @@ export function IncomeSpentChart({
               type="monotone"
               dataKey="profit"
               name={profitLabel}
-              stroke="#10b981"
+              stroke="url(#lp-profit-line)"
               strokeWidth={2.5}
               fill="url(#lp-profit)"
             />

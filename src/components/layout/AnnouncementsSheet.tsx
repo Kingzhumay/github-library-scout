@@ -1,7 +1,7 @@
 import { useEffect } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { BadgePercent, Megaphone, Pin } from "lucide-react";
+import { BadgePercent, Megaphone, Pin, Rocket } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -21,6 +21,8 @@ import { PurgeReminderCard } from "@/components/owner/PurgeReminder";
 import { OfferPrices, type PricedPlan } from "@/components/admin/OfferPrices";
 import { AnnouncementBanner } from "@/components/layout/AnnouncementBanner";
 import { isBanner } from "@/lib/banner-styles";
+import { UpdateCard } from "@/components/layout/UpdateCard";
+import { parseHighlights, summaryFromMessage } from "@/lib/release-notes";
 import { FestivalChip, FestivalDoodle } from "@/components/admin/FestivalDoodle";
 import { formatDate, todayIST } from "@/lib/admin-data";
 import { formatINR } from "@/lib/booking-helpers";
@@ -81,6 +83,9 @@ export function AnnouncementsSheet({
   const queryClient = useQueryClient();
   const q = useMyAnnouncements(orgId);
   const rows = sortAnnouncements(q.data?.rows ?? []);
+  // Feature updates sit in their own "What's new" group below notices, so the two never mix.
+  const notices = rows.filter((a) => a.kind !== "update");
+  const updates = rows.filter((a) => a.kind === "update");
   const read = q.data?.read;
   const offers = useRunningOffers(open && !!orgId);
 
@@ -188,43 +193,65 @@ export function AnnouncementsSheet({
               <p className="text-muted-foreground mt-3 text-sm">{t("announce.feedEmpty")}</p>
             </div>
           ) : (
-            rows.map((a) => {
-              const isNew = !!read && !read.has(a.id);
-              return (
-                <article key={a.id} className="bg-card shadow-soft rounded-[20px] p-4">
-                  {isBanner(a.banner) && (
-                    <div className="mb-3">
-                      <AnnouncementBanner style={a.banner} title={a.title} />
-                    </div>
-                  )}
-                  <h3 className="flex items-center gap-2 font-semibold">
-                    {a.pinned && (
-                      <Pin
-                        className="text-primary size-4 shrink-0"
-                        strokeWidth={1.75}
-                        aria-label={t("announce.pinned")}
-                      />
+            <>
+              {notices.map((a) => {
+                const isNew = !!read && !read.has(a.id);
+                return (
+                  <article key={a.id} className="bg-card shadow-soft rounded-[20px] p-4">
+                    {isBanner(a.banner) && (
+                      <div className="mb-3">
+                        <AnnouncementBanner style={a.banner} title={a.title} />
+                      </div>
                     )}
-                    <span className="min-w-0 flex-1">{a.title}</span>
-                    {isNew && (
-                      <span
-                        className={cn(
-                          "bg-destructive text-destructive-foreground rounded-full px-2 py-0.5 text-[10px] font-bold",
-                        )}
-                      >
-                        {t("announce.new_badge")}
-                      </span>
-                    )}
-                  </h3>
-                  <p className="text-muted-foreground mt-1 text-sm whitespace-pre-line">
-                    {a.message}
-                  </p>
-                  <p className="text-muted-foreground mt-2 text-xs">
-                    {formatDateTimeIST(a.created_at, i18n.language)}
-                  </p>
-                </article>
-              );
-            })
+                    <h3 className="flex items-center gap-2 font-semibold">
+                      {a.pinned && (
+                        <Pin
+                          className="text-primary size-4 shrink-0"
+                          strokeWidth={1.75}
+                          aria-label={t("announce.pinned")}
+                        />
+                      )}
+                      <span className="min-w-0 flex-1">{a.title}</span>
+                      {isNew && (
+                        <span
+                          className={cn(
+                            "bg-destructive text-destructive-foreground rounded-full px-2 py-0.5 text-[10px] font-bold",
+                          )}
+                        >
+                          {t("announce.new_badge")}
+                        </span>
+                      )}
+                    </h3>
+                    <p className="text-muted-foreground mt-1 text-sm whitespace-pre-line">
+                      {a.message}
+                    </p>
+                    <p className="text-muted-foreground mt-2 text-xs">
+                      {formatDateTimeIST(a.created_at, i18n.language)}
+                    </p>
+                  </article>
+                );
+              })}
+              {updates.length > 0 && (
+                <h3 className="text-muted-foreground flex items-center gap-2 pt-2 text-xs font-bold tracking-wide uppercase">
+                  <Rocket className="size-4" strokeWidth={1.75} aria-hidden />
+                  {t("upd.feedHeading")}
+                </h3>
+              )}
+              {updates.map((a) => {
+                const hl = parseHighlights(a.highlights);
+                return (
+                  <UpdateCard
+                    key={a.id}
+                    title={a.title}
+                    summary={summaryFromMessage(a.message, hl)}
+                    highlights={hl}
+                    pinned={a.pinned}
+                    isNew={!!read && !read.has(a.id)}
+                    date={formatDateTimeIST(a.created_at, i18n.language)}
+                  />
+                );
+              })}
+            </>
           )}
         </div>
       </SheetContent>

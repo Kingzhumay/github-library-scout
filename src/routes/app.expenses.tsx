@@ -204,9 +204,13 @@ function Page() {
       />
 
       <div className="grid grid-cols-2 gap-3">
-        <div className="bg-card shadow-soft rounded-[20px] p-4">
-          <Receipt className="text-primary size-5" strokeWidth={1.75} aria-hidden />
-          <p className="mt-3 text-2xl leading-tight font-bold">
+        <div className="shadow-soft rounded-[20px] border border-rose-500/20 bg-rose-50/60 p-4 dark:bg-rose-500/5">
+          <Receipt
+            className="size-5 text-rose-600 dark:text-rose-400"
+            strokeWidth={1.75}
+            aria-hidden
+          />
+          <p className="mt-3 text-2xl leading-tight font-bold text-rose-600 dark:text-rose-400">
             {month.isLoading ? "…" : formatINR(monthTotal)}
           </p>
           <p className="text-muted-foreground text-xs">
@@ -238,7 +242,7 @@ function Page() {
                   <span className="font-semibold">{formatINR(b.total)}</span>
                 </div>
                 <div className="bg-muted h-2 overflow-hidden rounded-full">
-                  <div className="bg-primary h-full rounded-full" style={{ width: `${pct}%` }} />
+                  <div className="h-full rounded-full bg-rose-500" style={{ width: `${pct}%` }} />
                 </div>
               </div>
             );
@@ -305,7 +309,9 @@ function Page() {
                     >
                       {t(`fees.${r.mode}`)}
                     </span>
-                    <p className="font-bold">{formatINR(Number(r.amount))}</p>
+                    <p className="font-bold text-rose-600 dark:text-rose-400">
+                      −{formatINR(Number(r.amount))}
+                    </p>
                     {canEdit && (
                       <button
                         type="button"

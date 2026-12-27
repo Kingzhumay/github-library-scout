@@ -60,6 +60,7 @@ import {
 } from "@/lib/income-queries";
 import { getSupabase } from "@/lib/supabase";
 import { cn } from "@/lib/utils";
+import { TONE, profitTone, type Tone } from "@/lib/money-tone";
 import {
   conversionFunnel,
   downloadText,
@@ -92,18 +93,29 @@ function Metric({
   icon: Icon,
   label,
   value,
+  tone,
 }: {
   icon: typeof IndianRupee;
   label: string;
   value: ReactNode;
+  tone?: Tone;
 }) {
   return (
-    <div className="bg-card shadow-soft rounded-[20px] p-4">
+    <div className={cn("bg-card shadow-soft rounded-[20px] p-4", tone && TONE[tone].card)}>
       <div className="text-muted-foreground flex items-center gap-2 text-xs font-medium">
-        <Icon className="size-4" strokeWidth={1.75} aria-hidden />
+        <span
+          className={cn(
+            "flex size-7 items-center justify-center rounded-full",
+            tone ? TONE[tone].icon : "bg-muted",
+          )}
+        >
+          <Icon className="size-4" strokeWidth={1.75} aria-hidden />
+        </span>
         {label}
       </div>
-      <p className="mt-2 text-2xl font-bold tracking-tight">{value}</p>
+      <p className={cn("mt-2 text-2xl font-bold tracking-tight", tone && TONE[tone].text)}>
+        {value}
+      </p>
     </div>
   );
 }
@@ -301,14 +313,26 @@ function Page() {
                 icon={IndianRupee}
                 label={t("income.total")}
                 value={formatINR(metrics.total)}
+                tone="income"
               />
               <Metric
                 icon={TrendingUp}
                 label={t("income.month")}
                 value={formatINR(metrics.month)}
+                tone="income"
               />
-              <Metric icon={BadgeCheck} label={t("income.active")} value={metrics.active} />
-              <Metric icon={Sparkles} label={t("income.trial")} value={metrics.trial} />
+              <Metric
+                icon={BadgeCheck}
+                label={t("income.active")}
+                value={metrics.active}
+                tone="info"
+              />
+              <Metric
+                icon={Sparkles}
+                label={t("income.trial")}
+                value={metrics.trial}
+                tone="trial"
+              />
             </>
           )}
         </div>
@@ -326,9 +350,7 @@ function Page() {
             <p
               className={cn(
                 "mt-2 text-3xl font-bold tracking-tight",
-                metrics.month - money.spentMonth >= 0
-                  ? "text-emerald-600 dark:text-emerald-400"
-                  : "text-destructive",
+                TONE[profitTone(metrics.month - money.spentMonth)].text,
               )}
             >
               {formatINR(metrics.month - money.spentMonth)}
@@ -336,17 +358,26 @@ function Page() {
             <div className="mt-3 space-y-1 text-sm">
               <div className="flex justify-between">
                 <span className="text-muted-foreground">{t("income.month")}</span>
-                <span className="font-semibold">{formatINR(metrics.month)}</span>
+                <span className={cn("font-semibold", TONE.income.text)}>
+                  {formatINR(metrics.month)}
+                </span>
               </div>
               <div className="flex justify-between">
                 <span className="text-muted-foreground">{t("aIncome.spentMonth")}</span>
-                <span className="font-semibold">
+                <span className={cn("font-semibold", expensesReady && TONE.expense.text)}>
                   {expensesReady ? formatINR(money.spentMonth) : "—"}
                 </span>
               </div>
               <div className="flex justify-between border-t pt-1">
                 <span className="text-muted-foreground">{t("aIncome.profitAll")}</span>
-                <span className="font-semibold">{formatINR(metrics.total - money.spentAll)}</span>
+                <span
+                  className={cn(
+                    "font-semibold",
+                    TONE[profitTone(metrics.total - money.spentAll)].text,
+                  )}
+                >
+                  {formatINR(metrics.total - money.spentAll)}
+                </span>
               </div>
             </div>
             <Link
