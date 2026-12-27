@@ -299,6 +299,7 @@ export function ShiftsSection({
         <div className="grid gap-2">
           <p className="text-muted-foreground text-sm">{t("shifts.empty")}</p>
           {canEdit && <QuickShiftSetup branchId={branchId} isOwner writable={canEdit} />}
+          {canEdit && <p className="text-muted-foreground text-xs">{t("shifts.firstHint")}</p>}
         </div>
       ) : (
         <ul className="grid gap-2">

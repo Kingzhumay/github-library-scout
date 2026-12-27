@@ -336,6 +336,8 @@ export const hinglish: Translation = {
       LP_LIMIT_SEATS:
         "Aapki library ke plan ki seat limit poori ho gayi. Upgrade ke liye admin se baat karein.",
       LP_LIMIT_SHIFTS: "Aapke plan ki shift limit poori ho gayi.",
+      LP_USE_QUICK_SHIFTS:
+        "Is branch me students pehle se hain. Pehli shifts ke liye Full / Half shift button use karo, taaki purane students full shift par rahein.",
       LP_NO_PLAN: "Aapki library ka abhi koi plan nahi hai. Admin se baat karein.",
       DUPLICATE: "Yeh pehle se hai.",
       IN_USE: "Yeh use mein hai, hataya nahi ja sakta.",
@@ -344,6 +346,8 @@ export const hinglish: Translation = {
     },
   },
   shifts: {
+    firstHint:
+      "Students pehle se hain? Pehli shifts upar Full / Half shift button se banao, Add shift se nahi, taaki purane students full shift par rahein.",
     title: "Shifts",
     usage: "Plan mein {{max}} mein se {{used}} shifts",
     add: "Shift jodein",
@@ -2707,6 +2711,18 @@ export const hinglish: Translation = {
       failed: "Save nahi hua. Phir try karo.",
     },
   },
+  usage: {
+    title: "Free plan usage",
+    db: "Database (Supabase Free 500 MB)",
+    dbValue: "{{mb}} MB · {{pct}}%",
+    counts: "{{libraries}} libraries · {{students}} students",
+    warn: "70% paar ho gaya. Is mahine Supabase Pro upgrade ki taiyari karo.",
+    egressHelp:
+      "Egress (bheja gaya data, 5 GB/mahina) sirf Supabase dashboard → Usage me dikhta hai. Ise bhi mahine me ek baar dekho; 70% par upgrade ki taiyari karo.",
+    needsMigration:
+      "Ye dekhne ke liye Supabase me migration 20261228100000_payment_income_link_shift_guard_usage.sql chalao.",
+    error: "Usage load nahi hua. Baad me try karo.",
+  },
   entry: {
     add: "Payment add karo",
     edit: "Edit",
@@ -2726,6 +2742,17 @@ export const hinglish: Translation = {
     notFound: "Is payment ki income entry nahi mili. Analytics → Income history se theek karo.",
     needsMigration:
       "Pehle Supabase me migration 20261227200000_edit_remove_subscription_entry.sql chalao.",
+    missing: {
+      title: "Income entry nahi mili",
+      help: "Is verified payment ({{amount}}, UTR {{utr}}) ki income entry nahi hai, isliye analytics me count nahi ho raha. Kya ye paisa sach me aaya tha?",
+      create: "Haan, paisa aaya: income entry wapas jodo",
+      reject: "Paisa nahi aaya: request reject karo",
+      created: "Income entry wapas jud gayi. Analytics update ho gaya.",
+      rejected: "Request Rejected me chali gayi.",
+      hasEntry: "Is payment ki income entry mil gayi. Band karke phir Edit dabao.",
+      needsMigration:
+        "Pehle Supabase me migration 20261228100000_payment_income_link_shift_guard_usage.sql chalao.",
+    },
   },
   exportCsv: {
     button: "Export",

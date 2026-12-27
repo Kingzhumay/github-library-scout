@@ -145,6 +145,7 @@ export function setupErrorCode(err: unknown): string {
   const msg = e.message ?? "";
   if (msg.includes("LP_LIMIT_SEATS")) return "LP_LIMIT_SEATS";
   if (msg.includes("LP_LIMIT_SHIFTS")) return "LP_LIMIT_SHIFTS";
+  if (msg.includes("LP_USE_QUICK_SHIFTS")) return "LP_USE_QUICK_SHIFTS";
   if (msg.includes("LP_NO_PLAN")) return "LP_NO_PLAN";
   if (e.code === "23505") return "DUPLICATE";
   if (e.code === "23503") return "IN_USE";

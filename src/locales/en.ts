@@ -332,6 +332,8 @@ export const en = {
     err: {
       LP_LIMIT_SEATS: "Seat limit reached for your library's plan. Contact admin to upgrade.",
       LP_LIMIT_SHIFTS: "Shift limit reached for your plan.",
+      LP_USE_QUICK_SHIFTS:
+        "This branch already has students. Use the Full / Half shift button for the first shifts so old students stay on full shift.",
       LP_NO_PLAN: "Your library has no plan yet. Contact the admin.",
       DUPLICATE: "This already exists.",
       IN_USE: "This is in use and can't be removed.",
@@ -340,6 +342,8 @@ export const en = {
     },
   },
   shifts: {
+    firstHint:
+      "Students already added? Make the first shifts with the Full / Half shift button above, not Add shift, so old students stay on full shift.",
     title: "Shifts",
     usage: "{{used}} of {{max}} shifts on your plan",
     add: "Add shift",
@@ -2700,6 +2704,18 @@ export const en = {
       failed: "Could not save. Try again.",
     },
   },
+  usage: {
+    title: "Free plan usage",
+    db: "Database (Supabase Free 500 MB)",
+    dbValue: "{{mb}} MB · {{pct}}%",
+    counts: "{{libraries}} libraries · {{students}} students",
+    warn: "70% crossed. Get ready to upgrade to Supabase Pro this month.",
+    egressHelp:
+      "Egress (data sent, 5 GB/month) shows only in Supabase dashboard → Usage. Check it once a month too; at 70%, plan the upgrade.",
+    needsMigration:
+      "Run migration 20261228100000_payment_income_link_shift_guard_usage.sql in Supabase to see this.",
+    error: "Couldn't load usage. Try again later.",
+  },
   entry: {
     add: "Add payment",
     edit: "Edit",
@@ -2719,6 +2735,17 @@ export const en = {
     notFound: "Couldn't find this payment's income entry. Fix it from Analytics → Income history.",
     needsMigration:
       "Run migration 20261227200000_edit_remove_subscription_entry.sql in Supabase first.",
+    missing: {
+      title: "Income entry missing",
+      help: "This verified payment ({{amount}}, UTR {{utr}}) has no income entry, so analytics doesn't count it. Did this money really come?",
+      create: "Yes, money came: add income entry again",
+      reject: "No money: mark request rejected",
+      created: "Income entry added again. Analytics updated.",
+      rejected: "Request moved to Rejected.",
+      hasEntry: "An income entry was found for this payment. Close and tap Edit again.",
+      needsMigration:
+        "Run migration 20261228100000_payment_income_link_shift_guard_usage.sql in Supabase first.",
+    },
   },
   exportCsv: {
     button: "Export",

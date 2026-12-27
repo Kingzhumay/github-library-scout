@@ -20,6 +20,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ThemePicker } from "@/components/settings/ThemePicker";
+import { UsageCard } from "@/components/admin/UsageCard";
 import { signOut } from "@/lib/auth";
 import { PLATFORM_KEYS, usePlatformSetting, useSavePlatformSetting } from "@/lib/platform-settings";
 import {
@@ -150,6 +151,8 @@ function Page() {
         <h1 className="text-2xl font-bold tracking-tight">{t("nav.settings")}</h1>
         <p className="text-muted-foreground mt-1 text-sm">{t("aSettings.subtitle")}</p>
       </div>
+
+      <UsageCard />
 
       <section>
         <h2 className="text-muted-foreground mb-2 px-1 text-xs font-semibold tracking-wider uppercase">

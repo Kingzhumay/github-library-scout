@@ -333,6 +333,8 @@ export const hi: Translation = {
       LP_LIMIT_SEATS:
         "आपकी लाइब्रेरी के प्लान की सीट सीमा पूरी हो गई। अपग्रेड के लिए एडमिन से संपर्क करें।",
       LP_LIMIT_SHIFTS: "आपके प्लान की शिफ़्ट सीमा पूरी हो गई।",
+      LP_USE_QUICK_SHIFTS:
+        "इस ब्रांच में छात्र पहले से हैं। पहली शिफ्ट के लिए Full / Half शिफ्ट बटन इस्तेमाल करें ताकि पुराने छात्र फुल शिफ्ट पर रहें।",
       LP_NO_PLAN: "आपकी लाइब्रेरी का अभी कोई प्लान नहीं है। एडमिन से संपर्क करें।",
       DUPLICATE: "यह पहले से मौजूद है।",
       IN_USE: "यह इस्तेमाल में है, हटाया नहीं जा सकता।",
@@ -341,6 +343,8 @@ export const hi: Translation = {
     },
   },
   shifts: {
+    firstHint:
+      "छात्र पहले से हैं? पहली शिफ्ट ऊपर Full / Half शिफ्ट बटन से बनाएँ, Add shift से नहीं, ताकि पुराने छात्र फुल शिफ्ट पर रहें।",
     title: "शिफ़्ट",
     usage: "प्लान में {{max}} में से {{used}} शिफ़्ट",
     add: "शिफ़्ट जोड़ें",
@@ -2672,6 +2676,18 @@ export const hi: Translation = {
       failed: "सेव नहीं हुआ। फिर कोशिश करें।",
     },
   },
+  usage: {
+    title: "फ्री प्लान इस्तेमाल",
+    db: "डेटाबेस (Supabase Free 500 MB)",
+    dbValue: "{{mb}} MB · {{pct}}%",
+    counts: "{{libraries}} लाइब्रेरी · {{students}} छात्र",
+    warn: "70% पार हो गया। इस महीने Supabase Pro अपग्रेड की तैयारी करें।",
+    egressHelp:
+      "Egress (भेजा गया डेटा, 5 GB/महीना) सिर्फ़ Supabase dashboard → Usage में दिखता है। इसे भी महीने में एक बार देखें; 70% पर अपग्रेड की तैयारी करें।",
+    needsMigration:
+      "यह देखने के लिए Supabase में migration 20261228100000_payment_income_link_shift_guard_usage.sql चलाएँ।",
+    error: "इस्तेमाल लोड नहीं हुआ। बाद में फिर कोशिश करें।",
+  },
   entry: {
     add: "पेमेंट जोड़ें",
     edit: "बदलें",
@@ -2691,6 +2707,17 @@ export const hi: Translation = {
     notFound: "इस पेमेंट की आमदनी एंट्री नहीं मिली। एनालिटिक्स → आमदनी इतिहास से ठीक करें।",
     needsMigration:
       "पहले Supabase में migration 20261227200000_edit_remove_subscription_entry.sql चलाएँ।",
+    missing: {
+      title: "आय एंट्री नहीं मिली",
+      help: "यह वेरिफ़ाइड पेमेंट ({{amount}}, UTR {{utr}}) की आय एंट्री नहीं है, इसलिए एनालिटिक्स में नहीं गिना जा रहा। क्या यह पैसा सच में आया था?",
+      create: "हाँ, पैसा आया: आय एंट्री फिर से जोड़ें",
+      reject: "पैसा नहीं आया: रिक्वेस्ट रिजेक्ट करें",
+      created: "आय एंट्री फिर से जुड़ गई। एनालिटिक्स अपडेट हो गया।",
+      rejected: "रिक्वेस्ट Rejected में चली गई।",
+      hasEntry: "इस पेमेंट की आय एंट्री मिल गई। बंद करके फिर Edit दबाएँ।",
+      needsMigration:
+        "पहले Supabase में migration 20261228100000_payment_income_link_shift_guard_usage.sql चलाएँ।",
+    },
   },
   exportCsv: {
     button: "Export",

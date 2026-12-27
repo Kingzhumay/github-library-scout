@@ -7,6 +7,7 @@ import {
   EditPaymentRequestDialog,
   RemovePaymentRequestDialog,
 } from "@/components/admin/PaymentRequestFixDialogs";
+import { MissingEntryDialog } from "@/components/admin/MissingEntryDialog";
 import type { PlanHistoryRow } from "@/lib/income-queries";
 import {
   Pencil,
@@ -54,7 +55,7 @@ import {
   isMissingPaymentTables,
   type PaymentRequestStatus,
 } from "@/lib/subscription-pricing";
-import { isMissingColumn } from "@/lib/db-errors";
+import { isMissingColumn, isMissingFunction } from "@/lib/db-errors";
 import { getSupabase } from "@/lib/supabase";
 import { cn } from "@/lib/utils";
 import { ReceivingButton } from "@/components/admin/ReceivingButton";
@@ -92,6 +93,7 @@ function Page() {
   const [finding, setFinding] = useState<string | null>(null);
   const [fixing, setFixing] = useState<PayReqRow | null>(null);
   const [dropping, setDropping] = useState<PayReqRow | null>(null);
+  const [missing, setMissing] = useState<PayReqRow | null>(null);
   const pendingCount = usePendingPaymentCount(true);
   const today = todayIST();
 
@@ -129,25 +131,59 @@ function Page() {
   const total = list.data?.total ?? 0;
   const pages = Math.max(1, Math.ceil(total / PAYREQ_PAGE_SIZE));
 
-  /** A verified request's income entry = plan_history row whose note starts "UTR <utr>". */
+  /**
+   * A verified request's income entry: linked by request_id (28 Dec migration), else the
+   * database re-links it (UTR note, or same amount + days at verify time). Still nothing →
+   * the Super Admin chooses to put the entry back or mark the request rejected.
+   */
   const openEntry = async (r: PayReqRow, then: (row: PlanHistoryRow) => void) => {
     const supabase = getSupabase();
     if (!supabase) return;
     setFinding(r.id);
-    const { data, error } = await supabase
-      .from("plan_history")
-      .select(
-        "id, org_id, type, mode, days, amount, note, start_date, end_date, created_at, org:organizations(name, owner_name)",
-      )
-      .eq("org_id", r.org_id)
-      .like("note", `UTR ${r.utr}%`)
-      .order("created_at", { ascending: false })
-      .limit(1)
-      .maybeSingle();
-    setFinding(null);
-    if (error) return void toast.error(t("payreq.loadError"));
-    if (!data) return void toast.error(t("entry.notFound"));
-    then(data as unknown as PlanHistoryRow);
+    const ENTRY_FIELDS =
+      "id, org_id, type, mode, days, amount, note, start_date, end_date, created_at, org:organizations(name, owner_name)";
+    const byId = (id: string) =>
+      supabase.from("plan_history").select(ENTRY_FIELDS).eq("id", id).maybeSingle();
+    try {
+      let entryId: string | null = null;
+      const linked = await supabase
+        .from("plan_history")
+        .select("id")
+        .eq("request_id", r.id)
+        .limit(1)
+        .maybeSingle();
+      if (!linked.error && linked.data) entryId = (linked.data as { id: string }).id;
+      if (!entryId) {
+        const fix = await supabase.rpc("lp_fix_verified_request", {
+          p_req: r.id,
+          p_action: "link",
+        });
+        if (!fix.error) entryId = (fix.data as string | null) ?? null;
+        else if (isMissingFunction(fix.error)) {
+          // Before the 28 Dec migration: old lookup by the "UTR <utr>" note.
+          const old = await supabase
+            .from("plan_history")
+            .select("id")
+            .eq("org_id", r.org_id)
+            .like("note", `UTR ${r.utr}%`)
+            .order("created_at", { ascending: false })
+            .limit(1)
+            .maybeSingle();
+          if (old.error) throw old.error;
+          if (!old.data) return void toast.error(t("entry.missing.needsMigration"));
+          entryId = (old.data as { id: string }).id;
+        } else throw fix.error;
+      }
+      if (!entryId) return void setMissing(r);
+      const { data, error } = await byId(entryId);
+      if (error) throw error;
+      if (!data) return void setMissing(r);
+      then(data as unknown as PlanHistoryRow);
+    } catch {
+      toast.error(t("payreq.loadError"));
+    } finally {
+      setFinding(null);
+    }
   };
 
   const copyUtr = (utr: string) =>
@@ -411,6 +447,7 @@ function Page() {
       <RecordSubscriptionDialog open={adding} onOpenChange={setAdding} />
       <EditSubscriptionDialog row={editing} onOpenChange={(o) => !o && setEditing(null)} />
       <DeleteSubscriptionDialog row={removing} onOpenChange={(o) => !o && setRemoving(null)} />
+      <MissingEntryDialog req={missing} onClose={() => setMissing(null)} />
       <EditPaymentRequestDialog req={fixing} onClose={() => setFixing(null)} />
       <RemovePaymentRequestDialog req={dropping} onClose={() => setDropping(null)} />
     </div>
