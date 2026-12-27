@@ -152,8 +152,8 @@ grant execute on function public.lp_delete_subscription_entry(uuid,boolean,text)
 
 -- Fix a verified request whose income entry can't be found.
 --   'link'   → find and link it (UTR note, then amount + days near verify time); null if none
---   'create' → link, or re-create the missing income entry (UPI, amount paid, counted on the
---              verify date) and make sure the library expiry covers it
+--   'create' → link, or re-create the missing income entry (UPI, amount paid, placed after the
+--              entries made before it) and make sure the library expiry covers it; never shortens it
 --   'reject' → no income entry: move the request to Rejected, give back offer/referral
 -- Returns the plan_history id (null for 'reject' or when nothing was found).
 create or replace function public.lp_fix_verified_request(p_req uuid, p_action text, p_reason text default null)
@@ -197,7 +197,12 @@ begin
   end if;
 
   -- create
+  -- Start where the plan stood at verify time: after the last entry made before it
+  -- (same chain verify used), never before the verify date.
   s := (coalesce(r.decided_at, now()) at time zone 'Asia/Kolkata')::date;
+  select greatest(s, max(end_date) + 1) into s from public.plan_history
+   where org_id = r.org_id and created_at < coalesce(r.decided_at, now()) and end_date is not null;
+  s := coalesce(s, (coalesce(r.decided_at, now()) at time zone 'Asia/Kolkata')::date);
   e := s + r.days - 1;
   insert into public.plan_history(org_id,type,days,amount,mode,note,start_date,end_date,request_id,created_at)
     values (r.org_id,'paid',r.days,r.amount_paid,'upi','UTR ' || r.utr,s,e,r.id,coalesce(r.decided_at, now()))

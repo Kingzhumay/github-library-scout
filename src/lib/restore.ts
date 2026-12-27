@@ -84,8 +84,9 @@ export const RESTORE_ORDER = [
   "refunds",
   "expenses",
   "waitlist",
-  "plan_history",
+  // payment_requests first: plan_history.request_id points at it (28 Dec migration).
   "payment_requests",
+  "plan_history",
   "referral_rewards",
   "platform_expenses",
 ] as const;
@@ -175,10 +176,13 @@ type Row = Record<string, unknown>;
 export function prepareRow(
   table: string,
   row: Row,
-  opts: { now: Date; keepReferral: boolean },
+  opts: { now: Date; keepReferral: boolean; keepRequestLink?: boolean },
 ): Row {
   const r: Row = { ...row };
   if (table === "branches") delete r["branch_no"];
+  // Income entry → payment request link only when the requests are restored too.
+  if (table === "plan_history" && !opts.keepRequestLink && "request_id" in r)
+    r["request_id"] = null;
   if (table === "students") {
     if (r["deleted_at"]) r["deleted_at"] = opts.now.toISOString();
   }
@@ -356,6 +360,7 @@ export async function runRestore(
   const now = opts.now ?? new Date();
   const tables = tablesToRestore(groups);
   const keepReferral = groups.has("referrals");
+  const keepRequestLink = groups.has("payreqs");
   const out: RestoreResult = {
     tables: [],
     librariesAdded: 0,
@@ -394,7 +399,7 @@ export async function runRestore(
     res.existing = set.size;
     let missing = rows
       .filter((r) => !set.has(r[pk]))
-      .map((r) => prepareRow(table, r, { now, keepReferral }));
+      .map((r) => prepareRow(table, r, { now, keepReferral, keepRequestLink }));
     if (missing.length === 0) continue;
 
     let inserted: Row[];

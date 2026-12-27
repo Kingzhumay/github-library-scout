@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { FREE_DB_BYTES, WARN_PCT, usagePercent } from "@/components/admin/UsageCard";
 import { setupErrorCode } from "@/lib/seat-helpers";
+import { RESTORE_ORDER, prepareRow } from "@/lib/restore";
 import { en } from "@/locales/en";
 import { hi } from "@/locales/hi";
 import { hinglish } from "@/locales/hinglish";
@@ -25,5 +26,23 @@ describe("first shift guard", () => {
       expect(l.entry.missing.create).toBeTruthy();
       expect(l.usage.warn).toBeTruthy();
     }
+  });
+});
+
+describe("restore keeps the payment link safe", () => {
+  const now = new Date();
+  it("writes payment requests before income entries", () => {
+    expect(RESTORE_ORDER.indexOf("payment_requests")).toBeLessThan(
+      RESTORE_ORDER.indexOf("plan_history"),
+    );
+  });
+  it("drops the link when requests are not restored", () => {
+    const row = { id: "h", request_id: "r" };
+    expect(prepareRow("plan_history", row, { now, keepReferral: false })["request_id"]).toBeNull();
+    expect(
+      prepareRow("plan_history", row, { now, keepReferral: false, keepRequestLink: true })[
+        "request_id"
+      ],
+    ).toBe("r");
   });
 });
