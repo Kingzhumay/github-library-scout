@@ -151,7 +151,7 @@ describe("restore: rows", () => {
     ).toBeNull();
     expect(
       prepareRow("payments", { id: "p", invoice_no: "LIB1-0001" }, { now, keepReferral: false }),
-    ).toEqual({ id: "p" });
+    ).toEqual({ id: "p", invoice_no: "LIB1-0001" });
     expect(
       prepareRow(
         "organizations",

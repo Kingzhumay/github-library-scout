@@ -686,6 +686,11 @@ function ActiveLibraries({
   );
 }
 
+/** RPC not created yet (migration not run): PostgREST PGRST202 / Postgres 42883. */
+function isMissingFunction(err: { code?: string; message?: string } | null): boolean {
+  return !!err && (err.code === "PGRST202" || err.code === "42883");
+}
+
 function RecordSubscriptionDialog({
   open,
   onOpenChange,
@@ -797,27 +802,57 @@ function RecordSubscriptionDialog({
     setBusy(true);
     setError(null);
     try {
-      const { error: insErr } = await supabase.from("plan_history").insert({
-        org_id: orgId,
-        type,
-        mode,
-        amount: amt,
-        days: n,
-        start_date: start,
-        end_date: end,
-        note: note.trim() || null,
-        // Backfill: count the money in the month the plan started, not today.
-        ...(backfill && start < todayIST() ? { created_at: `${start}T06:30:00Z` } : {}),
+      // One transaction on the server: Income row + new expiry together, or nothing.
+      const rpc = await supabase.rpc("lp_record_subscription", {
+        p_org: orgId,
+        p_plan: planId,
+        p_type: type,
+        p_mode: mode,
+        p_amount: amt,
+        p_days: n,
+        p_start: start,
+        p_end: end,
+        p_note: note.trim() || null,
+        p_backfill: backfill,
       });
-      if (insErr) throw insErr;
-      // Backfill never shortens a running plan.
-      const newExpiry =
-        backfill && org?.plan_expiry && org.plan_expiry > end ? org.plan_expiry : end;
-      const { error: updErr } = await supabase
-        .from("organizations")
-        .update({ plan_expiry: newExpiry, plan_id: planId })
-        .eq("id", orgId);
-      if (updErr) throw updErr;
+      let newExpiry: string;
+      if (!rpc.error) {
+        newExpiry = String(rpc.data);
+      } else if (isMissingFunction(rpc.error)) {
+        // 27 Dec migration not run yet: two saves, and undo the first if the second fails.
+        const { data: ins, error: insErr } = await supabase
+          .from("plan_history")
+          .insert({
+            org_id: orgId,
+            type,
+            mode,
+            amount: amt,
+            days: n,
+            start_date: start,
+            end_date: end,
+            note: note.trim() || null,
+            // Backfill: count the money in the month the plan started, not today.
+            ...(backfill && start < todayIST() ? { created_at: `${start}T06:30:00Z` } : {}),
+          })
+          .select("id")
+          .single();
+        if (insErr) throw insErr;
+        // Backfill never shortens a running plan.
+        newExpiry = backfill && org?.plan_expiry && org.plan_expiry > end ? org.plan_expiry : end;
+        const { error: updErr } = await supabase
+          .from("organizations")
+          .update({ plan_expiry: newExpiry, plan_id: planId })
+          .eq("id", orgId);
+        if (updErr) {
+          await supabase
+            .from("plan_history")
+            .delete()
+            .eq("id", (ins as { id: string }).id);
+          throw updErr;
+        }
+      } else {
+        throw rpc.error;
+      }
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: ["income"] }),
         queryClient.invalidateQueries({ queryKey: ["libraries"] }),

@@ -6,7 +6,10 @@ import { LanguageToggle } from "./LanguageToggle";
 import { Logo } from "./Logo";
 import { SiteFooter } from "./SiteFooter";
 
-const SECTIONS = ["s1", "s2", "s3", "s4", "s5", "s6"] as const;
+const SECTIONS = {
+  privacy: ["s1", "s2", "s3", "s4", "s5", "s6"],
+  terms: ["s1", "s2", "s3", "s4", "s5", "s6", "s7"],
+} as const;
 
 /** Public Privacy / Terms page. Text lives in the locale files under legal.<kind>. */
 export function LegalPage({ kind }: { kind: "privacy" | "terms" }) {
@@ -38,7 +41,7 @@ export function LegalPage({ kind }: { kind: "privacy" | "terms" }) {
           </p>
           <p className="mt-4 text-sm leading-relaxed">{t(`legal.${kind}.intro`)}</p>
           <ol className="mt-6 grid gap-5">
-            {SECTIONS.map((s, i) => (
+            {SECTIONS[kind].map((s, i) => (
               <li key={s}>
                 <h2 className="text-base font-semibold">
                   {i + 1}. {t(`legal.${kind}.${s}.title`)}

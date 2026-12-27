@@ -168,7 +168,8 @@ type Row = Record<string, unknown>;
  *   shows the initials instead (StudentAvatar falls back). A
  *   student who was in the recycle bin comes back to the bin with a fresh 30 days
  *   (otherwise the auto-purge would delete them again at once).
- * - payments: the database gives a new receipt number.
+ * - payments: keep the original receipt number; the database only gives a new one
+ *   when that number is already taken (or the 27 Dec migration is not run yet).
  * - organizations: referred_by kept only when referrals are restored too.
  */
 export function prepareRow(
@@ -181,7 +182,6 @@ export function prepareRow(
   if (table === "students") {
     if (r["deleted_at"]) r["deleted_at"] = opts.now.toISOString();
   }
-  if (table === "payments") delete r["invoice_no"];
   if (table === "organizations" && !opts.keepReferral) {
     r["referred_by"] = null;
     delete r["referred_at"];
@@ -272,6 +272,24 @@ async function existingKeys(
  * Adds rows in chunks. A failed chunk is retried row by row so one bad row
  * doesn't stop the rest. A column this database doesn't have yet is dropped.
  */
+/** Restored payments whose receipt number the database had to change. */
+async function countRenumbered(sb: Client, inserted: Row[]): Promise<number> {
+  const want = new Map(inserted.map((r) => [String(r["id"]), r["invoice_no"] ?? null]));
+  const ids = [...want.keys()];
+  let changed = 0;
+  for (let i = 0; i < ids.length; i += ID_CHUNK) {
+    const { data, error } = await sb
+      .from("payments")
+      .select("id, invoice_no")
+      .in("id", ids.slice(i, i + ID_CHUNK));
+    if (error) return inserted.filter((r) => r["invoice_no"]).length;
+    for (const r of (data ?? []) as { id: string; invoice_no: string | null }[]) {
+      if (want.get(r.id) && want.get(r.id) !== r.invoice_no) changed++;
+    }
+  }
+  return changed;
+}
+
 async function insertRows(
   sb: Client,
   table: string,
@@ -413,7 +431,7 @@ export async function runRestore(
     }
 
     insertedIds[table] = new Set(inserted.map((r) => String(r[pk])));
-    if (table === "payments") out.paymentsRenumbered += inserted.length;
+    if (table === "payments") out.paymentsRenumbered += await countRenumbered(sb, inserted);
     if (table === "students") out.studentsToBin += inserted.filter((r) => r["deleted_at"]).length;
 
     if (table === "booking_freezes") {

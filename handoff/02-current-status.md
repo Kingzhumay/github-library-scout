@@ -273,3 +273,14 @@ Libraries page par filter chips: **Sab / 7 din me expire / 15+ din se inactive /
 - Migration `supabase/migrations/20261227160000_feature_updates_plan_target.sql` (columns kind/status/plan_ids/highlights/release_id, unique release_id, naya owner read policy: sirf published + plan match). Test `supabase/tests/feature_updates.test.sql` local Postgres par **FEATURE UPDATE TESTS PASSED**, do baar chalane par bhi safe. Jab tak migration nahi chalti: purane notices normal chalte hain, Announce page par amber "Database update needed" card aata hai, update/plan buttons band rehte hain.
 - **Money colours:** `src/lib/money-tone.ts` — income green, kharcha red, profit ≥ 0 green / loss red, active subs blue, trials amber. Super Admin Income cards, profit box, owner + Super Admin Expenses (amounts −₹ red, breakdown bars red), Income vs Spent chart (green/red bars, profit line zero ke neeche red).
 - Typecheck, lint (0 errors), vitest 46 files / 300 tests, production build pass. **Live phone par click-through baaki.**
+
+## Update 27 Dec 2026 (18:00) — atomic Record Subscription, restore receipts, legal text, banner designs
+- Migration `20261227180000_record_subscription_receipts.sql` (run after 12:00, 14:00, 16:00; safe twice):
+  - `lp_record_subscription(...)` RPC: Income row + library expiry/plan in ONE transaction (Super Admin only). App falls back to two saves with undo if the RPC is missing.
+  - Invoice trigger keeps a valid, unused `LIB<n>-<digits>` number (restore keeps old receipts); counter moves past it; duplicates/junk get the next free number.
+  - `announcements.banner` check now allows short specs `t=..;c=..;s=..;k=..`.
+- Restore no longer drops `invoice_no`; "renumbered" count = rows the DB actually changed.
+- Privacy s6 + new Terms s6 "Recycle bin, backup and restore": 30-day student auto-delete (reminders 10/5/2 days), 30-day library restore window then admin may delete, backup/restore. Policy date 27 Dec.
+- Banners: 15 new customisable designs (`BannerTemplates.tsx`; colours, 14 stickers, top word) + 6 old ones; 15 ready messages (`ready-announcements.ts`, text in locales `bnr.ready.m`). All SVG/CSS + system fonts: no images, no Storage, no extra requests.
+- Tests: `supabase/tests/record_subscription_receipts.test.sql`, `src/test/banner-templates.test.tsx`.
+- Still pending: R2 setup (owner, Cloudflare dashboard), live phone testing (Step T).

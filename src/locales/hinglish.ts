@@ -1676,7 +1676,7 @@ export const hinglish: Translation = {
       },
       s6: {
         title: "Data delete karna",
-        text: "Delete kiye students aur libraries pehle recycle bin mein jaate hain, jahan se restore ya hamesha ke liye delete ho sakte hain. Apna data hatwane ke liye WhatsApp par contact karo.",
+        text: "Delete kiye gaye students 30 din tak recycle bin mein rehte hain. Is dauraan library unhe wapas la sakti hai. 30 din baad woh apni photo, bookings aur fee records ke saath hamesha ke liye hat jaate hain aur wapas nahi aa sakte. App owner ko 10, 5 aur 2 din pehle yaad dilata hai, taaki backup liya ja sake. Delete ki gayi library 30 din tak wapas laayi ja sakti hai; uske baad LibraryPro admin use logins aur photos ke saath hamesha ke liye hata sakta hai. Library owner backup file le sakta hai aur baad mein usse gayab data wapas la sakta hai; wapas aaye fee payments ka purana receipt number jahan tak ho sake wahi rehta hai. Apna data hatwane ke liye humein WhatsApp par likho.",
       },
     },
     terms: {
@@ -1703,6 +1703,10 @@ export const hinglish: Translation = {
         text: "Hum app ko chalu rakhne ki poori koshish karte hain, par update ya network/hosting problem ke waqt app thodi der band ho sakta hai.",
       },
       s6: {
+        title: "Recycle bin, backup aur restore",
+        text: "Delete kiye gaye students 30 din baad hamesha ke liye hat jaate hain, aur delete ki gayi library 30 din baad hamesha ke liye hatayi ja sakti hai. Usse pehle inhe wapas laaya ja sakta hai. Uske baad data sirf aapki apni backup file se wapas aa sakta hai. Backup file sambhaal kar rakho, kyunki file wala koi bhi aapke students ki jaankari padh sakta hai. Restore sirf gayab data jodta hai, app mein maujood data ko kabhi nahi badalta.",
+      },
+      s7: {
         title: "Badlav",
         text: "Yeh terms badal sakte hain. Upar ki date last update batati hai.",
       },
@@ -1783,7 +1787,8 @@ export const hinglish: Translation = {
       photos:
         "Student photos backup mein nahi hoti, isliye wapas aaye students par initials dikhenge. Zaroorat ho to photo dobara lagao.",
       bin: "Jo student recycle bin mein tha woh wapas recycle bin mein aata hai, naye 30 din ke saath.",
-      receipts: "Wapas aaye fee payments ko naya receipt number milta hai.",
+      receipts:
+        "Wapas aaye fee payments ka purana receipt number hi rehta hai (naya sirf tab, jab woh number pehle se use ho).",
       logins: "Wapas aayi libraries ke owner/staff login nahi aate (login backup mein nahi hote).",
     },
     button_one: "{{count}} cheez wapas lao",
@@ -2524,6 +2529,133 @@ export const hinglish: Translation = {
       title: "Title likho.",
       highlights: "Kam se kam ek highlight jodo.",
       highlightEmpty: "Har highlight ka bold hissa bharo.",
+    },
+  },
+  bnr: {
+    k: {
+      new: "Naya",
+      important: "Zaroori",
+      offer: "Offer",
+      welcome: "Swagat",
+      soon: "Jald aa raha",
+      update: "Update",
+      holiday: "Chhutti",
+      reminder: "Yaad rakhein",
+      congrats: "Badhai",
+    },
+    templates: "Design",
+    colors: "Rang",
+    sticker: "Sticker",
+    kicker: "Upar chhota shabd",
+    noSticker: "Koi sticker nahi",
+    ready: {
+      label: "Taiyaar messages",
+      help: "Ek chuno: title, message aur banner bhar jayega. Phir kuch bhi badal sakte ho.",
+      pick: "Taiyaar message chuno…",
+      m: {
+        newFeature: {
+          title: "LibraryPro me naya 🚀",
+          message:
+            "✨ Kya naya hai:\n• [feature 1]\n• [feature 2]\n\n👉 App kholo aur try karo. Koi extra charge nahi.",
+        },
+        maintenance: {
+          title: "Update ke liye chhota break 🛠️",
+          message:
+            "⏰ [date] ko [time] par app lagbhag [minutes] minute nahi khulega.\n✅ Aapka data safe hai. Fees entry uske baad karein.",
+        },
+        planOffer: {
+          title: "Abhi renew karo, bachat pao 🎁",
+          message:
+            "🔥 [plan] plan par [discount] ki chhoot, [date] tak.\n💳 App me UPI se pay karo aur UTR daalo. Check ke baad plan badh jayega.",
+        },
+        renewReminder: {
+          title: "Aapka plan jald khatam ⏳",
+          message:
+            "🔔 Expiry se pehle renew karo, warna app sirf dekhne ke liye reh jayega.\n💳 Settings → Plan → Pay now.",
+        },
+        festival: {
+          title: "Happy [festival]! 🪔",
+          message:
+            "🎉 Team LibraryPro ki taraf se aapko, staff aur students ko [festival] ki dher saari shubhkamnayein.",
+        },
+        priceChange: {
+          title: "Plan price update 📌",
+          message:
+            "📅 [date] se [plan] plan ₹[new price] ka hoga.\n✅ [date] se pehle renew karne wali libraries ko us renewal par purana price milega.",
+        },
+        supportHours: {
+          title: "Support ka time 📞",
+          message:
+            "🕘 WhatsApp support: [days], [from] se [to].\n💬 Sawal ke saath screenshot bhejo, jaldi madad milegi.",
+        },
+        tip: {
+          title: "Hafte ki tip 💡",
+          message: "💡 [tip]\n\n⭐ Chhoti aadat, har mahine bahut time bachati hai.",
+        },
+        referral: {
+          title: "Library refer karo, ₹100 pao 🎁",
+          message:
+            "🤝 Apna referral code doosre library owner ko bhejo.\n🎁 Unki pehli paid entry par aapko agli payment me ₹100 ki chhoot.",
+        },
+        backup: {
+          title: "Aaj backup lo 💾",
+          message:
+            "💾 More → Backup → Download backup.\n📤 File khud ko WhatsApp karo ya Google Drive me rakho. Kisi aur ko mat bhejo.",
+        },
+        holidaySupport: {
+          title: "Support ki chhutti 🌴",
+          message:
+            "🌴 [date] ko [reason] ke liye support band rahega.\n✅ App normal chalega. Messages ka jawab [next date] ko denge.",
+        },
+        feedback: {
+          title: "Batao aapko kya chahiye 💬",
+          message:
+            "🙏 LibraryPro me aage kya jodein?\n💬 WhatsApp par ek line likh do. Hum har message padhte hain.",
+        },
+        tutorial: {
+          title: "2 minute me seekho 🎥",
+          message: "🎥 Naya chhota video: [topic].\n👉 [link]",
+        },
+        security: {
+          title: "Account safe rakho 🔒",
+          message:
+            "🔒 Password ya OTP kisi ko mat batao, chahe woh khud ko LibraryPro wala bole.\n👥 Staff ko apna login do, aapka nahi.",
+        },
+        thanks: {
+          title: "Saath badhne ke liye shukriya 🏆",
+          message:
+            "🙌 Ab [number] libraries LibraryPro par chal rahi hain. Bharose ke liye shukriya!\n🚀 Aur achhi cheezein aa rahi hain.",
+        },
+      },
+    },
+    more: "Aur designs",
+    needsDb:
+      "Banner ke bina bheja: naye banner designs ke liye Supabase me 27 Dec (18:00) wala database update chalao.",
+    t: {
+      tape: "Latakta banner",
+      pinned: "Pin wala notice",
+      paper: "Kaagaz",
+      cork: "Cork board",
+      pins: "Pin wali patti",
+      quote: "Quote card",
+      squiggle: "Lehar sticker",
+      waves: "Lehrein",
+      seal: "Badge",
+      ribbon: "Ribbon",
+      pill: "Pill",
+      origami: "Moda banner",
+      sticky: "Sticky note",
+      confetti: "Confetti",
+      notebook: "Notebook",
+    },
+    c: {
+      sun: "Peela",
+      flame: "Narangi",
+      ocean: "Neela",
+      mint: "Mint",
+      rose: "Gulabi",
+      forest: "Hara",
+      night: "Baingani",
     },
   },
 };

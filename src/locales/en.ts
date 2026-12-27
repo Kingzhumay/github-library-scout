@@ -1678,7 +1678,7 @@ export const en = {
       },
       s6: {
         title: "Deleting data",
-        text: "Deleted students and libraries first go to a recycle bin, where they can be restored or deleted forever. To ask for your data to be removed, contact us on WhatsApp.",
+        text: "Deleted students go to the recycle bin for 30 days. During that time the library can restore them. After 30 days they are deleted for good, with their photo, bookings and fee records, and cannot be brought back. The app reminds the owner 10, 5 and 2 days before, so a backup can be taken. A deleted library stays restorable for 30 days; after that the LibraryPro admin may delete it for good, with its logins and photos. A library owner can also take a backup file and restore missing data from it later; restored fee payments keep their original receipt numbers where possible. To ask for your data to be removed, contact us on WhatsApp.",
       },
     },
     terms: {
@@ -1705,6 +1705,10 @@ export const en = {
         text: "We work to keep the app running, but it may be briefly unavailable during updates or problems with the network or hosting.",
       },
       s6: {
+        title: "Recycle bin, backup and restore",
+        text: "Deleted students are removed for good 30 days after deletion, and deleted libraries may be removed for good after 30 days. Before that they can be restored. After that, data can only come back from a backup file you took yourself. Keep your backup files safe, because anyone with the file can read your students' details. Restore adds only what is missing and never changes data that is already in the app.",
+      },
+      s7: {
         title: "Changes",
         text: "These terms may change. The date at the top shows the last update.",
       },
@@ -1784,7 +1788,8 @@ export const en = {
       photos:
         "Student photos are not in the backup, so restored students show initials. Add the photo again if needed.",
       bin: "A student who was in the recycle bin comes back to the recycle bin with a fresh 30 days.",
-      receipts: "Restored fee payments get a new receipt number.",
+      receipts:
+        "Restored fee payments keep their old receipt number (a new one only if that number is already used).",
       logins:
         "Restored libraries come back without owner/staff logins (logins are not in the backup).",
     },
@@ -2516,6 +2521,133 @@ export const en = {
       title: "Enter a title.",
       highlights: "Add at least one highlight.",
       highlightEmpty: "Every highlight needs the bold part filled in.",
+    },
+  },
+  bnr: {
+    k: {
+      new: "New",
+      important: "Important",
+      offer: "Offer",
+      welcome: "Welcome",
+      soon: "Coming soon",
+      update: "Update",
+      holiday: "Holiday",
+      reminder: "Reminder",
+      congrats: "Congrats",
+    },
+    templates: "Design",
+    colors: "Colours",
+    sticker: "Sticker",
+    kicker: "Small word on top",
+    noSticker: "No sticker",
+    ready: {
+      label: "Ready messages",
+      help: "Pick one to fill the title, message and banner. Then edit anything.",
+      pick: "Choose a ready message…",
+      m: {
+        newFeature: {
+          title: "New in LibraryPro 🚀",
+          message:
+            "✨ What's new:\n• [feature 1]\n• [feature 2]\n\n👉 Open the app to try it. No extra charge.",
+        },
+        maintenance: {
+          title: "Short break for an update 🛠️",
+          message:
+            "⏰ On [date], [time] the app may not open for about [minutes] minutes.\n✅ Your data is safe. Please take fee entries after that.",
+        },
+        planOffer: {
+          title: "Renew now and save 🎁",
+          message:
+            "🔥 [discount] off on the [plan] plan till [date].\n💳 Pay with UPI in the app and enter the UTR. Your plan is extended after we check it.",
+        },
+        renewReminder: {
+          title: "Your plan ends soon ⏳",
+          message:
+            "🔔 Renew before the expiry date so the app does not become read-only.\n💳 Settings → Plan → Pay now.",
+        },
+        festival: {
+          title: "Happy [festival]! 🪔",
+          message:
+            "🎉 Team LibraryPro wishes you, your staff and your students a very happy [festival].",
+        },
+        priceChange: {
+          title: "Plan price update 📌",
+          message:
+            "📅 From [date], the [plan] plan will be ₹[new price].\n✅ Libraries that renew before [date] keep the old price for that renewal.",
+        },
+        supportHours: {
+          title: "Support timings 📞",
+          message:
+            "🕘 WhatsApp support: [days], [from] to [to].\n💬 Send a screenshot with your question so we can help faster.",
+        },
+        tip: {
+          title: "Tip of the week 💡",
+          message: "💡 [tip]\n\n⭐ Small habits save a lot of time every month.",
+        },
+        referral: {
+          title: "Refer a library, earn ₹100 🎁",
+          message:
+            "🤝 Share your referral code with another library owner.\n🎁 When they make their first paid entry, you get ₹100 off your next payment.",
+        },
+        backup: {
+          title: "Take a backup today 💾",
+          message:
+            "💾 More → Backup → Download backup.\n📤 Send the file to yourself on WhatsApp or save it in Google Drive. Keep it private.",
+        },
+        holidaySupport: {
+          title: "Support holiday 🌴",
+          message:
+            "🌴 Support will be closed on [date] for [reason].\n✅ The app works as usual. We reply to messages on [next date].",
+        },
+        feedback: {
+          title: "Tell us what you need 💬",
+          message:
+            "🙏 What should we add next to LibraryPro?\n💬 Reply on WhatsApp with one line. We read every message.",
+        },
+        tutorial: {
+          title: "Learn it in 2 minutes 🎥",
+          message: "🎥 New short video: [topic].\n👉 [link]",
+        },
+        security: {
+          title: "Keep your account safe 🔒",
+          message:
+            "🔒 Never share your password or OTP, even with someone who says they are from LibraryPro.\n👥 Give staff their own login instead of yours.",
+        },
+        thanks: {
+          title: "Thank you for growing with us 🏆",
+          message:
+            "🙌 [number] libraries now run on LibraryPro. Thank you for your trust!\n🚀 More good things are coming.",
+        },
+      },
+    },
+    more: "More designs",
+    needsDb:
+      "Sent without banner: new banner designs need the 27 Dec (18:00) database update in Supabase.",
+    t: {
+      tape: "Hanging banner",
+      pinned: "Pinned notice",
+      paper: "Paper",
+      cork: "Cork board",
+      pins: "Pinned bar",
+      quote: "Quote card",
+      squiggle: "Wavy sticker",
+      waves: "Waves",
+      seal: "Badge",
+      ribbon: "Ribbon",
+      pill: "Pill",
+      origami: "Folded banner",
+      sticky: "Sticky note",
+      confetti: "Confetti",
+      notebook: "Notebook",
+    },
+    c: {
+      sun: "Sunshine",
+      flame: "Orange",
+      ocean: "Blue",
+      mint: "Mint",
+      rose: "Pink",
+      forest: "Green",
+      night: "Purple",
     },
   },
 };

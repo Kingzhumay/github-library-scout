@@ -50,7 +50,8 @@ import {
 import { UpdateDialog, type UpdateSource } from "@/components/admin/UpdateDialog";
 import { HIGHLIGHT_TONE, UpdateCard } from "@/components/layout/UpdateCard";
 import { AnnouncementBanner } from "@/components/layout/AnnouncementBanner";
-import { BANNERS, isBanner, type BannerStyle } from "@/lib/banner-styles";
+import { isBanner } from "@/lib/banner-styles";
+import { BannerPicker } from "@/components/admin/BannerPicker";
 import { getSupabase } from "@/lib/supabase";
 
 export const Route = createFileRoute("/admin/announce")({
@@ -391,7 +392,7 @@ function NewAnnouncementDialog({
   const [target, setTarget] = useState<AnnouncementTarget>("all");
   const [pinned, setPinned] = useState(false);
   const [expiry, setExpiry] = useState("");
-  const [banner, setBanner] = useState<BannerStyle | null>(null);
+  const [banner, setBanner] = useState<string | null>(null);
   const [planIds, setPlanIds] = useState<string[]>([]);
   const [preview, setPreview] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -442,8 +443,10 @@ function NewAnnouncementDialog({
     }
     // 27 Dec migration not run yet: send it as a plain card instead of failing.
     if (banner && noBannerColumn(err)) {
+      // 23514 = the 18:00 migration that allows new designs is not run yet.
+      const oldCheck = err?.code === "23514";
       ({ error: err } = await supabase.from("announcements").insert(row));
-      if (!err) toast(t("sa27.banner.noColumn"));
+      if (!err) toast(t(oldCheck ? "bnr.needsDb" : "sa27.banner.noColumn"));
     }
     setBusy(false);
     if (err) return setError(t("announce.saveFailed"));
@@ -494,36 +497,17 @@ function NewAnnouncementDialog({
             </select>
           </Field>
           <PlanTargetPicker value={planIds} onChange={setPlanIds} disabled={!updatesReady} />
-          <fieldset className="grid gap-2">
-            <legend className="mb-1 text-sm font-medium">{t("sa27.banner.pick")}</legend>
-            <div className="grid grid-cols-2 gap-2">
-              <button
-                type="button"
-                onClick={() => setBanner(null)}
-                aria-pressed={banner === null}
-                className={cn(
-                  "bg-muted text-muted-foreground flex aspect-[3/1] items-center justify-center rounded-2xl text-xs font-semibold ring-2 ring-transparent",
-                  banner === null && "ring-primary",
-                )}
-              >
-                {t("sa27.banner.none")}
-              </button>
-              {BANNERS.map((b) => (
-                <button
-                  key={b}
-                  type="button"
-                  onClick={() => setBanner(b)}
-                  aria-pressed={banner === b}
-                  aria-label={t(`sa27.banner.s.${b}`)}
-                  className={cn(
-                    "rounded-2xl ring-2 ring-transparent ring-offset-2 ring-offset-transparent",
-                    banner === b && "ring-primary",
-                  )}
-                >
-                  <AnnouncementBanner style={b} title={title || t(`sa27.banner.s.${b}`)} />
-                </button>
-              ))}
-            </div>
+          <div className="grid gap-2">
+            <BannerPicker
+              value={banner}
+              onChange={setBanner}
+              title={title}
+              onReady={(r) => {
+                setTitle(r.title);
+                setMessage(r.message);
+                setBanner(r.banner);
+              }}
+            />
             <Button
               type="button"
               variant="outline"
@@ -533,7 +517,7 @@ function NewAnnouncementDialog({
               <Eye strokeWidth={1.75} aria-hidden />
               {t("sa27.banner.preview")}
             </Button>
-          </fieldset>
+          </div>
           <div className="flex min-h-11 items-center justify-between gap-3">
             <label htmlFor="ann-pinned" className="text-sm font-medium">
               {t("announce.pinToTop")}
