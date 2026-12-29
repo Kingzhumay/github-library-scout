@@ -45,11 +45,38 @@ async function requireSuperAdmin(accessToken: string) {
 
 const SB_API = "https://api.supabase.com";
 
-async function sbGet(path: string, token: string): Promise<unknown> {
+async function sbGet(path: string, token: string, step: string): Promise<unknown> {
   const res = await fetch(`${SB_API}${path}`, {
-    headers: { Authorization: `Bearer ${token}`, Accept: "application/json" },
+    headers: {
+      Authorization: `Bearer ${token}`,
+      Accept: "application/json",
+      "User-Agent": "LibraryPro-UsageMeter/1.0",
+    },
   });
-  if (!res.ok) throw new Error(`LP_SB_${res.status}`);
+  if (!res.ok) {
+    // Short provider reason so the Super Admin can see which call failed and why.
+    let reason = "";
+    try {
+      const text = await res.text();
+      try {
+        const j = JSON.parse(text) as {
+          message?: string;
+          error?: { code?: string; message?: string; description?: string } | string;
+        };
+        const e = j.error;
+        reason =
+          typeof e === "string"
+            ? e
+            : [e?.code, e?.description ?? e?.message ?? j.message].filter(Boolean).join(": ");
+      } catch {
+        reason = text.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim();
+      }
+    } catch {
+      /* ignore */
+    }
+    reason = reason.replace(/sbp_[A-Za-z0-9]+/g, "sbp_***").slice(0, 140);
+    throw new Error(`LP_SB_${res.status} (${step}${reason ? `: ${reason}` : ""})`);
+  }
   return res.json();
 }
 
@@ -67,6 +94,7 @@ async function supabaseUsage(now: Date): Promise<SourceResult> {
     const sub = (await sbGet(
       `/v2/organizations/${org}/billing/subscription`,
       token,
+      "billing",
     )) as SbSubscription;
     const a = sub.data?.attributes;
     const start = a?.billing_cycle?.start;
@@ -79,7 +107,11 @@ async function supabaseUsage(now: Date): Promise<SourceResult> {
       names.map(async (m) => {
         bodies.set(
           m,
-          (await sbGet(`/v2/organizations/${org}/usage/meters/${m}?${q}`, token)) as SbMeterBody,
+          (await sbGet(
+            `/v2/organizations/${org}/usage/meters/${m}?${q}`,
+            token,
+            `meter ${m}`,
+          )) as SbMeterBody,
         );
       }),
     );
