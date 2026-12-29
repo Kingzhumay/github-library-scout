@@ -11,6 +11,7 @@ import {
   findFirstLimit,
   getPaidPlanForMeter,
   getPaidPlanPrice,
+  getPaidPlans,
   normalizeInputs,
   scaleToLibraries,
   type EstimateInputs,
@@ -127,5 +128,61 @@ export function planProfit(
     profitOnPaidPlan: earnings - paidCost,
     breakEvenNow: breakEven(cost, perLibrary),
     breakEvenPaidPlan: breakEven(paidCost, perLibrary),
+  };
+}
+
+export interface CalculatorProfit {
+  /** Real earnings today (plan price × libraries on it now). */
+  earningsNow: number;
+  /** Average earning per paying library (fallback: cheapest active paid plan). */
+  perLibrary: number | null;
+  /** perLibrary × calculator libraries. */
+  projectedEarnings: number;
+  /** Paid plans the calculator inputs need (over a free limit). */
+  paidPlans: PaidPlan[];
+  costUsd: number;
+  costInr: number;
+  /** true when a needed plan is usage-only (R2): its cost is not in costInr. */
+  hasUsageOnly: boolean;
+  profit: number;
+  /** Libraries needed to cover costInr (null = no price to divide by). */
+  breakEven: number | null;
+  usdToInr: number;
+}
+
+/**
+ * Quick comparison calculator (Plans): earnings and real profit for the calculator inputs.
+ * Cost = base monthly price of every paid plan the inputs need (sum), USD → INR.
+ */
+export function calculatorProfit(
+  plans: ReadonlyArray<{ id: string; price: number; active?: boolean }>,
+  counts: PlanLibraryCount,
+  inputs: EstimateInputs,
+  usdToInr: unknown,
+  activity: EstimateInputs["activity"] = inputs.activity,
+): CalculatorProfit {
+  const base = planProfit(plans, counts, 0, usdToInr);
+  const paidPlans = getPaidPlans(calculateEstimate(inputs, activity).meters);
+  let costUsd = 0;
+  let hasUsageOnly = false;
+  for (const p of paidPlans) {
+    const price = getPaidPlanPrice(p);
+    costUsd += price.usdPerMonth;
+    if (price.usageOnly) hasUsageOnly = true;
+  }
+  const costInr = Math.round(costUsd * base.usdToInr);
+  const projectedEarnings =
+    base.perLibrary == null ? 0 : Math.round(base.perLibrary * inputs.libraries);
+  return {
+    earningsNow: base.earningsMonthly,
+    perLibrary: base.perLibrary,
+    projectedEarnings,
+    paidPlans,
+    costUsd,
+    costInr,
+    hasUsageOnly,
+    profit: projectedEarnings - costInr,
+    breakEven: breakEven(costInr, base.perLibrary),
+    usdToInr: base.usdToInr,
   };
 }

@@ -25,6 +25,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Slider } from "@/components/ui/slider";
 import { cn } from "@/lib/utils";
+import { PlanProfit, type ProfitSource } from "@/components/admin/PlanProfit";
 import type { ResetKind } from "@/lib/usage-meters";
 import {
   ACTIVITY_REQUESTS,
@@ -454,11 +455,17 @@ function readSaved(): unknown {
   }
 }
 
-/** Super Admin → Settings → Free plan usage: "what if" calculator. Browser-only maths. */
+/**
+ * Super Admin → Settings → Free plan usage: "what if" calculator. Browser-only maths.
+ * With `profit` (Super Admin → Plans) it opens as the Quick comparison calculator and also
+ * shows library earnings and real profit for the same values.
+ */
 export function EstimateCalculatorDialog({
   liveSnapshot,
+  profit,
 }: {
-  liveSnapshot?: CurrentUsageSnapshot;
+  liveSnapshot?: CurrentUsageSnapshot | undefined;
+  profit?: ProfitSource;
 }) {
   const e = useEstimateT();
   const uid = useId();
@@ -573,13 +580,20 @@ export function EstimateCalculatorDialog({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogTrigger asChild>
-        <button
-          type="button"
-          className="text-muted-foreground hover:text-foreground inline-flex items-center gap-1 text-xs"
-        >
-          <Calculator className="size-3.5" aria-hidden="true" />
-          {e("calculatorButton")}
-        </button>
+        {profit ? (
+          <Button variant="outline" className="min-h-11 rounded-full px-5">
+            <Calculator strokeWidth={1.75} aria-hidden="true" />
+            {e("quickButton")}
+          </Button>
+        ) : (
+          <button
+            type="button"
+            className="text-muted-foreground hover:text-foreground inline-flex items-center gap-1 text-xs"
+          >
+            <Calculator className="size-3.5" aria-hidden="true" />
+            {e("calculatorButton")}
+          </button>
+        )}
       </DialogTrigger>
       <DialogContent
         closeLabel={e("close")}
@@ -596,8 +610,12 @@ export function EstimateCalculatorDialog({
             <Calculator className="size-5" aria-hidden="true" />
           </span>
           <div className="min-w-0">
-            <DialogTitle className="text-base">{e("dialogTitle")}</DialogTitle>
-            <DialogDescription className="text-xs">{e("dialogDescription")}</DialogDescription>
+            <DialogTitle className="text-base">
+              {e(profit ? "quickTitle" : "dialogTitle")}
+            </DialogTitle>
+            <DialogDescription className="text-xs">
+              {e(profit ? "quickDescription" : "dialogDescription")}
+            </DialogDescription>
           </div>
         </div>
 
@@ -810,6 +828,7 @@ export function EstimateCalculatorDialog({
 
             {/* Results */}
             <div className="space-y-4" aria-live="polite">
+              {profit ? <PlanProfit {...profit} inputs={inputs} /> : null}
               <section className={cn("space-y-3 rounded-2xl p-4", SOFT[status])}>
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <p className="text-xs font-semibold tracking-wider uppercase opacity-80">

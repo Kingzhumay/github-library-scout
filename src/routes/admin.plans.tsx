@@ -19,7 +19,8 @@ import { planInput, type PlanRow } from "@/lib/admin-data";
 import { getSupabase } from "@/lib/supabase";
 import { PLAN_FEATURES, PlanFeatures } from "@/components/admin/PlanFeatures";
 import { PlansComparison } from "@/components/admin/PlansComparison";
-import { PlanProfit } from "@/components/admin/PlanProfit";
+import { EstimateCalculatorDialog } from "@/components/admin/EstimateCalculatorDialog";
+import type { CurrentUsageSnapshot } from "@/lib/estimate-calculator";
 import { useSubscriptionOptions } from "@/lib/income-queries";
 import { countLibrariesPerPlan } from "@/lib/plan-compare";
 import { PricePreview } from "@/components/admin/PlanPricePreview";
@@ -70,6 +71,20 @@ function Page() {
     [options.data, plans.data],
   );
 
+  // Today's numbers for the Quick comparison calculator: only what Settings → Free plan
+  // usage already cached (same query key, never fetched from here), else saved/default values.
+  const usage = useQuery<unknown>({ queryKey: ["platform-usage"], enabled: false });
+  const liveSnapshot = useMemo<CurrentUsageSnapshot | undefined>(() => {
+    const u = usage.data as { libraries?: unknown; students?: unknown; db_bytes?: unknown } | null;
+    if (!u || typeof u !== "object") return undefined;
+    return {
+      libraries: Number(u.libraries) || 0,
+      students: Number(u.students) || 0,
+      databaseMB: (Number(u.db_bytes) || 0) / 1024 / 1024,
+      r2StorageGB: 0,
+    };
+  }, [usage.data]);
+
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-start justify-between gap-4">
@@ -77,13 +92,21 @@ function Page() {
           <h1 className="text-2xl font-bold tracking-tight">{t("nav.plans")}</h1>
           <p className="text-muted-foreground mt-2 text-sm">{t("plans.subtitle")}</p>
         </div>
-        <Button
-          onClick={() => setCreating(true)}
-          className="bg-brand-gradient text-brand-foreground shadow-glow min-h-11 rounded-full px-5"
-        >
-          <Plus strokeWidth={1.75} aria-hidden />
-          {t("sa27.plan.new")}
-        </Button>
+        <div className="flex flex-wrap items-center gap-2">
+          {plans.data && plans.data.length > 0 ? (
+            <EstimateCalculatorDialog
+              liveSnapshot={liveSnapshot}
+              profit={{ plans: plans.data, counts }}
+            />
+          ) : null}
+          <Button
+            onClick={() => setCreating(true)}
+            className="bg-brand-gradient text-brand-foreground shadow-glow min-h-11 rounded-full px-5"
+          >
+            <Plus strokeWidth={1.75} aria-hidden />
+            {t("sa27.plan.new")}
+          </Button>
+        </div>
       </div>
       {plans.isLoading ? (
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3" aria-busy="true">
@@ -112,7 +135,6 @@ function Page() {
       ) : (
         <>
           <PlansComparison plans={plans.data!} counts={counts} />
-          <PlanProfit plans={plans.data!} counts={counts} />
           <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
             {plans.data!.map((plan) => (
               <li key={plan.id} className="bg-card shadow-soft flex flex-col gap-4 rounded-lg p-5">

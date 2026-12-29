@@ -1,9 +1,10 @@
-import { describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it } from "vitest";
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import "@/lib/i18n";
 import i18n from "i18next";
 import {
   DEFAULT_USD_TO_INR,
+  calculatorProfit,
   getPaidPlanNeed,
   normalizeUsdToInr,
   planProfit,
@@ -15,6 +16,7 @@ import {
   MAX_LIBRARIES,
 } from "@/lib/estimate-calculator";
 import { PlanProfit } from "@/components/admin/PlanProfit";
+import { EstimateCalculatorDialog } from "@/components/admin/EstimateCalculatorDialog";
 import type { PlanRow } from "@/lib/admin-data";
 import { en } from "@/locales/en";
 import { hi } from "@/locales/hi";
@@ -76,25 +78,53 @@ describe("Step 3.3: profit maths", () => {
   });
 });
 
-describe("Step 3.3: profit card on Plans", () => {
-  it("shows earnings and updates the paid-plan cost when the rate changes", async () => {
-    await act(() => i18n.changeLanguage("en"));
-    window.localStorage.clear();
-    render(<PlanProfit plans={plans as unknown as PlanRow[]} counts={counts} />);
-    expect(screen.getByTestId("plan-profit-earnings").textContent).toBe("₹2,200");
-    expect(screen.getByTestId("plan-profit-now").textContent).toBe("₹2,200");
-    fireEvent.change(screen.getByLabelText("1 USD in ₹ (you can change it)"), {
-      target: { value: "100" },
-    });
-    const cost = screen.getByTestId("plan-profit-paid-cost").textContent ?? "";
-    expect(cost === en.estimateCalc.rangePriceUsageOnly || /^₹[\d,]+ \(\$\d+\)$/.test(cost)).toBe(
-      true,
-    );
-    expect(window.localStorage.getItem("plan-profit-usd-inr:v1")).toBe("100");
-  });
-
-  it("waits for counts", async () => {
-    render(<PlanProfit plans={plans as unknown as PlanRow[]} counts={null} />);
-    expect(screen.queryByTestId("plan-profit-earnings")).toBeNull();
-  });
+beforeAll(() => {
+  // Radix Slider measures itself.
+  globalThis.ResizeObserver ??= class {
+    observe() {}
+    unobserve() {}
+    disconnect() {}
+  } as unknown as typeof ResizeObserver;
 });
+
+describe(
+  "Quick comparison calculator: profit for the calculator values",
+  { timeout: 20_000 },
+  () => {
+    const inputs = { ...createDefaultInputs(), libraries: 20 };
+
+    it("projects earnings from the average plan price and subtracts every paid plan needed", () => {
+      const small = calculatorProfit(plans, counts, inputs, 90);
+      expect(small.earningsNow).toBe(2200);
+      expect(small.projectedEarnings).toBe(Math.round((2200 / 6) * 20));
+      expect(small.costInr).toBe(Math.round(small.costUsd * 90));
+      expect(small.profit).toBe(small.projectedEarnings - small.costInr);
+
+      const big = { ...inputs, libraries: 5000, studentsPerLibrary: 1000, activeShare: 100 };
+      const peak = calculatorProfit(plans, counts, big, 100, "peak");
+      expect(peak.paidPlans).toContain("supabasePro");
+      expect(peak.costUsd).toBeGreaterThanOrEqual(25);
+      expect(peak.breakEven).toBe(Math.ceil(peak.costInr / (2200 / 6)));
+    });
+
+    it("opens from the Plans button with profit inside and updates on rate change", async () => {
+      await act(() => i18n.changeLanguage("en"));
+      window.localStorage.clear();
+      render(
+        <EstimateCalculatorDialog profit={{ plans: plans as unknown as PlanRow[], counts }} />,
+      );
+      fireEvent.click(screen.getByRole("button", { name: /Quick comparison calculator/ }));
+      expect(screen.getByTestId("plan-profit-earnings").textContent).toBe("₹2,200");
+      expect(screen.getByTestId("plan-profit-modes").children.length).toBe(4);
+      fireEvent.change(screen.getByLabelText("1 USD in ₹ (you can change it)"), {
+        target: { value: "100" },
+      });
+      expect(window.localStorage.getItem("plan-profit-usd-inr:v1")).toBe("100");
+    });
+
+    it("waits for counts", async () => {
+      render(<PlanProfit plans={plans as unknown as PlanRow[]} counts={null} inputs={inputs} />);
+      expect(screen.queryByTestId("plan-profit-earnings")).toBeNull();
+    });
+  },
+);
