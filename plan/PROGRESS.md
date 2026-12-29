@@ -3,17 +3,17 @@
 Rules: see `plan/README.md`. One mini-step per message. Tick ✅, move the pointer, save. Credits are **rough estimates** (Lovable charges by work done); write the real number in the table if the owner tells you (More options → Credits used).
 
 ## Current mini-step
-**6.1** — Migration: `library_versions` table + triggers + versions RPC + SQL test (Step 6, Load saving). Spec: `plan/SPEC-v5.md` → Step 6 ("Version counters"). Owner ko SQL Supabase mein chalana padega (migration file + steps likho).
+**6.2** — Phone cache + version check layer, first on owner **Students** (Step 6, Load saving). Spec: `plan/SPEC-v5.md` → Step 6. Uses 6.1 RPC `lp_library_versions()` (returns `{"students":N,...}`); same number = phone copy, higher = reload only that list, RPC missing / odd value = full reload (old behaviour) + "Database update needed" note.
 
-## ▶ Yahan se shuru karo (last update: 29 Dec 2026, 23:00 IST)
-- **Agla kaam:** mini-step **6.1** (upar "Current mini-step" dekho). Pehle `plan/README.md`, phir ye file, phir `plan/SPEC-v5.md` → Step 6.
-- **Code kahan hai:** GitHub `main`, last code commit = Step 5.2 (29 Dec 2026, ~23:00 IST).
-- **Checks at Step 5.2:** 64 test files / 405 tests pass (`npx vitest run --maxWorkers=3`), typecheck, build, lint on changed files 0.
+## ▶ Yahan se shuru karo (last update: 29 Dec 2026, 23:22 IST)
+- **Agla kaam:** mini-step **6.2** (upar "Current mini-step" dekho). Pehle `plan/README.md`, phir ye file, phir `plan/SPEC-v5.md` → Step 6.
+- **Code kahan hai:** GitHub `main`, last code commit = Step 6.1 (29 Dec 2026, ~23:22 IST).
+- **Checks at Step 6.1:** 64 test files / 405 tests pass + 11 SQL test files pass on a local Postgres 18 with all migrations (`npx vitest run --maxWorkers=3`), typecheck, build, lint on changed files 0.
 - **Aage ka order (ek message = ek mini-step):**
 
 | # | Mini-step | Andaza credits |
 |---|---|---|
-| 1 | 6.1 → 6.7 Load saving (sabse bada aur zaroori; 6.1 = 2–4) | 14–24 |
+| 1 | 6.2 → 6.7 Load saving (sabse bada aur zaroori; 6.2 = 2–4) | 12–20 |
 | 2 | 7.x → 11.x Push/cron, student login, booking, QR, attendance | upar ki table dekho |
 
 ## Known limits (jaan-boojh kar, by design)
@@ -23,9 +23,10 @@ Rules: see `plan/README.md`. One mini-step per message. Tick ✅, move the point
 - **3.3 / 3.3b Quick comparison calculator (Plans):** profit ab alag card nahi, Plans par **New plan ke bagal ka button** hai jo poora Estimate calculator + "Library kamai aur asli profit" ek popup mein kholta hai. "Aaj" ke live numbers sirf tab aate hain jab is session mein Settings → Free plan usage khula ho (cache `platform-usage`, Plans se fetch nahi); warna saved / default values. Kamai = (aaj ki kamai ÷ paying libraries) × calculator libraries. Kharcha = har zaroori paid plan ka base price jod kar (Supabase Pro $25 + Workers Paid $5), extra usage nahi; R2 pay-as-you-go ka kharcha shamil nahi. USD→INR default ₹93.6 (29 Dec 2026), badal sakte ho, isi phone par yaad rehta hai.
 - **5.1 Saved monthly summary:** `platform_settings` key `growth_summary` (JSON, Super Admin only, **no migration**). **"Left" ka matlab:** library jiska plan us mahine khatam hua aur aaj tak renew nahi hua, ya jo us mahine recycle bin mein gayi (dono mein jo pehle ho, ek library ek hi baar). **New** = us mahine bani library (recycle bin wali bhi). **Earnings** = UPI + cash entries, `created_at` ke IST mahine se (Income cards wala hi rule). Past months **freeze** ho jaate hain: mahina khatam hone ke baad ek aakhri baar bante hain, phir kabhi nahi. Isliye purani entry baad mein edit/delete ho, ya purane mahine mein band hui library baad mein renew ho, to purana mahina **nahi badlega** (spec rule). Current month din mein max ek baar banta hai (ya Refresh par), to aaj ki nayi entry graph mein Refresh dabane tak / kal tak nahi dikhegi. Saved value kharab / purani version ho to poora dobara banta hai.
 - **5.2 Growth graph:** Super Admin → Income par card, sirf 5.1 ka saved summary dikhata hai. Default 12 mahine (6 / 12 / All). Totals (nayi, chali gayi, net, kamai) sirf dikhaye gaye mahino ke. Chali gayi library ki purani kamai **uske mahino mein rehti hai** (kuch delete nahi hota). Refresh sirf is mahine ko dobara banata hai; purane mahine nahi badalte.
+- **6.1 Version counters:** ek SQL statement = +1 per library per list (row ke hisaab se nahi), to 20 seats ek saath add = +1. `refunds` → "payments" version. Freeze bookings ki end date badalta hai, isliye "bookings" bump hota hai. `branches` / `organizations` (library naam, seats count, plan) track **nahi** — wo Step 6.2/6.3 mein pehle jaise load honge. Attendance Step 10 mein judega. Migration chalne se pehle ke badlav gine nahi jaate (sab 0 se shuru) — koi dikkat nahi, kyunki phone par pehli baar poori list aayegi.
 
 ## Owner ideas (spec mein abhi nahi — owner "haan" bole tab plan mein daalo)
-- **29 Dec 2026 — Library Freeze section:** jo library ~3 mahine se pay nahi kar rahi, wo "Frozen" section mein jaaye. Uska poora data (library + students + bookings + payments …) backup ho kar **Cloudflare R2** par save ho, aur Supabase se hata diya jaaye (Supabase par load na pade). Library wapis pay kare to **Unfreeze** = R2 se data wapis Supabase mein, phir students add/edit/remove sab normal. Super Admin ke liye ek button se poori library ka backup / restore / import bhi. Pehle se hai: Step 14A backup (JSON download), 14C restore (sirf missing rows), recycle bin. Ye naya kaam hai (R2 write, chunked Worker jobs — 10 ms CPU / 50 calls limit, unfreeze par restore, growth summary mein frozen ko "left" maana jaaye ya nahi). Andaza **6–10 credits**, 4–5 mini-steps (Step 6 ke baad, Step 11 archive ke saath fit hota hai). Growth graph par asar nahi: purani kamai purane mahino mein waise hi rahegi.
+- **29 Dec 2026 — Library Freeze section** (owner ne 29 Dec ko neeche add karne ko kaha → **Step 12** dekho, file ke end mein): jo library ~3 mahine se pay nahi kar rahi, wo "Frozen" section mein jaaye. Uska poora data (library + students + bookings + payments …) backup ho kar **Cloudflare R2** par save ho, aur Supabase se hata diya jaaye (Supabase par load na pade). Library wapis pay kare to **Unfreeze** = R2 se data wapis Supabase mein, phir students add/edit/remove sab normal. Super Admin ke liye ek button se poori library ka backup / restore / import bhi. Pehle se hai: Step 14A backup (JSON download), 14C restore (sirf missing rows), recycle bin. Ye naya kaam hai (R2 write, chunked Worker jobs — 10 ms CPU / 50 calls limit, unfreeze par restore, growth summary mein frozen ko "left" maana jaaye ya nahi). Andaza **6–10 credits**, 4–5 mini-steps (Step 6 ke baad, Step 11 archive ke saath fit hota hai). Growth graph par asar nahi: purani kamai purane mahino mein waise hi rahegi.
 
 ## Session log (date + time, IST)
 | Date | Time | Commit | Kya hua |
@@ -43,7 +44,8 @@ Rules: see `plan/README.md`. One mini-step per message. Tick ✅, move the point
 | 29 Dec 2026 | 21:29 | `923b2a0` | 3.3b Owner fix: profit + calculator ek **Quick comparison calculator** button mein (New plan ke bagal) |
 | 29 Dec 2026 | 22:21 | `8a8dbc8` | 4.1 Renewal reminder days (Super Admin setting, default 7) |
 | 29 Dec 2026 | 22:40 | `c0ca6af` | 5.1 Saved monthly growth summary (logic + save, graph 5.2 mein) |
-| 29 Dec 2026 | 23:00 | (ye commit) | 5.2 Growth graph on Income + Refresh + Last updated |
+| 29 Dec 2026 | 23:00 | `a2e31ea` | 5.2 Growth graph on Income + Refresh + Last updated |
+| 29 Dec 2026 | 23:22 | (ye commit) | 6.1 library_versions migration + SQL test; Step 12 (Freeze) plan file ke end mein |
 
 ## Work in progress
 None.
@@ -52,7 +54,7 @@ None.
 - Phone par check karo (live login se abhi kisi ne nahi dekha): Settings → Free plan usage → Estimate System Calculator (1.1–1.4); Settings → Free plan usage kholne ke baad dashboard banner (2.1); Plans page ki comparison table (3.1); Plans → Edit plan popup ka "Kamai ka preview" (3.2); Plans → **Quick comparison calculator** button (3.3b: libraries / students / active users / Normal-Medium-Peak badlo, Supabase + Cloudflare red bars aur kamai / asli profit saath mein). Kuch galat lage to yahan likho.
 - 4.1: Settings → **Renewal reminder** mein 3 / 7 / 15 din dabao (ya koi number 1–90 likh kar Save), phir Libraries par "Expiring in N days" filter ka naam aur list check karo.
 - 5.2: Super Admin → **Income** kholo → "Har mahine library growth" card: graph dikhe, 6 / 12 / All dabao, **Refresh** dabao aur "Last updated" time badle. Phone + dark mode mein dekho. Freeze idea ke liye haan / na batao (upar "Owner ideas").
-- Database / SQL: abhi kuch nahi.
+- **6.1 — SQL chalana hai (zaroori, 6.2 se pehle):** Supabase → SQL Editor → `supabase/migrations/20261229230000_library_versions.sql` ka poora text paste karke **Run**. Phir ek naya query: `NOTIFY pgrst, 'reload schema';` → Run. Dobara chalane se kuch nahi bigadta. Check (optional): `select public.lp_library_versions('<kisi library ki id>');` Super Admin login wale SQL Editor se nahi chalega (wahan auth.uid() khaali hai) — isliye check app 6.2 mein karega. Test file `supabase/tests/library_versions.test.sql` sirf throwaway database ke liye hai, live par mat chalao.
 
 ## Credit estimate (rough)
 48 mini-steps, about **92.5–159 credits** in total. Steps 1–5 are small (≈ 13–24); Steps 6–11 are the big ones. Fixing bugs from live testing is extra.
@@ -92,7 +94,7 @@ None.
 ## Step 6 — Load saving  (≈ 14–24 credits)
 | # | Mini-step | Est. credits | Status | Date | Real credits | Result / tests / files |
 |---|---|---|---|---|---|---|
-| 6.1 | Migration: library_versions table + triggers + versions RPC + SQL test | 2–4 | ⬜ | | | |
+| 6.1 | Migration: library_versions table + triggers + versions RPC + SQL test | 2–4 | ✅ | 29 Dec 2026 | | New migration `supabase/migrations/20261229230000_library_versions.sql` (idempotent): table `library_versions (org_id, table_name, version, updated_at)` PK (org_id, table_name), FK org on delete cascade, check on the 8 list names; RLS read = Super Admin or own `my_org_id()`, no write grants. `lp_bump_versions` (security definer, orgs sorted, skips deleted library) + statement-level trigger `trg_lp_version` with transition tables (`lp_version_ins/upd/del`) on students, bookings, payments, refunds (→ payments), seats, shifts, fee_plans, expenses, waitlist; update bumps old and new library when a row moves. RPC `lp_library_versions(p_org default null) → jsonb` all 8 lists (missing = 0), own library only, Super Admin any, signed-out / anon refused. SQL test `supabase/tests/library_versions.test.sql` (32 checks: one statement = +1, 0-row update no bump, move bumps both, freeze/refund, owner insert via RLS bumps, owner can't write/reset/call bump/read other library, super admin, anon, delete library forever). Checks: fresh local Postgres 18 + Supabase auth shim, all migrations (new one run twice), **all 11 SQL test files pass**; app: typecheck, full suite 64 files / 405 tests, build (no app code changed). **Owner must run the SQL** (Owner to-do). |
 | 6.2 | Phone cache + version check layer, first on owner Students | 2–4 | ⬜ | | | |
 | 6.3 | Same layer on all other owner/staff lists | 2–4 | ⬜ | | | |
 | 6.4 | Replace live-sync.ts, remove Realtime (new migration), keep lock-opens behaviour | 2–3 | ⬜ | | | |
@@ -151,3 +153,16 @@ None.
 | 11.7 | Attendance % in student record + monthly report | 1–2 | ⬜ | | | |
 
 Status: ⬜ not started · 🟡 in progress · ✅ done · ⏸ waiting for owner
+
+## Step 12 — Library Freeze + full library backup / restore  (≈ 7–11 credits) — owner idea, 29 Dec 2026
+Owner ne kaha (29 Dec 2026): jo library ~3 mahine se pay nahi kar rahi, wo **Frozen** section mein jaaye. Uska poora data (library + students + bookings + payments …) backup ho kar **Cloudflare R2** par save ho, aur Supabase se hata diya jaaye (Supabase par load na pade). Library wapis pay kare to **Unfreeze** = R2 se data wapis Supabase mein, phir students add / edit / remove sab normal. Super Admin ke liye **ek button** se poori library ka backup / restore / import (students ke saath).
+Pehle se hai: Step 14A backup (JSON file download), 14C restore (sirf **missing** rows wapis daalta hai, purani rows nahi badalta), recycle bin. Isliye freeze / unfreeze alag banana padega.
+Kab: Step 6 ke baad (R2 + chunked Worker jobs Step 7 / 11 jaisa). Growth graph (Step 5) par asar nahi: purani kamai purane mahino mein rehti hai. **Pehle 12.1 mein spec likho aur owner se haan lo.**
+
+| # | Mini-step | Est. credits | Status | Date | Real credits | Result / tests / files |
+|---|---|---|---|---|---|---|
+| 12.1 | Spec in `plan/SPEC-v5.md`: kab freeze (3 mahine? Super Admin button ya auto), kya R2 mein jaata hai (photos already R2), frozen library ka login / lock screen, growth summary mein frozen = "left"?, unfreeze kaun karta hai | 0.5–1 | ⬜ | | | |
+| 12.2 | Freeze job: library ka poora data R2 par ek file (chunked Worker, ≤10 ms CPU / ≤50 calls), file verify (count + checksum) | 2–3 | ⬜ | | | |
+| 12.3 | Verify ke baad hi Supabase se data hatana + Super Admin **Frozen** section (list, size, freeze date) | 1–2 | ⬜ | | | |
+| 12.4 | Unfreeze: payment ke baad R2 se wapis Supabase (same ids, receipts, invoice numbers), phir normal add / edit / remove | 2–3 | ⬜ | | | |
+| 12.5 | Super Admin ek button: poori library backup / restore / import (replace mode, students ke saath) + SQL test | 1.5–2 | ⬜ | | | |
