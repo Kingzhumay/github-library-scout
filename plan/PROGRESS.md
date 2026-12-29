@@ -28,6 +28,8 @@ Rules: see `plan/README.md`. One mini-step per message. Tick ✅, move the point
 ## Owner ideas (spec mein abhi nahi — owner "haan" bole tab plan mein daalo)
 - **29 Dec 2026 — Library Freeze section** (owner ne 29 Dec ko neeche add karne ko kaha → **Step 12** dekho, file ke end mein): jo library ~3 mahine se pay nahi kar rahi, wo "Frozen" section mein jaaye. Uska poora data (library + students + bookings + payments …) backup ho kar **Cloudflare R2** par save ho, aur Supabase se hata diya jaaye (Supabase par load na pade). Library wapis pay kare to **Unfreeze** = R2 se data wapis Supabase mein, phir students add/edit/remove sab normal. Super Admin ke liye ek button se poori library ka backup / restore / import bhi. Pehle se hai: Step 14A backup (JSON download), 14C restore (sirf missing rows), recycle bin. Ye naya kaam hai (R2 write, chunked Worker jobs — 10 ms CPU / 50 calls limit, unfreeze par restore, growth summary mein frozen ko "left" maana jaaye ya nahi). Andaza **6–10 credits**, 4–5 mini-steps (Step 6 ke baad, Step 11 archive ke saath fit hota hai). Growth graph par asar nahi: purani kamai purane mahino mein waise hi rahegi.
 
+- **30 Dec 2026 — Library naam + unique library code** (owner ne 30 Dec ko add karne ko kaha → **Step 13** dekho, file ke end mein): owner khud apni library ka naam badal sake (jo invoice, receipt, price list, header sab jagah dikhe), aur har library ka ek unique serial code ho jisse Super Admin library search kar sake aur uska data nikaal sake.
+
 ## Session log (date + time, IST)
 | Date | Time | Commit | Kya hua |
 |---|---|---|---|
@@ -166,3 +168,15 @@ Kab: Step 6 ke baad (R2 + chunked Worker jobs Step 7 / 11 jaisa). Growth graph (
 | 12.3 | Verify ke baad hi Supabase se data hatana + Super Admin **Frozen** section (list, size, freeze date) | 1–2 | ⬜ | | | |
 | 12.4 | Unfreeze: payment ke baad R2 se wapis Supabase (same ids, receipts, invoice numbers), phir normal add / edit / remove | 2–3 | ⬜ | | | |
 | 12.5 | Super Admin ek button: poori library backup / restore / import (replace mode, students ke saath) + SQL test | 1.5–2 | ⬜ | | | |
+
+## Step 13 — Library name by owner + unique library code  (≈ 3–6 credits) — owner idea, 30 Dec 2026
+Owner ne kaha (30 Dec 2026): jaise library banegi, owner **khud apni library ka naam badal paye** (apna naam daal sake), aur wahi naam **invoice / receipt / price list / header** sab jagah aaye. Aur **har library ka ek unique code** ho (serial number jaisa, e.g. `LP-0001`), jisse Super Admin library **search** kar sake aur us library ka **data nikaal** sake.
+Abhi kya hai (code dekh kar, 30 Dec 2026): owner Settings mein sirf **branch** ka naam badal sakta hai (jaise "Main Branch"). **Library** ka naam (`organizations.name`) Super Admin banata hai; invoice PDF par library naam + branch naam dono chhapte hain. Har branch ka ek number `branches.branch_no` hai (invoice prefix `LIB<branch_no>`), par **library (organization) ka koi code nahi** hai.
+Kab: Step 6 ke baad, Step 12 se pehle ya saath (chhota kaam). **Pehle 13.1 mein spec likho aur owner se haan lo.**
+
+| # | Mini-step | Est. credits | Status | Date | Real credits | Result / tests / files |
+|---|---|---|---|---|---|---|
+| 13.1 | Spec in `plan/SPEC-v5.md`: naam ki limit (2–80 letters), kitni baar badal sakte, purane invoices par purana naam rahe ya naya; code ka format (`LP-0001`), kabhi na badle, delete ke baad dobara use na ho | 0.5 | ⬜ | | | |
+| 13.2 | Migration + SQL test: `organizations.library_code` (unique, auto serial, purani libraries ko bhi code mile) + owner apni library ka naam badal sake (RPC, sirf apni library, audit log) | 1–2 | ⬜ | | | |
+| 13.3 | Owner Settings: "Library name" edit; header, invoice PDF, receipt message, price list mein naya naam; code bhi Settings mein dikhe | 1–2 | ⬜ | | | |
+| 13.4 | Super Admin: Libraries list mein code dikhe, code / naam / phone se search, code se library kholo + uska backup (existing 14A) nikaalo | 0.5–1.5 | ⬜ | | | |
