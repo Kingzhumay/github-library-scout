@@ -3,26 +3,26 @@
 Rules: see `plan/README.md`. One mini-step per message. Tick ✅, move the pointer, save. Credits are **rough estimates** (Lovable charges by work done); write the real number in the table if the owner tells you (More options → Credits used).
 
 ## Current mini-step
-**5.1** — Saved monthly summary (Step 5, Growth dashboard). Spec: `plan/SPEC-v5.md` → Step 5. Build the Super Admin monthly summary (new libraries, libraries that left, earnings) once and keep it saved; rebuild only the current month, past months never change, no recalculation on every open. Pure helper + tests first; graph comes in 5.2.
+**5.2** — Monthly graph: new libraries, libraries that left, earnings (Step 5, Growth dashboard). Spec: `plan/SPEC-v5.md` → Step 5. Super Admin → Income par graph jo **5.1 ka saved summary** (`useGrowthSummary()` in `src/lib/growth-summary-queries.ts`) padhta hai — naya hisaab nahi. Saath mein ek **Refresh** button (`refresh()` = is mahine ko abhi dobara banao) aur "Last updated" (`summary.builtAt`, IST). 3 languages, phone-first, dark mode.
 
-## ▶ Yahan se shuru karo (last update: 29 Dec 2026, 22:21 IST)
-- **Agla kaam:** mini-step **5.1** (upar "Current mini-step" dekho). Pehle `plan/README.md`, phir ye file, phir `plan/SPEC-v5.md` → Step 5.
-- **Code kahan hai:** GitHub `main`, last code commit = Step 4.1 (29 Dec 2026, ~22:21 IST).
-- **Checks at Step 4.1:** 62 test files / 386 tests pass (`npx vitest run --maxWorkers=3`), typecheck, build, lint on changed files 0.
+## ▶ Yahan se shuru karo (last update: 29 Dec 2026, 22:40 IST)
+- **Agla kaam:** mini-step **5.2** (upar "Current mini-step" dekho). Pehle `plan/README.md`, phir ye file, phir `plan/SPEC-v5.md` → Step 5.
+- **Code kahan hai:** GitHub `main`, last code commit = Step 5.1 (29 Dec 2026, ~22:40 IST).
+- **Checks at Step 5.1:** 63 test files / 399 tests pass (`npx vitest run --maxWorkers=3`), typecheck, build, lint on changed files 0.
 - **Aage ka order (ek message = ek mini-step):**
 
 | # | Mini-step | Andaza credits |
 |---|---|---|
-| 1 | 5.1 Saved monthly summary + tests | 2–3 |
-| 2 | 5.2 Monthly graph: new libraries, left, earnings | 1–2 |
-| 3 | 6.1 → 6.7 Load saving (sabse bada aur zaroori) | 14–24 |
-| 4 | 7.x → 11.x Push/cron, student login, booking, QR, attendance | upar ki table dekho |
+| 1 | 5.2 Monthly graph: new libraries, left, earnings (+ Refresh) | 1–2 |
+| 2 | 6.1 → 6.7 Load saving (sabse bada aur zaroori) | 14–24 |
+| 3 | 7.x → 11.x Push/cron, student login, booking, QR, attendance | upar ki table dekho |
 
 ## Known limits (jaan-boojh kar, by design)
 - **2.1 Usage alert banner:** dashboard par koi naya server call nahi karta. Sirf pehle se load hua data (React Query cache `platform-usage` + `platform-usage-meters`) padhta hai. Isliye banner **tabhi dikhega jab is session mein Settings → Free plan usage ek baar khul chuka ho.** Roz apne-aap alert ke liye Step 7.5 (daily usage-alert push) hai.
 - **3.1 Plans comparison table:** har plan ki libraries ginne ke liye Income wali purani cached list (`useSubscriptionOptions`, key `["income","options"]`, 5 min) use karti hai. Agar wo list pehle se load nahi hai, to Plans page par **ek chhota read hota hai (~75 rows)**. Naya call type nahi.
 - **3.2 Earnings preview:** sirf browser maths, koi call nahi. "X libraries" default = us plan par abhi ki libraries (3.1 wala count); New plan mein purana price nahi dikhta.
 - **3.3 / 3.3b Quick comparison calculator (Plans):** profit ab alag card nahi, Plans par **New plan ke bagal ka button** hai jo poora Estimate calculator + "Library kamai aur asli profit" ek popup mein kholta hai. "Aaj" ke live numbers sirf tab aate hain jab is session mein Settings → Free plan usage khula ho (cache `platform-usage`, Plans se fetch nahi); warna saved / default values. Kamai = (aaj ki kamai ÷ paying libraries) × calculator libraries. Kharcha = har zaroori paid plan ka base price jod kar (Supabase Pro $25 + Workers Paid $5), extra usage nahi; R2 pay-as-you-go ka kharcha shamil nahi. USD→INR default ₹93.6 (29 Dec 2026), badal sakte ho, isi phone par yaad rehta hai.
+- **5.1 Saved monthly summary:** `platform_settings` key `growth_summary` (JSON, Super Admin only, **no migration**). **"Left" ka matlab:** library jiska plan us mahine khatam hua aur aaj tak renew nahi hua, ya jo us mahine recycle bin mein gayi (dono mein jo pehle ho, ek library ek hi baar). **New** = us mahine bani library (recycle bin wali bhi). **Earnings** = UPI + cash entries, `created_at` ke IST mahine se (Income cards wala hi rule). Past months **freeze** ho jaate hain: mahina khatam hone ke baad ek aakhri baar bante hain, phir kabhi nahi. Isliye purani entry baad mein edit/delete ho, ya purane mahine mein band hui library baad mein renew ho, to purana mahina **nahi badlega** (spec rule). Current month din mein max ek baar banta hai (ya Refresh par), to aaj ki nayi entry graph mein Refresh dabane tak / kal tak nahi dikhegi. Saved value kharab / purani version ho to poora dobara banta hai.
 
 ## Session log (date + time, IST)
 | Date | Time | Commit | Kya hua |
@@ -38,7 +38,8 @@ Rules: see `plan/README.md`. One mini-step per message. Tick ✅, move the point
 | 29 Dec 2026 | 21:00 | `071f13f` | Ye "Yahan se shuru karo", known limits aur session log likha |
 | 29 Dec 2026 | 21:15 | `49ba085` | 3.3 Real profit + paid-plan cost (USD→INR) + break-even |
 | 29 Dec 2026 | 21:29 | `923b2a0` | 3.3b Owner fix: profit + calculator ek **Quick comparison calculator** button mein (New plan ke bagal) |
-| 29 Dec 2026 | 22:21 | (ye commit) | 4.1 Renewal reminder days (Super Admin setting, default 7) |
+| 29 Dec 2026 | 22:21 | `8a8dbc8` | 4.1 Renewal reminder days (Super Admin setting, default 7) |
+| 29 Dec 2026 | 22:40 | (ye commit) | 5.1 Saved monthly growth summary (logic + save, graph 5.2 mein) |
 
 ## Work in progress
 None.
@@ -46,6 +47,7 @@ None.
 ## Owner to-do (things only the owner can do)
 - Phone par check karo (live login se abhi kisi ne nahi dekha): Settings → Free plan usage → Estimate System Calculator (1.1–1.4); Settings → Free plan usage kholne ke baad dashboard banner (2.1); Plans page ki comparison table (3.1); Plans → Edit plan popup ka "Kamai ka preview" (3.2); Plans → **Quick comparison calculator** button (3.3b: libraries / students / active users / Normal-Medium-Peak badlo, Supabase + Cloudflare red bars aur kamai / asli profit saath mein). Kuch galat lage to yahan likho.
 - 4.1: Settings → **Renewal reminder** mein 3 / 7 / 15 din dabao (ya koi number 1–90 likh kar Save), phir Libraries par "Expiring in N days" filter ka naam aur list check karo.
+- 5.1: kuch check karne ko nahi (screen 5.2 mein aayegi).
 - Database / SQL: abhi kuch nahi.
 
 ## Credit estimate (rough)
@@ -80,7 +82,7 @@ None.
 ## Step 5 — Growth dashboard  (≈ 3–5 credits)
 | # | Mini-step | Est. credits | Status | Date | Real credits | Result / tests / files |
 |---|---|---|---|---|---|---|
-| 5.1 | Saved monthly summary (rebuild only current month) + tests | 2–3 | ⬜ | | | |
+| 5.1 | Saved monthly summary (rebuild only current month) + tests | 2–3 | ✅ | 29 Dec 2026 | | New `src/lib/growth-summary.ts` (pure): `GrowthMonth` {month, newLibraries, left, earnings}, `parseGrowthSummary` (odd / old version / gaps / future month → null = full rebuild), `growthRebuildPlan` (built today → use saved; else rebuild from the month of the last build; Refresh = force), `buildGrowthMonths`, `leftMonth` (earlier of plan-end-not-renewed and recycle bin), `firstDataMonth`, `mergeGrowthSummary` (frozen months kept), max 120 months. New `src/lib/growth-summary-queries.ts`: `loadGrowthSummary(client, {now, force})` reads `platform_settings.growth_summary`; rebuild = organizations (id, created_at, plan_expiry, deleted_at; fallback without deleted_at) + plan_history (mode, amount, created_at, only upi/cash, only from the rebuild month, pages of 1000), then upsert (is_public false, Super Admin RLS); save failure still returns the summary (`saved: false`). Hook `useGrowthSummary()` (key `["growth-summary"]`, 5 min) + `refresh()`. **Not on any screen yet** (5.2). No migration, no new text. Test `src/test/growth-summary.test.ts` (13, incl. fake-client checks: built today = 1 read only; older build reads only from the unfinished month; nothing saved = build all). Checks: full suite 63 files / 399 tests (`--maxWorkers=3`), typecheck, build, lint on changed files 0. Load: see NEXT_PROMPT.md. |
 | 5.2 | Monthly graph: new libraries, left, earnings | 1–2 | ⬜ | | | |
 
 ## Step 6 — Load saving  (≈ 14–24 credits)
