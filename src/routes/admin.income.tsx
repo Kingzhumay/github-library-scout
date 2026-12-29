@@ -53,6 +53,7 @@ import { NeedsMigration, lastYms, monthTotal, usePlatformExpenses } from "@/lib/
 import { IncomeMeter } from "@/components/charts/IncomeMeter";
 import { CHART_COLORS, Donut, IncomeSpentChart } from "@/components/charts/MoneyCharts";
 import { averageOr } from "@/lib/meter-helpers";
+import { GrowthChart } from "@/components/admin/GrowthChart";
 
 export const Route = createFileRoute("/admin/income")({
   head: () => ({
@@ -385,6 +386,8 @@ function Page() {
           </div>
         </section>
       )}
+
+      <GrowthChart />
 
       {!stats.isLoading && !stats.isError && (
         <section className="grid gap-3 lg:grid-cols-2">

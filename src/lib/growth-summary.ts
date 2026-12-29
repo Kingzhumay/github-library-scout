@@ -205,3 +205,41 @@ export function mergeGrowthSummary(
     months: [...kept, ...gap, ...rebuilt].slice(-GROWTH_MAX_MONTHS),
   };
 }
+
+/* ---------- Step 5.2: what the graph on Super Admin → Income shows ---------- */
+
+/** How many months the graph shows at once. "all" = every saved month (max 120). */
+export type GrowthRange = 6 | 12 | "all";
+
+/** Last `range` months of the saved summary (oldest first). Never more than what is saved. */
+export function growthWindow(months: GrowthMonth[], range: GrowthRange): GrowthMonth[] {
+  if (range === "all") return months.slice(-GROWTH_MAX_MONTHS);
+  return months.slice(-range);
+}
+
+/** Totals for the months on screen. net = new − left (can be negative). */
+export function growthTotals(months: GrowthMonth[]) {
+  const t = { newLibraries: 0, left: 0, net: 0, earnings: 0 };
+  for (const m of months) {
+    t.newLibraries += m.newLibraries;
+    t.left += m.left;
+    t.earnings += m.earnings;
+  }
+  t.net = t.newLibraries - t.left;
+  return t;
+}
+
+/** "Last updated" text in India time, e.g. "29 Dec 2026, 10:52 pm". Bad / missing → null. */
+export function formatBuiltAt(iso: string | null | undefined, lang = "en"): string | null {
+  if (!iso) return null;
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return null;
+  return d.toLocaleString(lang === "hi" ? "hi-IN" : "en-IN", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+    timeZone: "Asia/Kolkata",
+  });
+}
