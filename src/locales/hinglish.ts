@@ -2711,6 +2711,13 @@ export const hinglish: Translation = {
       failed: "Save nahi hua. Phir try karo.",
     },
   },
+  usageAlert: {
+    amberTitle: "Free plan ka usage 70% paar",
+    redTitle: "Free plan lagbhag full: ek meter 90% paar",
+    list: "{{list}}. Full hone se pehle paid plan ki taiyari karo.",
+    open: "Free plan usage kholo",
+  },
+
   usage: {
     title: "Free plan usage",
     db: "Database (Supabase Free 500 MB)",

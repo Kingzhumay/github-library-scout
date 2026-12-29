@@ -2704,6 +2704,13 @@ export const en = {
       failed: "Could not save. Try again.",
     },
   },
+  usageAlert: {
+    amberTitle: "Free plan usage crossed 70%",
+    redTitle: "Free plan almost full: a meter crossed 90%",
+    list: "{{list}}. Plan the paid plan before it fills up.",
+    open: "Open Free plan usage",
+  },
+
   usage: {
     title: "Free plan usage",
     db: "Database (Supabase Free 500 MB)",

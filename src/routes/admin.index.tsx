@@ -49,6 +49,7 @@ import { getSupabase } from "@/lib/supabase";
 import { cn } from "@/lib/utils";
 import { ReceivingButton } from "@/components/admin/ReceivingButton";
 import { ExpectedRenewalsButton } from "@/components/admin/ExpectedRenewalsButton";
+import { UsageAlertBanner } from "@/components/admin/UsageAlertBanner";
 import { LibraryNoteDialog } from "@/components/admin/LibraryNoteDialog";
 import {
   EXPIRING_DAYS,
@@ -398,6 +399,8 @@ function Page() {
 
   return (
     <div className="space-y-6">
+      {/* Step 2.1: free-plan usage alert (70% amber / 90% red), cached meters only. */}
+      <UsageAlertBanner />
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="min-w-0">
           <h1 className="text-2xl font-bold tracking-tight">{t("nav.libraries")}</h1>

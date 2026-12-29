@@ -3,7 +3,7 @@
 Rules: see `plan/README.md`. One mini-step per message. Tick ✅, move the pointer, save. Credits are **rough estimates** (Lovable charges by work done); write the real number in the table if the owner tells you (More options → Credits used).
 
 ## Current mini-step
-**2.1** — Usage alerts 70% / 90% banner on the Super Admin dashboard (Step 2). Spec: `plan/SPEC-v5.md` → Step 2. Banner at the top when any free-plan meter crosses 70% (amber) or 90% (red), using meter data that is already loaded. **No extra calls**, no push (push comes in Step 7). 3 languages + tests.
+**3.1** — Plans comparison table with library count per plan (Step 3). Spec: `plan/SPEC-v5.md` → Step 3 ("Comparison table"). Super Admin → Plans: all plans side by side with price, duration, features, limits and how many libraries are on each plan now. All maths in the browser from data already loaded (zero load). 3 languages + tests.
 
 ## Work in progress
 None.
@@ -25,7 +25,7 @@ None yet.
 ## Step 2 — Usage alerts 70% / 90%  (≈ 1–2 credits)
 | # | Mini-step | Est. credits | Status | Date | Real credits | Result / tests / files |
 |---|---|---|---|---|---|---|
-| 2.1 | Banner on Super Admin dashboard from already-loaded meters | 1–2 | ⬜ | | | |
+| 2.1 | Banner on Super Admin dashboard from already-loaded meters | 1–2 | ✅ | 29 Dec 2026 | | Pure `getUsageAlert` / `alertLevel` in new `src/lib/usage-alerts.ts` (70% amber, 90% red; DB size + every live meter with a limit; skips CPU-error count and failed sources; sorted by %). New `src/components/admin/UsageAlertBanner.tsx` at top of Super Admin dashboard (`admin.index.tsx`): reads only cached queries `platform-usage` + `platform-usage-meters` with `skipToken` = **zero extra calls**; shows meters + % and link "Open Free plan usage". Note: banner appears after Settings → Free plan usage has loaded the meters in this app session (no fetch on dashboard, by spec). Keys `usageAlert.*` in 3 locales. Test `src/test/usage-alerts.test.tsx` (7, incl. no-fetch check). Checks: full suite 59 files / 366 tests (`--maxWorkers=3`), typecheck, build, lint on changed files 0. Done by chat agent, pushed directly. Phone check by owner baaki. |
 
 ## Step 3 — Plans comparison, earnings, profit, break-even  (≈ 3–6 credits)
 | # | Mini-step | Est. credits | Status | Date | Real credits | Result / tests / files |
