@@ -1,3 +1,4 @@
+import { useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { useTranslation } from "react-i18next";
@@ -7,7 +8,10 @@ import { getSupabase } from "@/lib/supabase";
 import { isMissingFunction } from "@/lib/db-errors";
 import { formatDateTimeIST } from "@/lib/income-helpers";
 import { getUsageMeters } from "@/lib/usage-meters.functions";
+import { EstimateCalculatorDialog } from "@/components/admin/EstimateCalculatorDialog";
+import type { CurrentUsageSnapshot } from "@/lib/estimate-calculator";
 import {
+  FREE_DB_BYTES,
   daysUntil,
   formatMeterValue,
   hoursUntil,
@@ -16,8 +20,8 @@ import {
   type SourceResult,
 } from "@/lib/usage-meters";
 
-/** Supabase Free database limit. Egress (5 GB/month) can't be read from SQL. */
-export const FREE_DB_BYTES = 500 * 1024 * 1024;
+/** Supabase Free database limit (lives in usage-meters.ts). Egress can't be read from SQL. */
+export { FREE_DB_BYTES };
 export const WARN_PCT = 70;
 
 export function usagePercent(bytes: number, limit = FREE_DB_BYTES): number {
@@ -185,25 +189,45 @@ export function UsageCard() {
       (r) => r?.status === "ok" && r.meters.some((m) => meterPercent(m.used, m.limit) >= WARN_PCT),
     );
 
+  const r2Bytes =
+    meters?.cloudflare.status === "ok"
+      ? (meters.cloudflare.meters.find((m) => m.id === "cf_r2_storage")?.used ?? 0)
+      : 0;
+  const liveSnapshot = useMemo<CurrentUsageSnapshot | undefined>(
+    () =>
+      u
+        ? {
+            libraries: Number(u.libraries) || 0,
+            students: Number(u.students) || 0,
+            databaseMB: dbBytes / 1024 / 1024,
+            r2StorageGB: r2Bytes / 1024 ** 3,
+          }
+        : undefined,
+    [u, dbBytes, r2Bytes],
+  );
+
   return (
     <section>
       <div className="mb-2 flex items-center justify-between px-1">
         <h2 className="text-muted-foreground text-xs font-semibold tracking-wider uppercase">
           {t("usage.title")}
         </h2>
-        <button
-          type="button"
-          onClick={() => {
-            void q.refetch();
-            void live.refetch();
-          }}
-          disabled={live.isFetching}
-          className="text-muted-foreground hover:text-foreground inline-flex items-center gap-1 text-xs disabled:opacity-50"
-          aria-label={t("usage.refresh")}
-        >
-          <RefreshCw className={cn("size-3.5", live.isFetching && "animate-spin")} />
-          {t("usage.refresh")}
-        </button>
+        <div className="flex items-center gap-3">
+          <EstimateCalculatorDialog {...(liveSnapshot ? { liveSnapshot } : {})} />
+          <button
+            type="button"
+            onClick={() => {
+              void q.refetch();
+              void live.refetch();
+            }}
+            disabled={live.isFetching}
+            className="text-muted-foreground hover:text-foreground inline-flex items-center gap-1 text-xs disabled:opacity-50"
+            aria-label={t("usage.refresh")}
+          >
+            <RefreshCw className={cn("size-3.5", live.isFetching && "animate-spin")} />
+            {t("usage.refresh")}
+          </button>
+        </div>
       </div>
       <div className="bg-card shadow-soft space-y-3 rounded-2xl p-4">
         {q.data === "missing" ? (

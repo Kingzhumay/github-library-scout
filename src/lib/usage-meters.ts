@@ -6,6 +6,8 @@
 
 export const GB = 1_000_000_000;
 export const WARN_PCT = 70;
+/** Supabase Free database size limit (500 MB). */
+export const FREE_DB_BYTES = 500 * 1024 * 1024;
 
 /** How a meter's counter goes back to zero. */
 export type ResetKind =
