@@ -19,6 +19,7 @@ import { planInput, type PlanRow } from "@/lib/admin-data";
 import { getSupabase } from "@/lib/supabase";
 import { PLAN_FEATURES, PlanFeatures } from "@/components/admin/PlanFeatures";
 import { PlansComparison } from "@/components/admin/PlansComparison";
+import { PlanProfit } from "@/components/admin/PlanProfit";
 import { useSubscriptionOptions } from "@/lib/income-queries";
 import { countLibrariesPerPlan } from "@/lib/plan-compare";
 import { PricePreview } from "@/components/admin/PlanPricePreview";
@@ -111,6 +112,7 @@ function Page() {
       ) : (
         <>
           <PlansComparison plans={plans.data!} counts={counts} />
+          <PlanProfit plans={plans.data!} counts={counts} />
           <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
             {plans.data!.map((plan) => (
               <li key={plan.id} className="bg-card shadow-soft flex flex-col gap-4 rounded-lg p-5">

@@ -1425,6 +1425,28 @@ export const hinglish: Translation = {
     more: "Abhi se {{amount}} har mahine zyada",
     less: "Abhi se {{amount}} har mahine kam",
   },
+  planProfit: {
+    title: "Asli profit aur break-even",
+    help: "Har plan par abhi ki libraries se kamai, minus har mahine ka server kharcha. Sirf browser mein hisaab.",
+    earnings: "Kamai / mahina",
+    costNow: "Aaj ka server kharcha / mahina",
+    profitNow: "Asli profit / mahina",
+    breakEvenNow: "Aaj ka kharcha nikalne ke liye libraries",
+    libraries_one: "{{count}} library",
+    libraries_other: "{{count}} libraries",
+    noPrice: "Pehle plan ka price daalo",
+    paidTitle: "Paid plan kab chahiye",
+    needAt: "Calculator ke hisaab se: lagbhag {{count}} libraries par {{plan}} chahiye.",
+    needNever:
+      "Calculator ke hisaab se: 5,000 libraries tak free plan chalega. Pehla paid plan {{plan}} hoga.",
+    rate: "1 USD = ₹ (badal sakte ho)",
+    rateNote: "₹{{rate}} per $ se hisaab. Default rate {{date}} ko check kiya.",
+    paidCost: "{{plan}} kharcha / mahina",
+    profitPaid: "Us plan par profit / mahina",
+    breakEvenPaid: "Wo kharcha nikalne ke liye libraries",
+    paidNote:
+      "Sirf base monthly price; zyada use ka alag paisa lagta hai. Is phone par saved calculator values (Settings → Free plan usage) se.",
+  },
   planFeatures: {
     title: "Kya-kya milta hai",
     seats: "{{n}} seats tak",

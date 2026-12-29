@@ -3,27 +3,27 @@
 Rules: see `plan/README.md`. One mini-step per message. Tick ✅, move the pointer, save. Credits are **rough estimates** (Lovable charges by work done); write the real number in the table if the owner tells you (More options → Credits used).
 
 ## Current mini-step
-**3.3** — Real profit, paid-plan cost (USD→INR), break-even (Step 3). Spec: `plan/SPEC-v5.md` → Step 3 ("Real profit" + "Break-even"). Earnings minus monthly Supabase + Cloudflare cost (today ₹0 = `CURRENT_MONTHLY_COST_INR`), paid-plan cost from Step 1.4 `PAID_PLAN_PRICES` with an editable USD→INR rate, at how many libraries a paid plan is needed (from the calculator), and how many libraries cover the server cost. Browser maths only. 3 languages + tests.
+**4.1** — Renewal reminder days (Step 4). Spec: `plan/SPEC-v5.md` → Step 4. Save `expiring_days` in the existing `platform_settings` table (Super Admin only, **no migration**), default 7 if the row is missing, Super Admin setting to choose 3 / 7 / any number, read once with the other settings and used by `src/lib/library-insights.ts` instead of `EXPIRING_DAYS = 7`. 3 languages + tests.
 
-## ▶ Yahan se shuru karo (last update: 29 Dec 2026, 21:00 IST)
-- **Agla kaam:** mini-step **3.3** (upar "Current mini-step" dekho). Pehle `plan/README.md`, phir ye file, phir `plan/SPEC-v5.md` → Step 3.
-- **Code kahan hai:** GitHub `main`, last commit `c266140` (29 Dec 2026, 20:26 IST). Cloudflare Workers Build: ✅ success.
-- **Checks at `c266140`:** 61 test files / 375 tests pass (`npx vitest run --maxWorkers=3`), typecheck, build, lint 0.
+## ▶ Yahan se shuru karo (last update: 29 Dec 2026, 21:15 IST)
+- **Agla kaam:** mini-step **4.1** (upar "Current mini-step" dekho). Pehle `plan/README.md`, phir ye file, phir `plan/SPEC-v5.md` → Step 4.
+- **Code kahan hai:** GitHub `main`, last code commit = Step 3.3 (29 Dec 2026, ~21:15 IST).
+- **Checks at Step 3.3:** 62 test files / 382 tests pass (`npx vitest run --maxWorkers=3`), typecheck, build, lint on changed files 0.
 - **Aage ka order (ek message = ek mini-step):**
 
 | # | Mini-step | Andaza credits |
 |---|---|---|
-| 1 | 3.3 Real profit + paid-plan cost (USD→INR) + break-even | 1–2 |
-| 2 | 4.1 Renewal reminder days (`expiring_days`, default 7) | 1–2 |
-| 3 | 5.1 Saved monthly summary + tests | 2–3 |
-| 4 | 5.2 Monthly graph: new libraries, left, earnings | 1–2 |
-| 5 | 6.1 → 6.7 Load saving (sabse bada aur zaroori) | 14–24 |
-| 6 | 7.x → 11.x Push/cron, student login, booking, QR, attendance | upar ki table dekho |
+| 1 | 4.1 Renewal reminder days (`expiring_days`, default 7) | 1–2 |
+| 2 | 5.1 Saved monthly summary + tests | 2–3 |
+| 3 | 5.2 Monthly graph: new libraries, left, earnings | 1–2 |
+| 4 | 6.1 → 6.7 Load saving (sabse bada aur zaroori) | 14–24 |
+| 5 | 7.x → 11.x Push/cron, student login, booking, QR, attendance | upar ki table dekho |
 
 ## Known limits (jaan-boojh kar, by design)
 - **2.1 Usage alert banner:** dashboard par koi naya server call nahi karta. Sirf pehle se load hua data (React Query cache `platform-usage` + `platform-usage-meters`) padhta hai. Isliye banner **tabhi dikhega jab is session mein Settings → Free plan usage ek baar khul chuka ho.** Roz apne-aap alert ke liye Step 7.5 (daily usage-alert push) hai.
 - **3.1 Plans comparison table:** har plan ki libraries ginne ke liye Income wali purani cached list (`useSubscriptionOptions`, key `["income","options"]`, 5 min) use karti hai. Agar wo list pehle se load nahi hai, to Plans page par **ek chhota read hota hai (~75 rows)**. Naya call type nahi.
 - **3.2 Earnings preview:** sirf browser maths, koi call nahi. "X libraries" default = us plan par abhi ki libraries (3.1 wala count); New plan mein purana price nahi dikhta.
+- **3.3 Profit / break-even:** "kitni libraries par paid plan chahiye" calculator ki **isi phone par saved values** (`estimate-system-calculator:v1`) se aata hai; calculator kabhi khola hi nahi to default values (live numbers nahi, kyunki Plans page koi naya fetch nahi karta). Sirf pehla paid plan (jo limit sabse pehle bhare) ka base price gina, extra usage nahi. USD→INR default ₹93.6 (29 Dec 2026), screen par badal sakte ho, isi phone par yaad rehta hai.
 
 ## Session log (date + time, IST)
 | Date | Time | Commit | Kya hua |
@@ -36,13 +36,14 @@ Rules: see `plan/README.md`. One mini-step per message. Tick ✅, move the point
 | 29 Dec 2026 | 20:05 | `a25bba1` | 2.1 Usage alert banner 70% / 90% |
 | 29 Dec 2026 | 20:13 | `988af85` | 3.1 Plans comparison table |
 | 29 Dec 2026 | 20:26 | `c266140` | 3.2 Edit plan earnings preview |
-| 29 Dec 2026 | 21:00 | (ye commit) | Ye "Yahan se shuru karo", known limits aur session log likha |
+| 29 Dec 2026 | 21:00 | `071f13f` | Ye "Yahan se shuru karo", known limits aur session log likha |
+| 29 Dec 2026 | 21:15 | (ye commit) | 3.3 Real profit + paid-plan cost (USD→INR) + break-even |
 
 ## Work in progress
 None.
 
 ## Owner to-do (things only the owner can do)
-- Phone par check karo (live login se abhi kisi ne nahi dekha): Settings → Free plan usage → Estimate System Calculator (1.1–1.4); Settings → Free plan usage kholne ke baad dashboard banner (2.1); Plans page ki comparison table (3.1); Plans → Edit plan popup ka "Kamai ka preview" (3.2). Kuch galat lage to yahan likho.
+- Phone par check karo (live login se abhi kisi ne nahi dekha): Settings → Free plan usage → Estimate System Calculator (1.1–1.4); Settings → Free plan usage kholne ke baad dashboard banner (2.1); Plans page ki comparison table (3.1); Plans → Edit plan popup ka "Kamai ka preview" (3.2); Plans page ka "Asli profit aur break-even" card (3.3) — pehle Settings → Free plan usage → calculator mein apni values daal do taaki "kitni libraries par paid plan" sahi aaye. Kuch galat lage to yahan likho.
 - Database / SQL: abhi kuch nahi.
 
 ## Credit estimate (rough)
@@ -66,7 +67,7 @@ None.
 |---|---|---|---|---|---|---|
 | 3.1 | Plans comparison table with library count per plan | 1–2 | ✅ | 29 Dec 2026 | | New `src/components/admin/PlansComparison.tsx` on Super Admin → Plans (above the plan cards): plans as columns, rows Price, Duration (Monthly — plans table has no duration column, price is per month), Seats, Branches, Shifts, each feature ✓/–, **Libraries now**; total + "without a plan" line; sideways scroll on phone with sticky first column. Pure `countLibrariesPerPlan` in new `src/lib/plan-compare.ts` (no plan / deleted plan → withoutPlan). Counts come from the existing cached `useSubscriptionOptions` query (`["income","options"]`, live libraries only, 5 min staleTime, shared with Income → Record subscription): **no new kind of call**; on Plans page it is one small read (~75 rows: id, name, owner, plan_id, expiry) only when not already cached. Keys `planCompare.*` in 3 locales. Test `src/test/plans-comparison.test.tsx` (4). Checks: full suite 60 files / 370 tests (`--maxWorkers=3`), typecheck, build, lint on changed files 0. Done by chat agent, pushed directly. Phone check by owner baaki. |
 | 3.2 | Edit preview: old vs new price, earnings month/year for X libraries | 1–2 | ✅ | 29 Dec 2026 | | New `src/components/admin/PlanPricePreview.tsx` inside the Edit plan / New plan popup (`admin.plans.tsx`, above features): editable **X libraries** (default = libraries on that plan now, from 3.1 count), old price (edit only), new price (live from the price field), earnings / month and / year, and "₹N more / less per month than now". Pure `planPricePreview` in `src/lib/plan-compare.ts` (bad / negative input → 0). Keys `planPreview.*` in 3 locales. Test `src/test/plan-price-preview.test.tsx` (5). Also: `estimate-calculator-dialog.test.tsx` describe timeout 20 s (first dialog render timed out at 5 s only under full parallel load). Checks: full suite 61 files / 375 tests (`--maxWorkers=3`), typecheck, build, lint on changed files 0. Zero new load. Done by chat agent, pushed directly. Phone check by owner baaki. |
-| 3.3 | Real profit, paid-plan cost (USD→INR), break-even | 1–2 | ⬜ | | | |
+| 3.3 | Real profit, paid-plan cost (USD→INR), break-even | 1–2 | ✅ | 29 Dec 2026 | | New `src/components/admin/PlanProfit.tsx` on Super Admin → Plans (below the comparison table): earnings / month (plan price × libraries on it, from 3.1 counts), server cost today (`CURRENT_MONTHLY_COST_INR` = ₹0), real profit, libraries to cover today's cost; "When a paid plan is needed": at how many libraries (calculator max capacity + 1, from calculator inputs saved on this phone, else defaults) and which plan, editable **1 USD in ₹** (default `DEFAULT_USD_TO_INR = 93.6`, `USD_TO_INR_CHECKED_ON = "2026-12-29"`, saved in localStorage `plan-profit-usd-inr:v1`), that plan's cost in ₹ (+$), profit on it, break-even libraries (cost ÷ average earning per paying library; no paying library → cheapest active paid plan; no price → "Set a plan price first"). Pure logic in new `src/lib/plan-profit.ts` (`planProfit`, `getPaidPlanNeed`, `normalizeUsdToInr`, `readCalculatorInputs`). Keys `planProfit.*` in 3 locales. Test `src/test/plan-profit.test.tsx` (7). Checks: full suite 62 files / 382 tests (`--maxWorkers=3`), typecheck, build, lint on changed files 0. Zero new load. Done by chat agent, pushed directly. Phone check by owner baaki. |
 
 ## Step 4 — Renewal reminder days  (≈ 1–2 credits)
 | # | Mini-step | Est. credits | Status | Date | Real credits | Result / tests / files |

@@ -1431,6 +1431,28 @@ export const en = {
     more: "{{amount}} more per month than now",
     less: "{{amount}} less per month than now",
   },
+  planProfit: {
+    title: "Real profit and break-even",
+    help: "Earnings from libraries on each plan now, minus the monthly server cost. Browser maths only.",
+    earnings: "Earnings / month",
+    costNow: "Server cost today / month",
+    profitNow: "Real profit / month",
+    breakEvenNow: "Libraries to cover today's cost",
+    libraries_one: "{{count}} library",
+    libraries_other: "{{count}} libraries",
+    noPrice: "Set a plan price first",
+    paidTitle: "When a paid plan is needed",
+    needAt: "From the calculator: at about {{count}} libraries you need {{plan}}.",
+    needNever:
+      "From the calculator: free plans last up to 5,000 libraries. First paid plan would be {{plan}}.",
+    rate: "1 USD in ₹ (you can change it)",
+    rateNote: "Using ₹{{rate}} per $. Default rate checked on {{date}}.",
+    paidCost: "{{plan}} cost / month",
+    profitPaid: "Profit / month on that plan",
+    breakEvenPaid: "Libraries to cover that cost",
+    paidNote:
+      "Base monthly price only; extra usage costs extra. Uses the calculator values saved on this phone (Settings → Free plan usage).",
+  },
   planFeatures: {
     title: "What's included",
     seats: "Up to {{n}} seats",
