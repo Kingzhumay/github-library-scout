@@ -22,7 +22,13 @@ import { Input } from "@/components/ui/input";
 import { ThemePicker } from "@/components/settings/ThemePicker";
 import { UsageCard } from "@/components/admin/UsageCard";
 import { signOut } from "@/lib/auth";
-import { PLATFORM_KEYS, usePlatformSetting, useSavePlatformSetting } from "@/lib/platform-settings";
+import {
+  PLATFORM_KEYS,
+  useExpiringDays,
+  usePlatformSetting,
+  useSavePlatformSetting,
+} from "@/lib/platform-settings";
+import { EXPIRING_DAY_PRESETS, MAX_EXPIRING_DAYS, MIN_EXPIRING_DAYS } from "@/lib/library-insights";
 import {
   ACCENTS,
   BUILTIN_ACCENT,
@@ -89,12 +95,15 @@ function Page() {
   const [contact, setContact] = useState("");
   const [dark, setDarkState] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
+  const expiring = useExpiringDays();
+  const [daysText, setDaysText] = useState("");
 
   useEffect(() => setDarkState(isDark()), []);
   useEffect(() => {
     if (isAccent(accentQ.data)) setDef(accentQ.data);
   }, [accentQ.data]);
   useEffect(() => setContact(contactQ.data ?? ""), [contactQ.data]);
+  useEffect(() => setDaysText(String(expiring.days)), [expiring.days]);
 
   const saveDefault = async (a: Accent) => {
     setBusy("accent");
@@ -143,6 +152,23 @@ function Page() {
     setBusy(null);
     if (ok) toast.success(t("expenses.saved"));
     else toast.error(t("fees.err.FAILED"));
+  };
+
+  // Step 4.1: renewal reminder window (Super Admin only row, default 7).
+  const saveDays = async (raw: string) => {
+    const n = Number(raw.trim());
+    if (!Number.isInteger(n) || n < MIN_EXPIRING_DAYS || n > MAX_EXPIRING_DAYS) {
+      toast.error(
+        t("aSettings.renewDaysInvalid", { min: MIN_EXPIRING_DAYS, max: MAX_EXPIRING_DAYS }),
+      );
+      return;
+    }
+    setBusy("days");
+    const ok = await save(PLATFORM_KEYS.expiringDays.key, String(n), false);
+    setBusy(null);
+    if (!ok) return void toast.error(t("fees.err.FAILED"));
+    setDaysText(String(n));
+    toast.success(t("aSettings.renewDaysSaved", { days: n }));
   };
 
   return (
@@ -261,6 +287,64 @@ function Page() {
             <p className="mb-2 text-sm font-medium">{t("aSettings.myTheme")}</p>
             <ThemePicker />
           </div>
+        </div>
+      </section>
+
+      <section>
+        <h2 className="text-muted-foreground mb-2 px-1 text-xs font-semibold tracking-wider uppercase">
+          {t("aSettings.renewReminder")}
+        </h2>
+        <div className="bg-card shadow-soft space-y-3 rounded-2xl p-4">
+          <p className="text-muted-foreground text-sm">
+            {t("aSettings.renewReminderHelp", { days: expiring.days })}
+          </p>
+          <div
+            role="radiogroup"
+            aria-label={t("aSettings.renewReminder")}
+            className="grid grid-cols-3 gap-2"
+          >
+            {EXPIRING_DAY_PRESETS.map((d) => (
+              <button
+                key={d}
+                type="button"
+                role="radio"
+                aria-checked={expiring.days === d}
+                disabled={busy === "days" || !expiring.ready}
+                onClick={() => void saveDays(String(d))}
+                className={cn(
+                  "min-h-11 rounded-xl border px-2 text-sm font-medium",
+                  expiring.days === d
+                    ? "border-primary bg-primary/10"
+                    : "border-border hover:bg-muted",
+                )}
+              >
+                {t("aSettings.renewDaysOption", { days: d })}
+              </button>
+            ))}
+          </div>
+          <label htmlFor="as-renew-days" className="text-sm font-medium">
+            {t("aSettings.renewDaysCustom")}
+          </label>
+          <div className="flex gap-2">
+            <Input
+              id="as-renew-days"
+              type="number"
+              inputMode="numeric"
+              min={MIN_EXPIRING_DAYS}
+              max={MAX_EXPIRING_DAYS}
+              value={daysText}
+              onChange={(e) => setDaysText(e.target.value)}
+              className="min-h-11"
+            />
+            <Button
+              className="min-h-11 rounded-full"
+              disabled={busy === "days" || !expiring.ready}
+              onClick={() => void saveDays(daysText)}
+            >
+              {t("expenses.save")}
+            </Button>
+          </div>
+          <p className="text-muted-foreground text-xs">{t("aSettings.renewDaysDefault")}</p>
         </div>
       </section>
 

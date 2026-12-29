@@ -7,7 +7,21 @@ import { isRevenue, type RevenueRow } from "@/lib/income-helpers";
  * data the app already loads, so the server does no extra work.
  */
 
-export const EXPIRING_DAYS = 7;
+/** Default "ending soon" window when the Super Admin hasn't chosen one (platform_settings.expiring_days). */
+export const DEFAULT_EXPIRING_DAYS = 7;
+export const EXPIRING_DAYS = DEFAULT_EXPIRING_DAYS;
+export const MIN_EXPIRING_DAYS = 1;
+export const MAX_EXPIRING_DAYS = 90;
+/** Quick picks on the Super Admin Settings page. */
+export const EXPIRING_DAY_PRESETS = [3, 7, 15] as const;
+
+/** Saved text → whole days 1–90; missing / odd value → 7. */
+export function parseExpiringDays(v: string | number | null | undefined): number {
+  const s = typeof v === "number" ? String(v) : (v ?? "").trim();
+  if (!/^\d+$/.test(s)) return DEFAULT_EXPIRING_DAYS;
+  const n = Number(s);
+  return n >= MIN_EXPIRING_DAYS && n <= MAX_EXPIRING_DAYS ? n : DEFAULT_EXPIRING_DAYS;
+}
 export const INACTIVE_DAYS = 15;
 
 export type LibraryFilter = "all" | "expiring" | "inactive" | "followup";

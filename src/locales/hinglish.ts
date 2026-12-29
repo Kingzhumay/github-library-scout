@@ -1956,6 +1956,14 @@ export const hinglish: Translation = {
     contact: "Aapka WhatsApp number (owners ko help ke liye dikhega)",
     contactHelp: "Owners ise Help, plan renew aur join page par dekhte hain.",
     contactInvalid: "10 digit ka mobile number daalo.",
+    renewReminder: "Renewal reminder",
+    renewReminderHelp:
+      'Plan khatam hone se {{days}} din pehle library Libraries page ke "{{days}} din me expire" mein (WhatsApp reminder ke saath) dikhegi.',
+    renewDaysOption: "{{days}} din",
+    renewDaysCustom: "Ya koi bhi din number likho",
+    renewDaysDefault: "Default 7 din hai. Ise sirf aap (Super Admin) dekh aur badal sakte ho.",
+    renewDaysInvalid: "{{min}} se {{max}} tak poore din likho.",
+    renewDaysSaved: "Reminder plan khatam hone se {{days}} din pehle set ho gaya.",
     powers: "Super Admin powers",
     changeMine: "Mera password badlo",
   },
@@ -2351,7 +2359,7 @@ export const hinglish: Translation = {
     },
     empty: {
       all: "Koi library nahi",
-      expiring: "Agle 7 din me kisi ka plan khatam nahi ho raha.",
+      expiring: "Agle {{days}} din me kisi ka plan khatam nahi ho raha.",
       inactive: "Har chalu library me pichhle 15 din me kaam hua hai. 🎉",
       followup: "Aaj koi follow-up baaki nahi.",
     },

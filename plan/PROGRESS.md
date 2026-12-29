@@ -3,21 +3,20 @@
 Rules: see `plan/README.md`. One mini-step per message. Tick ✅, move the pointer, save. Credits are **rough estimates** (Lovable charges by work done); write the real number in the table if the owner tells you (More options → Credits used).
 
 ## Current mini-step
-**4.1** — Renewal reminder days (Step 4). Spec: `plan/SPEC-v5.md` → Step 4. Save `expiring_days` in the existing `platform_settings` table (Super Admin only, **no migration**), default 7 if the row is missing, Super Admin setting to choose 3 / 7 / any number, read once with the other settings and used by `src/lib/library-insights.ts` instead of `EXPIRING_DAYS = 7`. 3 languages + tests.
+**5.1** — Saved monthly summary (Step 5, Growth dashboard). Spec: `plan/SPEC-v5.md` → Step 5. Build the Super Admin monthly summary (new libraries, libraries that left, earnings) once and keep it saved; rebuild only the current month, past months never change, no recalculation on every open. Pure helper + tests first; graph comes in 5.2.
 
-## ▶ Yahan se shuru karo (last update: 29 Dec 2026, 21:29 IST)
-- **Agla kaam:** mini-step **4.1** (upar "Current mini-step" dekho). Pehle `plan/README.md`, phir ye file, phir `plan/SPEC-v5.md` → Step 4.
-- **Code kahan hai:** GitHub `main`, last code commit = Step 3.3b fix (29 Dec 2026, ~21:29 IST).
-- **Checks at Step 3.3b:** 62 test files / 383 tests pass (`npx vitest run --maxWorkers=3`), typecheck, build, lint on changed files 0.
+## ▶ Yahan se shuru karo (last update: 29 Dec 2026, 22:21 IST)
+- **Agla kaam:** mini-step **5.1** (upar "Current mini-step" dekho). Pehle `plan/README.md`, phir ye file, phir `plan/SPEC-v5.md` → Step 5.
+- **Code kahan hai:** GitHub `main`, last code commit = Step 4.1 (29 Dec 2026, ~22:21 IST).
+- **Checks at Step 4.1:** 62 test files / 386 tests pass (`npx vitest run --maxWorkers=3`), typecheck, build, lint on changed files 0.
 - **Aage ka order (ek message = ek mini-step):**
 
 | # | Mini-step | Andaza credits |
 |---|---|---|
-| 1 | 4.1 Renewal reminder days (`expiring_days`, default 7) | 1–2 |
-| 2 | 5.1 Saved monthly summary + tests | 2–3 |
-| 3 | 5.2 Monthly graph: new libraries, left, earnings | 1–2 |
-| 4 | 6.1 → 6.7 Load saving (sabse bada aur zaroori) | 14–24 |
-| 5 | 7.x → 11.x Push/cron, student login, booking, QR, attendance | upar ki table dekho |
+| 1 | 5.1 Saved monthly summary + tests | 2–3 |
+| 2 | 5.2 Monthly graph: new libraries, left, earnings | 1–2 |
+| 3 | 6.1 → 6.7 Load saving (sabse bada aur zaroori) | 14–24 |
+| 4 | 7.x → 11.x Push/cron, student login, booking, QR, attendance | upar ki table dekho |
 
 ## Known limits (jaan-boojh kar, by design)
 - **2.1 Usage alert banner:** dashboard par koi naya server call nahi karta. Sirf pehle se load hua data (React Query cache `platform-usage` + `platform-usage-meters`) padhta hai. Isliye banner **tabhi dikhega jab is session mein Settings → Free plan usage ek baar khul chuka ho.** Roz apne-aap alert ke liye Step 7.5 (daily usage-alert push) hai.
@@ -38,13 +37,15 @@ Rules: see `plan/README.md`. One mini-step per message. Tick ✅, move the point
 | 29 Dec 2026 | 20:26 | `c266140` | 3.2 Edit plan earnings preview |
 | 29 Dec 2026 | 21:00 | `071f13f` | Ye "Yahan se shuru karo", known limits aur session log likha |
 | 29 Dec 2026 | 21:15 | `49ba085` | 3.3 Real profit + paid-plan cost (USD→INR) + break-even |
-| 29 Dec 2026 | 21:29 | (ye commit) | 3.3b Owner fix: profit + calculator ek **Quick comparison calculator** button mein (New plan ke bagal) |
+| 29 Dec 2026 | 21:29 | `923b2a0` | 3.3b Owner fix: profit + calculator ek **Quick comparison calculator** button mein (New plan ke bagal) |
+| 29 Dec 2026 | 22:21 | (ye commit) | 4.1 Renewal reminder days (Super Admin setting, default 7) |
 
 ## Work in progress
 None.
 
 ## Owner to-do (things only the owner can do)
 - Phone par check karo (live login se abhi kisi ne nahi dekha): Settings → Free plan usage → Estimate System Calculator (1.1–1.4); Settings → Free plan usage kholne ke baad dashboard banner (2.1); Plans page ki comparison table (3.1); Plans → Edit plan popup ka "Kamai ka preview" (3.2); Plans → **Quick comparison calculator** button (3.3b: libraries / students / active users / Normal-Medium-Peak badlo, Supabase + Cloudflare red bars aur kamai / asli profit saath mein). Kuch galat lage to yahan likho.
+- 4.1: Settings → **Renewal reminder** mein 3 / 7 / 15 din dabao (ya koi number 1–90 likh kar Save), phir Libraries par "Expiring in N days" filter ka naam aur list check karo.
 - Database / SQL: abhi kuch nahi.
 
 ## Credit estimate (rough)
@@ -74,7 +75,7 @@ None.
 ## Step 4 — Renewal reminder days  (≈ 1–2 credits)
 | # | Mini-step | Est. credits | Status | Date | Real credits | Result / tests / files |
 |---|---|---|---|---|---|---|
-| 4.1 | expiring_days in platform_settings (default 7), Super Admin setting, used by library-insights | 1–2 | ⬜ | | | |
+| 4.1 | expiring_days in platform_settings (default 7), Super Admin setting, used by library-insights | 1–2 | ✅ | 29 Dec 2026 | | Super Admin → Settings: new **Renewal reminder** card — quick picks 3 / 7 / 15 days + any whole number 1–90 + Save. Saved as `platform_settings.expiring_days` (is_public = false, so only Super Admin can read/write via existing RLS; **no migration**, upsert creates the row). Missing / odd value → 7 (`parseExpiringDays`, `DEFAULT_EXPIRING_DAYS` in `src/lib/library-insights.ts`). New `useExpiringDays()` in `src/lib/platform-settings.ts` reads it through the same cached settings query (10 min), no extra call per screen. Libraries page (`admin.index.tsx`): ending-soon count, "Expiring in N days" filter label + list, empty text and card WhatsApp reminder now use the saved days (queries wait for the setting, days in query key). "Expected renewals" stays this-calendar-month (not tied to the 7 days). Keys `aSettings.renew*` in 3 locales; `sa27.empty.expiring` now uses {{days}}. Tests: 3 new in `src/test/library-insights.test.ts`. Checks: full suite 62 files / 386 tests, typecheck, build, lint on changed files 0. Phone check by owner baaki. |
 
 ## Step 5 — Growth dashboard  (≈ 3–5 credits)
 | # | Mini-step | Est. credits | Status | Date | Real credits | Result / tests / files |

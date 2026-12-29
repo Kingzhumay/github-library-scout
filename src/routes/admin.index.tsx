@@ -46,13 +46,13 @@ import {
   type LibraryRow,
 } from "@/lib/admin-data";
 import { getSupabase } from "@/lib/supabase";
+import { useExpiringDays } from "@/lib/platform-settings";
 import { cn } from "@/lib/utils";
 import { ReceivingButton } from "@/components/admin/ReceivingButton";
 import { ExpectedRenewalsButton } from "@/components/admin/ExpectedRenewalsButton";
 import { UsageAlertBanner } from "@/components/admin/UsageAlertBanner";
 import { LibraryNoteDialog } from "@/components/admin/LibraryNoteDialog";
 import {
-  EXPIRING_DAYS,
   INACTIVE_DAYS,
   LIBRARY_FILTERS,
   expiringUntil,
@@ -141,6 +141,8 @@ function Page() {
   const activity = useLibraryActivity();
   const paid = usePaidLibraries();
   const today = todayIST();
+  // Step 4.1: Super Admin's "ending soon" window (default 7), from the cached settings read.
+  const { days: expiringDays, ready: daysReady } = useExpiringDays();
 
   // Ids for the Inactive / Follow-up filters, worked out on the phone from two tiny queries.
   const inactiveIds = useMemo(() => {
@@ -171,7 +173,8 @@ function Page() {
     filter === "inactive" ? inactiveIds : filter === "followup" ? followUpIds : null;
 
   const expiringCount = useQuery({
-    queryKey: ["libraries", "expiring-count", today],
+    queryKey: ["libraries", "expiring-count", today, expiringDays],
+    enabled: daysReady,
     staleTime: 5 * 60 * 1000,
     queryFn: async (): Promise<number> => {
       const supabase = getSupabase();
@@ -182,7 +185,7 @@ function Page() {
           .select("id", { count: "exact", head: true })
           .eq("suspended", false)
           .gte("plan_expiry", today)
-          .lte("plan_expiry", expiringUntil(today));
+          .lte("plan_expiry", expiringUntil(today, expiringDays));
         if (withBin) q = q.is("deleted_at", null);
         return q;
       };
@@ -200,7 +203,9 @@ function Page() {
       page,
       view === "active" ? filter : "all",
       filterIds?.join(",") ?? "",
+      view === "active" && filter === "expiring" ? expiringDays : 0,
     ],
+    enabled: daysReady || view !== "active" || filter !== "expiring",
     placeholderData: keepPreviousData,
     staleTime: 5 * 60 * 1000,
     queryFn: async (): Promise<ListResult> => {
@@ -220,7 +225,7 @@ function Page() {
           return q
             .eq("suspended", false)
             .gte("plan_expiry", today)
-            .lte("plan_expiry", expiringUntil(today))
+            .lte("plan_expiry", expiringUntil(today, expiringDays))
             .order("plan_expiry", { ascending: true })
             .range(from, from + LIBRARIES_PAGE_SIZE - 1);
         if (filterIds) q = q.in("id", filterIds);
@@ -484,7 +489,7 @@ function Page() {
                 {f === "expiring" && <TimerReset strokeWidth={1.75} aria-hidden />}
                 {f === "inactive" && <TrendingDown strokeWidth={1.75} aria-hidden />}
                 {f === "followup" && <StickyNote strokeWidth={1.75} aria-hidden />}
-                {t(`sa27.filter.${f}`, { days: f === "expiring" ? EXPIRING_DAYS : INACTIVE_DAYS })}
+                {t(`sa27.filter.${f}`, { days: f === "expiring" ? expiringDays : INACTIVE_DAYS })}
                 {count !== undefined && count > 0 && (
                   <span
                     className={cn(
@@ -594,7 +599,9 @@ function Page() {
         )
       ) : total === 0 && filter !== "all" ? (
         <section className="bg-card shadow-soft flex flex-col items-center rounded-lg px-6 py-14 text-center">
-          <h2 className="text-lg font-semibold">{t(`sa27.empty.${filter}`)}</h2>
+          <h2 className="text-lg font-semibold">
+            {t(`sa27.empty.${filter}`, { days: expiringDays })}
+          </h2>
           <Button
             variant="outline"
             className="mt-5 min-h-11 rounded-full"
@@ -631,7 +638,7 @@ function Page() {
               const note = notes.data?.get(org.id);
               const act = activity.data?.get(org.id);
               const sleepy = !!activity.data && isInactive(org, act);
-              const soon = isExpiringSoon(org, today);
+              const soon = isExpiringSoon(org, today, expiringDays);
               const remind = status === "new" || status === "expired" || soon;
               const waText = renewalMessage(
                 {

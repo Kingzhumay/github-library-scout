@@ -207,3 +207,34 @@ describe("monthly report", () => {
     });
   });
 });
+
+import {
+  DEFAULT_EXPIRING_DAYS,
+  EXPIRING_DAY_PRESETS,
+  expiringUntil,
+  parseExpiringDays,
+} from "@/lib/library-insights";
+
+describe("Step 4.1 renewal reminder days", () => {
+  it("defaults to 7 when the setting is missing or odd", () => {
+    expect(DEFAULT_EXPIRING_DAYS).toBe(7);
+    for (const v of [null, undefined, "", "abc", "0", "-3", "2.5", "91", "1e2"])
+      expect(parseExpiringDays(v)).toBe(7);
+  });
+  it("keeps any whole number from 1 to 90", () => {
+    expect(parseExpiringDays("3")).toBe(3);
+    expect(parseExpiringDays(" 15 ")).toBe(15);
+    expect(parseExpiringDays("1")).toBe(1);
+    expect(parseExpiringDays("90")).toBe(90);
+    expect(parseExpiringDays(30)).toBe(30);
+    expect(EXPIRING_DAY_PRESETS).toContain(3);
+    expect(EXPIRING_DAY_PRESETS).toContain(7);
+  });
+  it("uses the chosen window for ending soon", () => {
+    const today = "2026-12-27";
+    expect(isExpiringSoon({ plan_expiry: "2026-12-30" }, today, 3)).toBe(true);
+    expect(isExpiringSoon({ plan_expiry: "2026-12-31" }, today, 3)).toBe(false);
+    expect(isExpiringSoon({ plan_expiry: "2027-01-10" }, today, 15)).toBe(true);
+    expect(expiringUntil(today, 3)).toBe("2026-12-30");
+  });
+});

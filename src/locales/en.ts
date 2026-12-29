@@ -1959,6 +1959,14 @@ export const en = {
     contact: "Your WhatsApp number (shown to owners for help)",
     contactHelp: "Owners see this on Help, plan renewal and the join page.",
     contactInvalid: "Enter a 10-digit mobile number.",
+    renewReminder: "Renewal reminder",
+    renewReminderHelp:
+      'Libraries whose plan ends within {{days}} days show under "Expiring in {{days}} days" on Libraries, with a WhatsApp reminder.',
+    renewDaysOption: "{{days}} days",
+    renewDaysCustom: "Or type any number of days",
+    renewDaysDefault: "Default is 7 days. Only you (Super Admin) can see and change this.",
+    renewDaysInvalid: "Enter whole days from {{min}} to {{max}}.",
+    renewDaysSaved: "Reminder set to {{days}} days before plan end.",
     powers: "Super Admin powers",
     changeMine: "Change my password",
   },
@@ -2353,7 +2361,7 @@ export const en = {
     },
     empty: {
       all: "No libraries",
-      expiring: "No plan ends in the next 7 days.",
+      expiring: "No plan ends in the next {{days}} days.",
       inactive: "Every running library had activity in the last 15 days. 🎉",
       followup: "No follow-up due today.",
     },

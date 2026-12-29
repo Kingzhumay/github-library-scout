@@ -2,6 +2,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect } from "react";
 import { getSupabase } from "@/lib/supabase";
 import { applyPlatformTheme } from "@/lib/theme";
+import { parseExpiringDays } from "@/lib/library-insights";
 
 /** Keys the Super Admin edits on the Settings page. */
 export const PLATFORM_KEYS = {
@@ -10,6 +11,8 @@ export const PLATFORM_KEYS = {
   themeResetAt: { key: "theme_reset_at", public: true },
   contact: { key: "admin_contact_number", public: true },
   appUrl: { key: "public_app_url", public: true },
+  /** Step 4.1: days before plan end a library shows as "ending soon". Super Admin only. */
+  expiringDays: { key: "expiring_days", public: false },
 } as const;
 
 export function usePlatformSetting(key: string) {
@@ -61,4 +64,13 @@ export function usePlatformAccent(enabled = true) {
         resetAt: reset.data ?? null,
       });
   }, [enabled, ready, accent.data, mode.data, reset.data]);
+}
+
+/**
+ * Step 4.1: Super Admin's renewal reminder window. Same cached settings read as the
+ * other keys (10 min), so no extra call per screen. Missing row → 7.
+ */
+export function useExpiringDays(): { days: number; ready: boolean } {
+  const q = usePlatformSetting(PLATFORM_KEYS.expiringDays.key);
+  return { days: parseExpiringDays(q.data), ready: q.isFetched };
 }
