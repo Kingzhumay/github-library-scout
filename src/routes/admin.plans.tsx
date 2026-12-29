@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Layers, Loader2, Pencil, Plus } from "lucide-react";
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -18,6 +18,9 @@ import {
 import { planInput, type PlanRow } from "@/lib/admin-data";
 import { getSupabase } from "@/lib/supabase";
 import { PLAN_FEATURES, PlanFeatures } from "@/components/admin/PlanFeatures";
+import { PlansComparison } from "@/components/admin/PlansComparison";
+import { useSubscriptionOptions } from "@/lib/income-queries";
+import { countLibrariesPerPlan } from "@/lib/plan-compare";
 
 export const Route = createFileRoute("/admin/plans")({
   head: () => ({
@@ -55,6 +58,15 @@ function Page() {
       return (data ?? []) as PlanRow[];
     },
   });
+
+  // Step 3.1: library count per plan from the shared, cached Income list (same query key
+  // as Income → Record subscription, 5 min staleTime), so no new kind of call.
+  const options = useSubscriptionOptions(true);
+  const counts = useMemo(
+    () =>
+      options.data && plans.data ? countLibrariesPerPlan(options.data.orgs, plans.data) : null,
+    [options.data, plans.data],
+  );
 
   return (
     <div className="space-y-6">
@@ -96,52 +108,55 @@ function Page() {
           <h2 className="text-lg font-semibold">{t("plans.empty")}</h2>
         </section>
       ) : (
-        <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-          {plans.data!.map((plan) => (
-            <li key={plan.id} className="bg-card shadow-soft flex flex-col gap-4 rounded-lg p-5">
-              <div className="flex items-start justify-between gap-3">
-                <h2 className="font-semibold">{plan.name}</h2>
-                {!plan.active && (
-                  <span className="bg-muted text-muted-foreground rounded-full px-2.5 py-0.5 text-xs font-semibold">
-                    {t("plans.inactive")}
-                  </span>
-                )}
-              </div>
-              <p>
-                <span className="text-3xl font-bold tracking-tight">{inr(plan.price)}</span>
-                <span className="text-muted-foreground text-sm"> {t("plans.perMonth")}</span>
-              </p>
-              <dl className="grid grid-cols-3 gap-2 text-center">
-                {(
-                  [
-                    ["plans.seats", plan.max_seats],
-                    ["plans.branches", plan.max_branches],
-                    ["plans.shifts", plan.max_shifts],
-                  ] as const
-                ).map(([label, value]) => (
-                  <div key={label} className="bg-muted rounded-xl px-2 py-3">
-                    <dd className="text-lg font-semibold">{value}</dd>
-                    <dt className="text-muted-foreground text-xs">{t(label)}</dt>
-                  </div>
-                ))}
-              </dl>
-              <div>
-                <p className="mb-2 text-xs font-semibold tracking-wide uppercase">
-                  {t("planFeatures.title")}
+        <>
+          <PlansComparison plans={plans.data!} counts={counts} />
+          <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+            {plans.data!.map((plan) => (
+              <li key={plan.id} className="bg-card shadow-soft flex flex-col gap-4 rounded-lg p-5">
+                <div className="flex items-start justify-between gap-3">
+                  <h2 className="font-semibold">{plan.name}</h2>
+                  {!plan.active && (
+                    <span className="bg-muted text-muted-foreground rounded-full px-2.5 py-0.5 text-xs font-semibold">
+                      {t("plans.inactive")}
+                    </span>
+                  )}
+                </div>
+                <p>
+                  <span className="text-3xl font-bold tracking-tight">{inr(plan.price)}</span>
+                  <span className="text-muted-foreground text-sm"> {t("plans.perMonth")}</span>
                 </p>
-                <PlanFeatures plan={plan} />
-              </div>
-              <Button
-                variant="outline"
-                className="mt-auto min-h-11 rounded-full"
-                onClick={() => setEditing(plan)}
-              >
-                <Pencil strokeWidth={1.75} aria-hidden />
-                {t("plans.edit")}
-              </Button>
-            </li>
-          ))}
-        </ul>
+                <dl className="grid grid-cols-3 gap-2 text-center">
+                  {(
+                    [
+                      ["plans.seats", plan.max_seats],
+                      ["plans.branches", plan.max_branches],
+                      ["plans.shifts", plan.max_shifts],
+                    ] as const
+                  ).map(([label, value]) => (
+                    <div key={label} className="bg-muted rounded-xl px-2 py-3">
+                      <dd className="text-lg font-semibold">{value}</dd>
+                      <dt className="text-muted-foreground text-xs">{t(label)}</dt>
+                    </div>
+                  ))}
+                </dl>
+                <div>
+                  <p className="mb-2 text-xs font-semibold tracking-wide uppercase">
+                    {t("planFeatures.title")}
+                  </p>
+                  <PlanFeatures plan={plan} />
+                </div>
+                <Button
+                  variant="outline"
+                  className="mt-auto min-h-11 rounded-full"
+                  onClick={() => setEditing(plan)}
+                >
+                  <Pencil strokeWidth={1.75} aria-hidden />
+                  {t("plans.edit")}
+                </Button>
+              </li>
+            ))}
+          </ul>
+        </>
       )}
       <EditPlanDialog
         plan={creating ? NEW_PLAN : editing}

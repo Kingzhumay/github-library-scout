@@ -1411,6 +1411,16 @@ export const en = {
     pending: "Database update pending: run the library_logo migration in Supabase first.",
     alt: "Library logo",
   },
+  planCompare: {
+    title: "Compare plans",
+    help: "All plans side by side, with how many libraries are on each plan now (recycle bin not counted).",
+    compare: "Plan",
+    price: "Price",
+    duration: "Duration",
+    monthly: "Monthly",
+    librariesNow: "Libraries now",
+    total: "{{total}} libraries in total · {{none}} without a plan",
+  },
   planFeatures: {
     title: "What's included",
     seats: "Up to {{n}} seats",

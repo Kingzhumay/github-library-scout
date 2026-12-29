@@ -1389,6 +1389,16 @@ export const hi: Translation = {
     pending: "डेटाबेस अपडेट बाकी है: पहले Supabase में library_logo migration चलाएं।",
     alt: "लाइब्रेरी का लोगो",
   },
+  planCompare: {
+    title: "प्लान की तुलना",
+    help: "सभी प्लान एक साथ, और अभी हर प्लान पर कितनी लाइब्रेरी हैं (रीसायकल बिन नहीं गिना गया)।",
+    compare: "प्लान",
+    price: "कीमत",
+    duration: "अवधि",
+    monthly: "मासिक",
+    librariesNow: "अभी लाइब्रेरी",
+    total: "कुल {{total}} लाइब्रेरी · {{none}} बिना प्लान के",
+  },
   planFeatures: {
     title: "क्या-क्या शामिल है",
     seats: "{{n}} सीट तक",

@@ -1405,6 +1405,16 @@ export const hinglish: Translation = {
     pending: "Database update baaki hai: pehle Supabase mein library_logo migration chalao.",
     alt: "Library ka logo",
   },
+  planCompare: {
+    title: "Plans compare karo",
+    help: "Saare plans ek saath, aur abhi har plan par kitni libraries hain (recycle bin nahi gina).",
+    compare: "Plan",
+    price: "Price",
+    duration: "Duration",
+    monthly: "Har mahina",
+    librariesNow: "Abhi libraries",
+    total: "Kul {{total}} libraries · {{none}} bina plan ke",
+  },
   planFeatures: {
     title: "Kya-kya milta hai",
     seats: "{{n}} seats tak",
