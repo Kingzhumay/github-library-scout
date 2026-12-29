@@ -2,6 +2,8 @@
 
 Tum LibraryPro par kaam kar rahe ho: India ki study libraries ke liye phone-first PWA (owner: seats, students, bookings, fees; super admin: libraries, plans). Direction ek hi hai — neeche ki order follow karo, kuch naya mat socho.
 
+> **29 Dec 2026 — naya plan:** ab saara agla kaam `plan/` folder se chalega. Pehle `plan/README.md` padho (rules, kitna kaam ek message mein, GitHub save), phir `plan/PROGRESS.md` ka **Current mini-step** karo. Full spec: `plan/SPEC-v5.md`. Neeche ke dated notes purani history hain.
+
 ## Pehle padho (is order mein)
 1. `handoff/README.md` aur uske linked docs (01–04)
 2. `handoff/05-database-foundation.md` — database foundation ab likha hua hai

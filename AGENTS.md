@@ -28,3 +28,6 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## LibraryPro project rules (read before any work)
+Every AI must first read `plan/README.md`, then `plan/PROGRESS.md`, and work only on the **Current mini-step** listed there — one mini-step per message. Update `plan/PROGRESS.md` in the same message, keep the build passing, and stop for the owner. The full spec is `plan/SPEC-v5.md`.

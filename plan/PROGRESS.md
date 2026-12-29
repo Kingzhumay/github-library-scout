@@ -1,0 +1,109 @@
+# LibraryPro — PROGRESS (update in the same message as the work)
+
+Rules: see `plan/README.md`. One mini-step per message. Tick ✅, move the pointer, save. Credits are **rough estimates** (Lovable charges by work done); write the real number in the table if the owner tells you (More options → Credits used).
+
+## Current mini-step
+**1.1** — Assumptions summary box (Step 1). Spec: `plan/SPEC-v5.md` → Step 1.
+
+## Work in progress
+None.
+
+## Owner to-do (things only the owner can do)
+None yet.
+
+## Credit estimate (rough)
+48 mini-steps, about **92.5–159 credits** in total. Steps 1–5 are small (≈ 13–24); Steps 6–11 are the big ones. Fixing bugs from live testing is extra.
+
+## Step 1 — Estimate System Calculator upgrade  (≈ 5–9 credits)
+| # | Mini-step | Est. credits | Status | Date | Real credits | Result / tests / files |
+|---|---|---|---|---|---|---|
+| 1.1 | Assumptions summary box under Max capacity / Time until full | 1–2 | ⬜ | | | |
+| 1.2 | Min–max per mode logic (Light/Medium/Peak) + tests, Supabase egress+DB size, Worker req/day, first limit | 2–3 | ⬜ | | | |
+| 1.3 | Min–max table UI in the dialog, 3 languages | 1–2 | ⬜ | | | |
+| 1.4 | Paid plan names + official monthly price constants with 'price checked on' date | 1–2 | ⬜ | | | |
+
+## Step 2 — Usage alerts 70% / 90%  (≈ 1–2 credits)
+| # | Mini-step | Est. credits | Status | Date | Real credits | Result / tests / files |
+|---|---|---|---|---|---|---|
+| 2.1 | Banner on Super Admin dashboard from already-loaded meters | 1–2 | ⬜ | | | |
+
+## Step 3 — Plans comparison, earnings, profit, break-even  (≈ 3–6 credits)
+| # | Mini-step | Est. credits | Status | Date | Real credits | Result / tests / files |
+|---|---|---|---|---|---|---|
+| 3.1 | Plans comparison table with library count per plan | 1–2 | ⬜ | | | |
+| 3.2 | Edit preview: old vs new price, earnings month/year for X libraries | 1–2 | ⬜ | | | |
+| 3.3 | Real profit, paid-plan cost (USD→INR), break-even | 1–2 | ⬜ | | | |
+
+## Step 4 — Renewal reminder days  (≈ 1–2 credits)
+| # | Mini-step | Est. credits | Status | Date | Real credits | Result / tests / files |
+|---|---|---|---|---|---|---|
+| 4.1 | expiring_days in platform_settings (default 7), Super Admin setting, used by library-insights | 1–2 | ⬜ | | | |
+
+## Step 5 — Growth dashboard  (≈ 3–5 credits)
+| # | Mini-step | Est. credits | Status | Date | Real credits | Result / tests / files |
+|---|---|---|---|---|---|---|
+| 5.1 | Saved monthly summary (rebuild only current month) + tests | 2–3 | ⬜ | | | |
+| 5.2 | Monthly graph: new libraries, left, earnings | 1–2 | ⬜ | | | |
+
+## Step 6 — Load saving  (≈ 14–24 credits)
+| # | Mini-step | Est. credits | Status | Date | Real credits | Result / tests / files |
+|---|---|---|---|---|---|---|
+| 6.1 | Migration: library_versions table + triggers + versions RPC + SQL test | 2–4 | ⬜ | | | |
+| 6.2 | Phone cache + version check layer, first on owner Students | 2–4 | ⬜ | | | |
+| 6.3 | Same layer on all other owner/staff lists | 2–4 | ⬜ | | | |
+| 6.4 | Replace live-sync.ts, remove Realtime (new migration), keep lock-opens behaviour | 2–3 | ⬜ | | | |
+| 6.5 | staleTime 5 min everywhere + Refresh / pull-to-refresh on every list | 2–3 | ⬜ | | | |
+| 6.6 | Offline label, save-failure retry, trim columns | 2–3 | ⬜ | | | |
+| 6.7 | Reports cached once a day + before/after load numbers in NEXT_PROMPT.md | 2–3 | ⬜ | | | |
+
+## Step 7 — Push and cron foundation  (≈ 9.5–19 credits)
+| # | Mini-step | Est. credits | Status | Date | Real credits | Result / tests / files |
+|---|---|---|---|---|---|---|
+| 7.1 | push_subscriptions migration + VAPID secrets + 'Turn on notifications' + test push | 3–5 | ⬜ | | | |
+| 7.2 | Cron scheduled handler + wrangler trigger + chunk endpoint (≤10 pushes) | 2–4 | ⬜ | | | |
+| 7.3 | Rate-limit counters (Rate Limiting binding / Durable Object, check free plan) | 1–3 | ⬜ | | | |
+| 7.4 | Owner → student library announcements + push saved as announcement | 2–4 | ⬜ | | | |
+| 7.5 | Super Admin daily usage-alert push | 1–2 | ⬜ | | | |
+| 7.6 | JWT expiry 24 h: explain to owner (doc + owner to-do, no code) | 0.5–1 | ⬜ | | | |
+
+## Step 8 — Student login and safety  (≈ 17–28 credits)
+| # | Mini-step | Est. credits | Status | Date | Real credits | Result / tests / files |
+|---|---|---|---|---|---|---|
+| 8.1 | Migration: student role, RLS, students.pin_check, session_version, lock fields + SQL tests | 3–5 | ⬜ | | | |
+| 8.2 | Worker login: phone + 6-digit PIN, HMAC password, multi-match chooser | 3–5 | ⬜ | | | |
+| 8.3 | Escalating PIN lock (5 min → 15 → 30 → 60) with countdown | 2–3 | ⬜ | | | |
+| 8.4 | Device key, shared phone (1–3), self phone move once / 30 days, owner Reset phone | 3–5 | ⬜ | | | |
+| 8.5 | session_version instant logout + PIN at every check-in setting (default on) | 2–3 | ⬜ | | | |
+| 8.6 | Spam limits + daily fake-attempt count | 2–3 | ⬜ | | | |
+| 8.7 | Student app shell (only allowed screens), 3 languages | 2–4 | ⬜ | | | |
+
+## Step 9 — Seat map, booking, approve/reject  (≈ 10–17 credits)
+| # | Mini-step | Est. credits | Status | Date | Real credits | Result / tests / files |
+|---|---|---|---|---|---|---|
+| 9.1 | Public free-seat map per shift, Cloudflare cache ~1 min | 2–4 | ⬜ | | | |
+| 9.2 | Booking request form via Worker, photo + screenshot to R2, UTR | 3–5 | ⬜ | | | |
+| 9.3 | Owner Approve (transaction, seat re-check per shift, creates login, WhatsApp) / Reject (reason, R2 delete) | 3–5 | ⬜ | | | |
+| 9.4 | Auto-reject after 7 days + cleanup; renewal uses same flow; '2 requests' label | 2–3 | ⬜ | | | |
+
+## Step 10 — QR check-in / check-out  (≈ 13–20 credits)
+| # | Mini-step | Est. credits | Status | Date | Real credits | Result / tests / files |
+|---|---|---|---|---|---|---|
+| 10.1 | Library QR + scan routing (check in/out, book, fee expired) | 2–3 | ⬜ | | | |
+| 10.2 | Worker check-in rules engine (always-on + owner extra checks + pass count) + tests | 3–5 | ⬜ | | | |
+| 10.3 | Location (150 m, 50–500) + up to 4 Wi-Fi IPs settings UI | 2–3 | ⬜ | | | |
+| 10.4 | Changing QR (30 s) on owner device | 2–3 | ⬜ | | | |
+| 10.5 | Per-student time windows, night shift, 3 in/out pairs, 2-min repeat block | 2–3 | ⬜ | | | |
+| 10.6 | Today's attendance screen: photo, checks passed, Shared phone tag, refresh + 2 h auto | 2–3 | ⬜ | | | |
+
+## Step 11 — Reminders, absent, leave, holidays, archive  (≈ 16–27 credits)
+| # | Mini-step | Est. credits | Status | Date | Real credits | Result / tests / files |
+|---|---|---|---|---|---|---|
+| 11.1 | Cron: reminder 30 min after shift start + Absent at shift end | 3–4 | ⬜ | | | |
+| 11.2 | Manual Present, leave (monthly limit), library holiday + push + announcement + WhatsApp share | 2–4 | ⬜ | | | |
+| 11.3 | 'I was present' requests + correction rows | 2–4 | ⬜ | | | |
+| 11.4 | Archive job: >5 days → R2 month file per library, one library per request | 3–5 | ⬜ | | | |
+| 11.5 | View old records via Worker (student sees own only), filter, download | 2–4 | ⬜ | | | |
+| 11.6 | Archive in backup/restore, delete library, 30-day purge | 3–4 | ⬜ | | | |
+| 11.7 | Attendance % in student record + monthly report | 1–2 | ⬜ | | | |
+
+Status: ⬜ not started · 🟡 in progress · ✅ done · ⏸ waiting for owner
