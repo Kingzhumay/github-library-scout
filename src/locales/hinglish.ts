@@ -2876,6 +2876,11 @@ export const hinglish: Translation = {
     rangeColFirstLimit: "Sabse pehle kaunsi limit",
     rangeEgress: "{{value}} GB egress",
     rangeDb: "{{value}} MB DB",
+    rangeColPaidPlan: "Us limit ke baad paid plan",
+    rangePricePerMonth: "${{usd}} / mahina",
+    rangePriceUsageOnly: "Koi monthly fee nahi, jitna use utna pay",
+    rangePriceNote:
+      "Aaj aap ₹{{inr}} dete hain (sab free plans). Official base prices, {{date}} ko check kiye; har plan mein included usage se zyada par extra charge lagta hai.",
     aboutMonths: "Lagbhag {{months}} mahine",
     moreThanFiveYears: "5 saal se zyada",
     alreadyOver: "Ek limit pehle hi cross hai",

@@ -81,6 +81,7 @@ describe("Estimate System Calculator popup", () => {
       "Supabase: egress / month · DB size",
       "Cloudflare: Worker requests / day",
       "Limit hit first",
+      "Paid plan after that limit",
     ]);
     expect(table.textContent).not.toMatch(/Supabase requests/i);
     const rows = within(table)
@@ -89,6 +90,12 @@ describe("Estimate System Calculator popup", () => {
     expect(rows).toEqual(["Normal", "Medium", "Peak"]);
     expect(within(table).getAllByText(/GB egress/)).toHaveLength(3);
     expect(within(table).getAllByText(/MB DB/)).toHaveLength(3);
+    // Step 1.4: plan name + official monthly price per row, and the ₹0-today note.
+    expect(table.textContent).toMatch(/Supabase Pro|Cloudflare Workers Paid|R2 pay-as-you-go/);
+    expect(table.textContent).toMatch(/\$25 \/ month|\$5 \/ month|No monthly fee/);
+    const note = screen.getByTestId("paid-plan-price-note");
+    expect(note.textContent).toContain("You pay ₹0 today");
+    expect(note.textContent).toContain("29 Dec 2026");
 
     // Default active % is the base input; the box shows ±15 around it.
     const box = screen.getByTestId("assumptions-summary");

@@ -364,16 +364,56 @@ export function calculateMonthsUntilFull(inputs: EstimateInputs): number | null 
 
 export type PaidPlan = "supabasePro" | "workersPaid" | "r2PayAsYouGo";
 
-/** Paid plan names (never prices) for every meter that is over its free limit. */
+/** Paid plan that removes the limit of one meter. */
+export function getPaidPlanForMeter(id: MeterId): PaidPlan {
+  if (id === "database" || id === "bandwidth" || id === "monthlyUsers") return "supabasePro";
+  if (id === "workerRequests") return "workersPaid";
+  return "r2PayAsYouGo";
+}
+
+/** Paid plan names for every meter that is over its free limit. */
 export function getPaidPlans(meters: EstimateMeter[]): PaidPlan[] {
   const plans = new Set<PaidPlan>();
   for (const m of meters) {
     if (m.percentage <= 100) continue;
-    if (m.group === "supabase") plans.add("supabasePro");
-    else if (m.id === "workerRequests") plans.add("workersPaid");
-    else plans.add("r2PayAsYouGo");
+    plans.add(getPaidPlanForMeter(m.id));
   }
   return [...plans];
+}
+
+/**
+ * Step 1.4: official monthly base price (USD) of each paid plan, from the official pricing pages.
+ * Editable constants: when a price changes, update the number AND `PAID_PLAN_PRICE_CHECKED_ON`.
+ * Extra usage above each plan's included amount is billed on top (not shown here).
+ */
+export const PAID_PLAN_PRICE_CHECKED_ON = "2026-12-29";
+
+export interface PaidPlanPrice {
+  usdPerMonth: number;
+  /** true = no fixed monthly fee, pay only for usage above the free amount. */
+  usageOnly: boolean;
+  source: string;
+}
+
+export const PAID_PLAN_PRICES: Record<PaidPlan, PaidPlanPrice> = {
+  supabasePro: { usdPerMonth: 25, usageOnly: false, source: "https://supabase.com/pricing" },
+  workersPaid: {
+    usdPerMonth: 5,
+    usageOnly: false,
+    source: "https://developers.cloudflare.com/workers/platform/pricing/",
+  },
+  r2PayAsYouGo: {
+    usdPerMonth: 0,
+    usageOnly: true,
+    source: "https://developers.cloudflare.com/r2/pricing/",
+  },
+};
+
+/** What the owner pays for servers today (all free plans). */
+export const CURRENT_MONTHLY_COST_INR = 0;
+
+export function getPaidPlanPrice(plan: PaidPlan): PaidPlanPrice {
+  return PAID_PLAN_PRICES[plan];
 }
 
 /** Step 1.1: compact list of the inputs behind "Maximum capacity" / "Time until full". */
@@ -438,6 +478,8 @@ export interface ModeRange {
   workerRequestsPerDay: MinMax;
   /** Meter that fills first in the busier case (higher active %). */
   firstLimit: MeterId;
+  /** Step 1.4: paid plan needed when that first limit is crossed. */
+  paidPlan: PaidPlan;
 }
 
 const ACTIVITY_ORDER: ActivityLevel[] = ["normal", "medium", "peak"];
@@ -474,6 +516,7 @@ export function calculateModeRanges(inputs: EstimateInputs): ModeRange[] {
         meterValue(busyResult, "workerRequests"),
       ),
       firstLimit: findFirstLimit(busyResult.meters).id,
+      paidPlan: getPaidPlanForMeter(findFirstLimit(busyResult.meters).id),
     };
   });
 }

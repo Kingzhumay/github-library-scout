@@ -28,8 +28,10 @@ import { cn } from "@/lib/utils";
 import type { ResetKind } from "@/lib/usage-meters";
 import {
   ACTIVITY_REQUESTS,
+  CURRENT_MONTHLY_COST_INR,
   INPUT_RANGES,
   MAX_LIBRARIES,
+  PAID_PLAN_PRICE_CHECKED_ON,
   calculateEstimate,
   calculateMaximumCapacity,
   calculateModeRanges,
@@ -39,6 +41,7 @@ import {
   createDefaultInputs,
   findFirstLimit,
   getMeterStatus,
+  getPaidPlanPrice,
   getPaidPlans,
   getTotalStudents,
   normalizeInputs,
@@ -53,6 +56,7 @@ import {
   type MeterUnit,
   type MinMax,
   type ModeRange,
+  type PaidPlan,
 } from "@/lib/estimate-calculator";
 
 const ESTIMATE_STORAGE_KEY = "estimate-system-calculator:v1";
@@ -367,6 +371,9 @@ function ModeRangesTable({ rows, low, high }: { rows: ModeRange[]; low: number; 
               <th scope="col" className={th}>
                 {e("rangeColFirstLimit")}
               </th>
+              <th scope="col" className={th}>
+                {e("rangeColPaidPlan")}
+              </th>
             </tr>
           </thead>
           <tbody>
@@ -390,13 +397,37 @@ function ModeRangesTable({ rows, low, high }: { rows: ModeRange[]; low: number; 
                 </td>
                 <td className={td}>{rangeText(row.workerRequestsPerDay)}</td>
                 <td className={cn(td, "font-semibold")}>{e(METER_LABELS[row.firstLimit])}</td>
+                <td className={td}>
+                  <span className="block font-semibold">{e(row.paidPlan)}</span>
+                  <span className="text-muted-foreground block">{priceText(row.paidPlan, e)}</span>
+                </td>
               </tr>
             ))}
           </tbody>
         </table>
       </div>
+      <p className="text-muted-foreground text-xs" data-testid="paid-plan-price-note">
+        {e("rangePriceNote", {
+          inr: CURRENT_MONTHLY_COST_INR,
+          date: checkedOnText(PAID_PLAN_PRICE_CHECKED_ON),
+        })}
+      </p>
     </Panel>
   );
+}
+
+/** Official base price of a paid plan (Step 1.4 constants). */
+function priceText(plan: PaidPlan, e: EstimateT): string {
+  const price = getPaidPlanPrice(plan);
+  return price.usageOnly
+    ? e("rangePriceUsageOnly")
+    : e("rangePricePerMonth", { usd: price.usdPerMonth });
+}
+
+function checkedOnText(isoDate: string): string {
+  const d = new Date(`${isoDate}T00:00:00Z`);
+  if (Number.isNaN(d.getTime())) return isoDate;
+  return new Intl.DateTimeFormat("en-IN", { dateStyle: "medium", timeZone: "UTC" }).format(d);
 }
 
 function Panel({ children, className }: { children: React.ReactNode; className?: string }) {

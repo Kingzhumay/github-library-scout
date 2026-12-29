@@ -2869,6 +2869,11 @@ export const en = {
     rangeColFirstLimit: "Limit hit first",
     rangeEgress: "{{value}} GB egress",
     rangeDb: "{{value}} MB DB",
+    rangeColPaidPlan: "Paid plan after that limit",
+    rangePricePerMonth: "${{usd}} / month",
+    rangePriceUsageOnly: "No monthly fee, pay per use",
+    rangePriceNote:
+      "You pay ₹{{inr}} today (all free plans). Official base prices, checked on {{date}}; usage above each plan's included amount costs extra.",
     aboutMonths: "About {{months}} months",
     moreThanFiveYears: "More than 5 years",
     alreadyOver: "Already over a limit",
