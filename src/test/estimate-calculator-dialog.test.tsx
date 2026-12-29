@@ -20,7 +20,8 @@ beforeEach(async () => {
   await i18n.changeLanguage("en");
 });
 
-describe("Estimate System Calculator popup", () => {
+// First render of the big dialog can take >5 s when the whole suite runs in parallel.
+describe("Estimate System Calculator popup", { timeout: 20_000 }, () => {
   it("opens with today's live numbers and updates the meters as values change", () => {
     render(<EstimateCalculatorDialog liveSnapshot={live} />);
     fireEvent.click(screen.getByRole("button", { name: /Estimate System Calculator/ }));

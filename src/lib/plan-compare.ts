@@ -21,3 +21,40 @@ export function countLibrariesPerPlan(
   }
   return { byPlan, withoutPlan, total: orgs.length };
 }
+
+export interface PlanPricePreview {
+  oldPrice: number | null;
+  newPrice: number;
+  libraries: number;
+  oldMonthly: number | null;
+  newMonthly: number;
+  newYearly: number;
+  /** newMonthly − oldMonthly (null for a new plan). */
+  monthlyChange: number | null;
+}
+
+const safeNum = (n: unknown, max: number) => {
+  const v = Number(n);
+  return Number.isFinite(v) && v > 0 ? Math.min(v, max) : 0;
+};
+
+/** Step 3.2: old vs new price and earnings per month / year for X libraries. */
+export function planPricePreview(
+  oldPrice: number | null,
+  newPrice: unknown,
+  libraries: unknown,
+): PlanPricePreview {
+  const n = Math.round(safeNum(libraries, 100_000));
+  const price = Math.round(safeNum(newPrice, 10_000_000) * 100) / 100;
+  const newMonthly = Math.round(price * n);
+  const oldMonthly = oldPrice == null ? null : Math.round(safeNum(oldPrice, 10_000_000) * n);
+  return {
+    oldPrice: oldPrice == null ? null : safeNum(oldPrice, 10_000_000),
+    newPrice: price,
+    libraries: n,
+    oldMonthly,
+    newMonthly,
+    newYearly: newMonthly * 12,
+    monthlyChange: oldMonthly == null ? null : newMonthly - oldMonthly,
+  };
+}

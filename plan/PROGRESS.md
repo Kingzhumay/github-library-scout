@@ -3,7 +3,7 @@
 Rules: see `plan/README.md`. One mini-step per message. Tick ✅, move the pointer, save. Credits are **rough estimates** (Lovable charges by work done); write the real number in the table if the owner tells you (More options → Credits used).
 
 ## Current mini-step
-**3.2** — Edit preview in Super Admin → Plans (Step 3). Spec: `plan/SPEC-v5.md` → Step 3 ("Edit preview"). While editing a plan's price, show old vs new price, and earnings per month and per year for X libraries; X defaults to today's count on that plan (use `countLibrariesPerPlan` from 3.1) and can be edited. Browser maths only. 3 languages + tests.
+**3.3** — Real profit, paid-plan cost (USD→INR), break-even (Step 3). Spec: `plan/SPEC-v5.md` → Step 3 ("Real profit" + "Break-even"). Earnings minus monthly Supabase + Cloudflare cost (today ₹0 = `CURRENT_MONTHLY_COST_INR`), paid-plan cost from Step 1.4 `PAID_PLAN_PRICES` with an editable USD→INR rate, at how many libraries a paid plan is needed (from the calculator), and how many libraries cover the server cost. Browser maths only. 3 languages + tests.
 
 ## Work in progress
 None.
@@ -31,7 +31,7 @@ None yet.
 | # | Mini-step | Est. credits | Status | Date | Real credits | Result / tests / files |
 |---|---|---|---|---|---|---|
 | 3.1 | Plans comparison table with library count per plan | 1–2 | ✅ | 29 Dec 2026 | | New `src/components/admin/PlansComparison.tsx` on Super Admin → Plans (above the plan cards): plans as columns, rows Price, Duration (Monthly — plans table has no duration column, price is per month), Seats, Branches, Shifts, each feature ✓/–, **Libraries now**; total + "without a plan" line; sideways scroll on phone with sticky first column. Pure `countLibrariesPerPlan` in new `src/lib/plan-compare.ts` (no plan / deleted plan → withoutPlan). Counts come from the existing cached `useSubscriptionOptions` query (`["income","options"]`, live libraries only, 5 min staleTime, shared with Income → Record subscription): **no new kind of call**; on Plans page it is one small read (~75 rows: id, name, owner, plan_id, expiry) only when not already cached. Keys `planCompare.*` in 3 locales. Test `src/test/plans-comparison.test.tsx` (4). Checks: full suite 60 files / 370 tests (`--maxWorkers=3`), typecheck, build, lint on changed files 0. Done by chat agent, pushed directly. Phone check by owner baaki. |
-| 3.2 | Edit preview: old vs new price, earnings month/year for X libraries | 1–2 | ⬜ | | | |
+| 3.2 | Edit preview: old vs new price, earnings month/year for X libraries | 1–2 | ✅ | 29 Dec 2026 | | New `src/components/admin/PlanPricePreview.tsx` inside the Edit plan / New plan popup (`admin.plans.tsx`, above features): editable **X libraries** (default = libraries on that plan now, from 3.1 count), old price (edit only), new price (live from the price field), earnings / month and / year, and "₹N more / less per month than now". Pure `planPricePreview` in `src/lib/plan-compare.ts` (bad / negative input → 0). Keys `planPreview.*` in 3 locales. Test `src/test/plan-price-preview.test.tsx` (5). Also: `estimate-calculator-dialog.test.tsx` describe timeout 20 s (first dialog render timed out at 5 s only under full parallel load). Checks: full suite 61 files / 375 tests (`--maxWorkers=3`), typecheck, build, lint on changed files 0. Zero new load. Done by chat agent, pushed directly. Phone check by owner baaki. |
 | 3.3 | Real profit, paid-plan cost (USD→INR), break-even | 1–2 | ⬜ | | | |
 
 ## Step 4 — Renewal reminder days  (≈ 1–2 credits)

@@ -1399,6 +1399,16 @@ export const hi: Translation = {
     librariesNow: "अभी लाइब्रेरी",
     total: "कुल {{total}} लाइब्रेरी · {{none}} बिना प्लान के",
   },
+  planPreview: {
+    title: "कमाई का अनुमान",
+    libraries: "इस प्लान पर लाइब्रेरी (X)",
+    oldPrice: "पुरानी कीमत / माह",
+    newPrice: "नई कीमत / माह",
+    perMonth: "कमाई / माह",
+    perYear: "कमाई / साल",
+    more: "अभी से {{amount}} प्रति माह ज़्यादा",
+    less: "अभी से {{amount}} प्रति माह कम",
+  },
   planFeatures: {
     title: "क्या-क्या शामिल है",
     seats: "{{n}} सीट तक",

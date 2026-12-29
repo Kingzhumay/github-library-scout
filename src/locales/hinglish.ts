@@ -1415,6 +1415,16 @@ export const hinglish: Translation = {
     librariesNow: "Abhi libraries",
     total: "Kul {{total}} libraries · {{none}} bina plan ke",
   },
+  planPreview: {
+    title: "Kamai ka preview",
+    libraries: "Is plan par libraries (X)",
+    oldPrice: "Purana price / mahina",
+    newPrice: "Naya price / mahina",
+    perMonth: "Kamai / mahina",
+    perYear: "Kamai / saal",
+    more: "Abhi se {{amount}} har mahine zyada",
+    less: "Abhi se {{amount}} har mahine kam",
+  },
   planFeatures: {
     title: "Kya-kya milta hai",
     seats: "{{n}} seats tak",

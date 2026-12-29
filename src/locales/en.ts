@@ -1421,6 +1421,16 @@ export const en = {
     librariesNow: "Libraries now",
     total: "{{total}} libraries in total · {{none}} without a plan",
   },
+  planPreview: {
+    title: "Earnings preview",
+    libraries: "Libraries on this plan (X)",
+    oldPrice: "Old price / month",
+    newPrice: "New price / month",
+    perMonth: "Earnings / month",
+    perYear: "Earnings / year",
+    more: "{{amount}} more per month than now",
+    less: "{{amount}} less per month than now",
+  },
   planFeatures: {
     title: "What's included",
     seats: "Up to {{n}} seats",

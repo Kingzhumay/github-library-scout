@@ -21,6 +21,7 @@ import { PLAN_FEATURES, PlanFeatures } from "@/components/admin/PlanFeatures";
 import { PlansComparison } from "@/components/admin/PlansComparison";
 import { useSubscriptionOptions } from "@/lib/income-queries";
 import { countLibrariesPerPlan } from "@/lib/plan-compare";
+import { PricePreview } from "@/components/admin/PlanPricePreview";
 
 export const Route = createFileRoute("/admin/plans")({
   head: () => ({
@@ -160,6 +161,7 @@ function Page() {
       )}
       <EditPlanDialog
         plan={creating ? NEW_PLAN : editing}
+        libraryCount={editing && counts ? (counts.byPlan[editing.id] ?? 0) : 0}
         onClose={() => {
           setEditing(null);
           setCreating(false);
@@ -188,7 +190,16 @@ const numberFields = [
   ["max_shifts", "plans.maxShifts"],
 ] as const;
 
-function EditPlanDialog({ plan, onClose }: { plan: PlanRow | null; onClose: () => void }) {
+function EditPlanDialog({
+  plan,
+  libraryCount,
+  onClose,
+}: {
+  plan: PlanRow | null;
+  /** Libraries on this plan now (Step 3.1 count), default X for the preview. */
+  libraryCount: number;
+  onClose: () => void;
+}) {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
   const [form, setForm] = useState<Record<string, string>>({});
@@ -196,9 +207,11 @@ function EditPlanDialog({ plan, onClose }: { plan: PlanRow | null; onClose: () =
   const [features, setFeatures] = useState<Record<string, boolean>>({});
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [previewLibraries, setPreviewLibraries] = useState("0");
 
   useEffect(() => {
     if (!plan) return;
+    setPreviewLibraries(String(libraryCount));
     setForm({
       name: plan.name,
       price: String(plan.price),
@@ -209,6 +222,8 @@ function EditPlanDialog({ plan, onClose }: { plan: PlanRow | null; onClose: () =
     setActive(plan.active);
     setFeatures(Object.fromEntries(PLAN_FEATURES.map((k) => [k, plan.features?.[k] === true])));
     setError(null);
+    // Only reset when a different plan opens, not when the count refreshes.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [plan]);
 
   const onSubmit = async (e: FormEvent) => {
@@ -277,6 +292,12 @@ function EditPlanDialog({ plan, onClose }: { plan: PlanRow | null; onClose: () =
               </div>
             ))}
           </div>
+          <PricePreview
+            oldPrice={plan?.id ? plan.price : null}
+            newPrice={form["price"] ?? ""}
+            libraries={previewLibraries}
+            onLibrariesChange={setPreviewLibraries}
+          />
           <fieldset className="grid gap-1">
             <legend className="mb-1 text-sm font-medium">{t("planFeatures.title")}</legend>
             {PLAN_FEATURES.map((k) => (
