@@ -32,7 +32,9 @@ import {
   MAX_LIBRARIES,
   calculateEstimate,
   calculateMaximumCapacity,
+  calculateModeRanges,
   calculateMonthsUntilFull,
+  getActiveShareRange,
   getAssumptionsSummary,
   createDefaultInputs,
   findFirstLimit,
@@ -49,6 +51,8 @@ import {
   type MeterId,
   type MeterStatus,
   type MeterUnit,
+  type MinMax,
+  type ModeRange,
 } from "@/lib/estimate-calculator";
 
 const ESTIMATE_STORAGE_KEY = "estimate-system-calculator:v1";
@@ -321,6 +325,80 @@ function ComparisonCard({ activity, inputs }: { activity: ActivityLevel; inputs:
   );
 }
 
+/** "a–b", or one number when both ends match. */
+function rangeText(r: MinMax, decimals = 0, capAt?: number): string {
+  const fmt = (n: number) =>
+    capAt !== undefined && n >= capAt ? `${formatNumber(n, decimals)}+` : formatNumber(n, decimals);
+  const lo = fmt(r.min);
+  const hi = fmt(r.max);
+  return lo === hi ? lo : `${lo}–${hi}`;
+}
+
+/** Step 1.3: min–max per mode (Light / Medium / Peak). Browser-only maths. */
+function ModeRangesTable({ rows, low, high }: { rows: ModeRange[]; low: number; high: number }) {
+  const e = useEstimateT();
+  const th = "px-2 py-2 text-left align-bottom text-[11px] font-semibold whitespace-nowrap";
+  const td = "px-2 py-2 align-top whitespace-nowrap tabular-nums";
+  return (
+    <Panel>
+      <div>
+        <PanelTitle icon={Gauge}>{e("rangeHeading")}</PanelTitle>
+        <p className="text-muted-foreground mt-1 text-xs">{e("rangeDescription", { low, high })}</p>
+      </div>
+      <div className="bg-background overflow-x-auto rounded-xl">
+        <table className="w-full min-w-[640px] text-xs" data-testid="mode-ranges-table">
+          <thead className="text-muted-foreground border-b">
+            <tr>
+              <th scope="col" className={cn(th, "bg-background sticky left-0")}>
+                {e("rangeColMode")}
+              </th>
+              <th scope="col" className={th}>
+                {e("rangeColLibraries")}
+              </th>
+              <th scope="col" className={th}>
+                {e("rangeColStudents")}
+              </th>
+              <th scope="col" className={th}>
+                {e("rangeColSupabase")}
+              </th>
+              <th scope="col" className={th}>
+                {e("rangeColWorker")}
+              </th>
+              <th scope="col" className={th}>
+                {e("rangeColFirstLimit")}
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((row) => (
+              <tr key={row.activity} className="border-b last:border-b-0">
+                <th
+                  scope="row"
+                  className={cn(td, "bg-background sticky left-0 text-left font-semibold")}
+                >
+                  {e(row.activity)}
+                </th>
+                <td className={td}>{rangeText(row.libraries, 0, MAX_LIBRARIES)}</td>
+                <td className={td}>{rangeText(row.students)}</td>
+                <td className={td}>
+                  <span className="block">
+                    {e("rangeEgress", { value: rangeText(row.egressGBPerMonth, 2) })}
+                  </span>
+                  <span className="text-muted-foreground block">
+                    {e("rangeDb", { value: rangeText(row.databaseMB, 1) })}
+                  </span>
+                </td>
+                <td className={td}>{rangeText(row.workerRequestsPerDay)}</td>
+                <td className={cn(td, "font-semibold")}>{e(METER_LABELS[row.firstLimit])}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </Panel>
+  );
+}
+
 function Panel({ children, className }: { children: React.ReactNode; className?: string }) {
   return (
     <section className={cn("bg-muted/40 space-y-4 rounded-2xl p-4", className)}>{children}</section>
@@ -398,6 +476,8 @@ export function EstimateCalculatorDialog({
   const first = findFirstLimit(estimate.meters);
   const capacity = useMemo(() => calculateMaximumCapacity(inputs), [inputs]);
   const monthsFull = useMemo(() => calculateMonthsUntilFull(inputs), [inputs]);
+  const modeRanges = useMemo(() => calculateModeRanges(inputs), [inputs]);
+  const activeRange = getActiveShareRange(inputs.activeShare);
   const verdict = verdictOf(estimate.meters);
   const status = getMeterStatus(first.percentage);
   const paidPlans = getPaidPlans(estimate.meters);
@@ -751,6 +831,12 @@ export function EstimateCalculatorDialog({
                           </dd>
                         </div>
                       ))}
+                      <div className="flex justify-between gap-2">
+                        <dt className="opacity-80">{e("activeShareRange")}</dt>
+                        <dd className="font-semibold tabular-nums">
+                          {activeRange.low}–{activeRange.high}%
+                        </dd>
+                      </div>
                     </dl>
                   </div>
                 </div>
@@ -783,6 +869,8 @@ export function EstimateCalculatorDialog({
               ))}
             </div>
           </div>
+
+          <ModeRangesTable rows={modeRanges} low={activeRange.low} high={activeRange.high} />
 
           <Panel>
             <div>

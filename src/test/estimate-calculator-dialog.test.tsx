@@ -1,5 +1,5 @@
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import "@/lib/i18n";
 import i18n from "i18next";
 import { EstimateCalculatorDialog } from "@/components/admin/EstimateCalculatorDialog";
@@ -65,5 +65,42 @@ describe("Estimate System Calculator popup", () => {
     fireEvent.click(screen.getByRole("button", { name: "1,000 लाइब्रेरी" }));
     expect(screen.getByRole("textbox", { name: "लाइब्रेरी की संख्या" })).toHaveValue("1000");
     expect(screen.getByText("कुल छात्र").nextSibling?.textContent).toBe("60,000");
+  });
+
+  it("shows the min–max table per mode and the active % range used (Step 1.3)", async () => {
+    render(<EstimateCalculatorDialog liveSnapshot={live} />);
+    fireEvent.click(screen.getByRole("button", { name: /Estimate System Calculator/ }));
+    const table = screen.getByTestId("mode-ranges-table");
+    const headers = within(table)
+      .getAllByRole("columnheader")
+      .map((h) => h.textContent);
+    expect(headers).toEqual([
+      "Mode",
+      "Libraries (min–max)",
+      "Students (min–max)",
+      "Supabase: egress / month · DB size",
+      "Cloudflare: Worker requests / day",
+      "Limit hit first",
+    ]);
+    expect(table.textContent).not.toMatch(/Supabase requests/i);
+    const rows = within(table)
+      .getAllByRole("rowheader")
+      .map((r) => r.textContent);
+    expect(rows).toEqual(["Normal", "Medium", "Peak"]);
+    expect(within(table).getAllByText(/GB egress/)).toHaveLength(3);
+    expect(within(table).getAllByText(/MB DB/)).toHaveLength(3);
+
+    // Default active % is the base input; the box shows ±15 around it.
+    const box = screen.getByTestId("assumptions-summary");
+    expect(box.textContent).toContain("Active % range (min–max)");
+    fireEvent.change(screen.getByRole("textbox", { name: "Owners and staff active each day" }), {
+      target: { value: "50" },
+    });
+    expect(screen.getByTestId("assumptions-summary").textContent).toContain("35–65%");
+
+    await act(() => i18n.changeLanguage("hinglish"));
+    expect(screen.getByText("Har mode mein free plan ki range")).toBeInTheDocument();
+    await act(() => i18n.changeLanguage("hi"));
+    expect(screen.getByText("हर मोड में फ्री प्लान की रेंज")).toBeInTheDocument();
   });
 });

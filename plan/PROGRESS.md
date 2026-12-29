@@ -3,7 +3,7 @@
 Rules: see `plan/README.md`. One mini-step per message. Tick ✅, move the pointer, save. Credits are **rough estimates** (Lovable charges by work done); write the real number in the table if the owner tells you (More options → Credits used).
 
 ## Current mini-step
-**1.3** — Min–max table UI in the dialog, 3 languages (Step 1). Spec: `plan/SPEC-v5.md` → Step 1. Use `calculateModeRanges(inputs)` + `getActiveShareRange` from 1.2; also show the low/high active % range inside the 1.1 assumptions box. Columns: libraries, students, Supabase egress/month + DB size, Worker requests/day, first limit (no "Supabase requests/day").
+**1.4** — Paid plan names + official monthly price constants with 'price checked on' date (Step 1). Spec: `plan/SPEC-v5.md` → Step 1 ("Paid plans in the table"). Check current prices on the official Supabase and Cloudflare pricing pages, store as editable constants in `estimate-calculator.ts` with a `priceCheckedOn` date, show plan name + monthly price in the 1.3 min–max table (owner pays ₹0 today). Pure functions + tests, no network calls.
 
 ## Work in progress
 None.
@@ -19,7 +19,7 @@ None yet.
 |---|---|---|---|---|---|---|
 | 1.1 | Assumptions summary box under Max capacity / Time until full | 1–2 | ✅ | 29 Dec 2026 | | Box in calculator summary: students/library, active %, activity mode, history months, photo %, growth %, response KB, DB per student/month. Pure fn `getAssumptionsSummary` + `src/test/estimate-assumptions.test.ts`; 3 calculator test files pass (17), typecheck, build. Files: `estimate-calculator.ts`, `EstimateCalculatorDialog.tsx`, 3 locales. Done by chat agent, pushed directly. Phone check by owner baaki. |
 | 1.2 | Min–max per mode logic (Light/Medium/Peak) + tests, Supabase egress+DB size, Worker req/day, first limit | 2–3 | ✅ | 29 Dec 2026 | | `getActiveShareRange` (active % ±15, inside 10–100) + `calculateModeRanges` in `estimate-calculator.ts`: per mode min–max libraries/students (min = higher active %), egress GB/month, DB MB, Worker req/day, first limit (busy case). Logic only, no UI yet. Test `src/test/estimate-mode-ranges.test.ts` (7) + `estimate-calculator.test.ts` (12) pass, strict typecheck of new test. Full suite/build not run (chat agent). Pushed directly. |
-| 1.3 | Min–max table UI in the dialog, 3 languages | 1–2 | ⬜ | | | |
+| 1.3 | Min–max table UI in the dialog, 3 languages | 1–2 | ✅ | 29 Dec 2026 | | `ModeRangesTable` in `EstimateCalculatorDialog.tsx` (after summary, before Compare): rows Normal/Medium/Peak, columns libraries, students, Supabase egress/month + DB MB, Worker req/day, first limit (no Supabase requests/day); horizontal scroll + sticky Mode column on phone. Assumptions box shows **Active % range (min–max)** (e.g. 35–65%). Keys `estimateCalc.activeShareRange/range*` in 3 locales. Test added in `src/test/estimate-calculator-dialog.test.tsx`. Checks: full suite 57 files / 356 tests, typecheck, build, lint on changed files (0). Zero new load (browser maths only). Done by chat agent, pushed directly. Phone check by owner baaki. |
 | 1.4 | Paid plan names + official monthly price constants with 'price checked on' date | 1–2 | ⬜ | | | |
 
 ## Step 2 — Usage alerts 70% / 90%  (≈ 1–2 credits)
