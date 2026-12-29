@@ -33,6 +33,7 @@ import {
   calculateEstimate,
   calculateMaximumCapacity,
   calculateMonthsUntilFull,
+  getAssumptionsSummary,
   createDefaultInputs,
   findFirstLimit,
   getMeterStatus,
@@ -727,6 +728,30 @@ export function EstimateCalculatorDialog({
                   <div className="col-span-2">
                     <p className="text-xs opacity-80">{e("timeUntilFull")}</p>
                     <p className="font-semibold">{timeLabel(monthsFull, e)}</p>
+                  </div>
+                  <div
+                    className="bg-background/60 col-span-2 rounded-xl p-3"
+                    data-testid="assumptions-summary"
+                  >
+                    <p className="mb-1.5 text-xs font-semibold opacity-80">
+                      {e("assumptionsTitle")}
+                    </p>
+                    <dl className="grid grid-cols-2 gap-x-3 gap-y-1 text-xs">
+                      {getAssumptionsSummary(inputs).map((item) => (
+                        <div key={item.key} className="flex justify-between gap-2">
+                          <dt className="opacity-80">{e(item.key)}</dt>
+                          <dd className="font-semibold tabular-nums">
+                            {item.unit === "activity"
+                              ? e(item.value as ActivityLevel)
+                              : item.unit === "months"
+                                ? e("assumptionMonths", {
+                                    value: formatNumber(item.value as number),
+                                  })
+                                : `${formatNumber(item.value as number)}${item.unit === "%" ? "%" : item.unit === "kb" ? " KB" : ""}`}
+                          </dd>
+                        </div>
+                      ))}
+                    </dl>
                   </div>
                 </div>
                 {paidPlans.length > 0 ? (

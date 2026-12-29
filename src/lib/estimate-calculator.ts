@@ -375,3 +375,31 @@ export function getPaidPlans(meters: EstimateMeter[]): PaidPlan[] {
   }
   return [...plans];
 }
+
+/** Step 1.1: compact list of the inputs behind "Maximum capacity" / "Time until full". */
+export interface AssumptionItem {
+  key:
+    | "averageStudents"
+    | "activeShare"
+    | "activityLevel"
+    | "monthsHistory"
+    | "photoShare"
+    | "growth"
+    | "responseSize"
+    | "dbPerStudentMonth";
+  value: number | ActivityLevel;
+  unit: "" | "%" | "months" | "kb" | "activity";
+}
+
+export function getAssumptionsSummary(inputs: EstimateInputs): AssumptionItem[] {
+  return [
+    { key: "averageStudents", value: inputs.studentsPerLibrary, unit: "" },
+    { key: "activeShare", value: inputs.activeShare, unit: "%" },
+    { key: "activityLevel", value: inputs.activity, unit: "activity" },
+    { key: "monthsHistory", value: inputs.months, unit: "months" },
+    { key: "photoShare", value: inputs.photoShare, unit: "%" },
+    { key: "growth", value: inputs.growth, unit: "%" },
+    { key: "responseSize", value: inputs.assumptions.responseKB, unit: "kb" },
+    { key: "dbPerStudentMonth", value: inputs.assumptions.dbPerStudentMonthKB, unit: "kb" },
+  ];
+}

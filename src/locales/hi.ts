@@ -2827,6 +2827,8 @@ export const hi: Translation = {
     libraries: "लाइब्रेरी",
     matchingStudents: "क्षमता पर छात्र",
     timeUntilFull: "पूरी क्षमता तक समय",
+    assumptionsTitle: "इन मान्यताओं पर आधारित",
+    assumptionMonths: "{{value}} माह",
     aboutMonths: "लगभग {{months}} महीने",
     moreThanFiveYears: "5 साल से अधिक",
     alreadyOver: "पहले से एक सीमा पार है",

@@ -2862,6 +2862,8 @@ export const hinglish: Translation = {
     libraries: "libraries",
     matchingStudents: "capacity par students",
     timeUntilFull: "Full hone tak samay",
+    assumptionsTitle: "Kin baaton par hisaab hai",
+    assumptionMonths: "{{value}} mahine",
     aboutMonths: "Lagbhag {{months}} mahine",
     moreThanFiveYears: "5 saal se zyada",
     alreadyOver: "Ek limit pehle hi cross hai",

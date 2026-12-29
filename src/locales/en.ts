@@ -2855,6 +2855,8 @@ export const en = {
     libraries: "libraries",
     matchingStudents: "students at capacity",
     timeUntilFull: "Time until full",
+    assumptionsTitle: "Assumptions used",
+    assumptionMonths: "{{value}} mo",
     aboutMonths: "About {{months}} months",
     moreThanFiveYears: "More than 5 years",
     alreadyOver: "Already over a limit",
