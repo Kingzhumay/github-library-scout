@@ -5,11 +5,45 @@ Rules: see `plan/README.md`. One mini-step per message. Tick ✅, move the point
 ## Current mini-step
 **3.3** — Real profit, paid-plan cost (USD→INR), break-even (Step 3). Spec: `plan/SPEC-v5.md` → Step 3 ("Real profit" + "Break-even"). Earnings minus monthly Supabase + Cloudflare cost (today ₹0 = `CURRENT_MONTHLY_COST_INR`), paid-plan cost from Step 1.4 `PAID_PLAN_PRICES` with an editable USD→INR rate, at how many libraries a paid plan is needed (from the calculator), and how many libraries cover the server cost. Browser maths only. 3 languages + tests.
 
+## ▶ Yahan se shuru karo (last update: 29 Dec 2026, 21:00 IST)
+- **Agla kaam:** mini-step **3.3** (upar "Current mini-step" dekho). Pehle `plan/README.md`, phir ye file, phir `plan/SPEC-v5.md` → Step 3.
+- **Code kahan hai:** GitHub `main`, last commit `c266140` (29 Dec 2026, 20:26 IST). Cloudflare Workers Build: ✅ success.
+- **Checks at `c266140`:** 61 test files / 375 tests pass (`npx vitest run --maxWorkers=3`), typecheck, build, lint 0.
+- **Aage ka order (ek message = ek mini-step):**
+
+| # | Mini-step | Andaza credits |
+|---|---|---|
+| 1 | 3.3 Real profit + paid-plan cost (USD→INR) + break-even | 1–2 |
+| 2 | 4.1 Renewal reminder days (`expiring_days`, default 7) | 1–2 |
+| 3 | 5.1 Saved monthly summary + tests | 2–3 |
+| 4 | 5.2 Monthly graph: new libraries, left, earnings | 1–2 |
+| 5 | 6.1 → 6.7 Load saving (sabse bada aur zaroori) | 14–24 |
+| 6 | 7.x → 11.x Push/cron, student login, booking, QR, attendance | upar ki table dekho |
+
+## Known limits (jaan-boojh kar, by design)
+- **2.1 Usage alert banner:** dashboard par koi naya server call nahi karta. Sirf pehle se load hua data (React Query cache `platform-usage` + `platform-usage-meters`) padhta hai. Isliye banner **tabhi dikhega jab is session mein Settings → Free plan usage ek baar khul chuka ho.** Roz apne-aap alert ke liye Step 7.5 (daily usage-alert push) hai.
+- **3.1 Plans comparison table:** har plan ki libraries ginne ke liye Income wali purani cached list (`useSubscriptionOptions`, key `["income","options"]`, 5 min) use karti hai. Agar wo list pehle se load nahi hai, to Plans page par **ek chhota read hota hai (~75 rows)**. Naya call type nahi.
+- **3.2 Earnings preview:** sirf browser maths, koi call nahi. "X libraries" default = us plan par abhi ki libraries (3.1 wala count); New plan mein purana price nahi dikhta.
+
+## Session log (date + time, IST)
+| Date | Time | Commit | Kya hua |
+|---|---|---|---|
+| 29 Dec 2026 | 17:49 | `eb6d8f9` | `plan/` folder bana (rules, progress, spec v5) |
+| 29 Dec 2026 | 17:55 | `4871f5f` | 1.1 Assumptions box |
+| 29 Dec 2026 | 17:58 | `455dd5f` | 1.2 Min–max logic |
+| 29 Dec 2026 | 19:37 | `bb3f88c` | 1.3 Min–max table UI |
+| 29 Dec 2026 | 19:53 | `1b7f908` | 1.4 Paid plan naam + price |
+| 29 Dec 2026 | 20:05 | `a25bba1` | 2.1 Usage alert banner 70% / 90% |
+| 29 Dec 2026 | 20:13 | `988af85` | 3.1 Plans comparison table |
+| 29 Dec 2026 | 20:26 | `c266140` | 3.2 Edit plan earnings preview |
+| 29 Dec 2026 | 21:00 | (ye commit) | Ye "Yahan se shuru karo", known limits aur session log likha |
+
 ## Work in progress
 None.
 
 ## Owner to-do (things only the owner can do)
-None yet.
+- Phone par check karo (live login se abhi kisi ne nahi dekha): Settings → Free plan usage → Estimate System Calculator (1.1–1.4); Settings → Free plan usage kholne ke baad dashboard banner (2.1); Plans page ki comparison table (3.1); Plans → Edit plan popup ka "Kamai ka preview" (3.2). Kuch galat lage to yahan likho.
+- Database / SQL: abhi kuch nahi.
 
 ## Credit estimate (rough)
 48 mini-steps, about **92.5–159 credits** in total. Steps 1–5 are small (≈ 13–24); Steps 6–11 are the big ones. Fixing bugs from live testing is extra.
