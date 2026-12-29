@@ -2693,6 +2693,9 @@ export const hi: Translation = {
     notConfigured:
       "ये मीटर देखने के लिए Worker secrets जोड़ें: {{names}}। तरीका handoff/07-usage-meters.md में है।",
     sourceError: "यह इस्तेमाल नहीं पढ़ पाए ({{code}})। टोकन जाँचें और रीफ़्रेश करें।",
+    sbApiUnavailable:
+      "Supabase का Free API अभी Egress (5 GB uncached + 5 GB cached/महीना, महीने की 1 तारीख़ को रीसेट) नहीं देता।",
+    openDashboard: "Supabase Dashboard में देखें",
     meters: {
       sb_egress_uncached: "Egress (भेजा गया डेटा)",
       sb_egress_cached: "Cached egress",

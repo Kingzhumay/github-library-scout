@@ -45,7 +45,13 @@ export type MeterId =
   | "cf_r2_class_b";
 
 export type SourceResult =
-  | { status: "ok"; meters: Meter[]; plan?: string | null }
+  | {
+      status: "ok";
+      meters: Meter[];
+      plan?: string | null;
+      noteKey?: "sbApiUnavailable" | undefined;
+      dashboardUrl?: string | undefined;
+    }
   | { status: "not_configured"; missing: string[] }
   | { status: "error"; code: string };
 

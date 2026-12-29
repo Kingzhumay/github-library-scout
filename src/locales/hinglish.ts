@@ -2728,6 +2728,9 @@ export const hinglish: Translation = {
     notConfigured:
       "Ye meters dekhne ke liye Worker secrets daalo: {{names}}. Steps handoff/07-usage-meters.md mein hain.",
     sourceError: "Ye usage padh nahi paye ({{code}}). Token check karo aur Refresh dabao.",
+    sbApiUnavailable:
+      "Supabase ka Free API abhi Egress (5 GB uncached + 5 GB cached/month, 1st of month ko reset) nahi deta.",
+    openDashboard: "Supabase Dashboard mein dekhein",
     meters: {
       sb_egress_uncached: "Egress (bheja gaya data)",
       sb_egress_cached: "Cached egress",

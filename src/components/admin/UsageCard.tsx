@@ -120,6 +120,24 @@ function SourceBlock({ title, result }: { title: string; result: SourceResult | 
           ),
         )
       )}
+      {result?.status === "ok" && result.noteKey && (
+        <p className="text-muted-foreground text-xs">
+          {t(`usage.${result.noteKey}`)}
+          {result.dashboardUrl ? (
+            <>
+              {" "}
+              <a
+                href={result.dashboardUrl}
+                target="_blank"
+                rel="noreferrer"
+                className="text-primary underline underline-offset-2"
+              >
+                {t("usage.openDashboard")}
+              </a>
+            </>
+          ) : null}
+        </p>
+      )}
     </div>
   );
 }

@@ -144,6 +144,8 @@ describe("Supabase", () => {
       expect(l.usage.meters.cf_requests).toBeTruthy();
       expect(l.usage.resetDaily).toContain("{{hours}}");
       expect(l.usage.resetOn).toContain("{{days}}");
+      expect(l.usage.sbApiUnavailable).toBeTruthy();
+      expect(l.usage.openDashboard).toBeTruthy();
     }
   });
 });

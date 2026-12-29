@@ -2721,6 +2721,9 @@ export const en = {
     notConfigured:
       "To see these meters, add Worker secrets: {{names}}. Steps in handoff/07-usage-meters.md.",
     sourceError: "Couldn't read this usage ({{code}}). Check the token and try Refresh.",
+    sbApiUnavailable:
+      "Supabase's Free API doesn't expose Egress (5 GB uncached + 5 GB cached/month, resets 1st of month) yet.",
+    openDashboard: "View in Supabase Dashboard",
     meters: {
       sb_egress_uncached: "Egress (data sent)",
       sb_egress_cached: "Cached egress",
