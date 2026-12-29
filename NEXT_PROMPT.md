@@ -4,6 +4,8 @@ Tum LibraryPro par kaam kar rahe ho: India ki study libraries ke liye phone-firs
 
 > **29 Dec 2026 — naya plan:** ab saara agla kaam `plan/` folder se chalega. Pehle `plan/README.md` padho (rules, kitna kaam ek message mein, GitHub save), phir `plan/PROGRESS.md` ka **Current mini-step** karo. Full spec: `plan/SPEC-v5.md`. Neeche ke dated notes purani history hain.
 
+**29 Dec (Step 1.2, chat agent):** Calculator ke liye min–max logic (sirf hisaab, UI abhi nahi): `getActiveShareRange` (roz active % ±15) aur `calculateModeRanges` (Light/Medium/Peak: libraries, students, Supabase egress/mahina, DB MB, Worker requests/din, pehli limit) in `src/lib/estimate-calculator.ts`. Test `src/test/estimate-mode-ranges.test.ts`. Koi migration / network call nahi. Checks: calculator tests (19) + typecheck naye test ka; full suite aur build agle Lovable message mein chalana. Agla: **1.3** table UI.
+
 **29 Dec (Step 1.1, chat agent):** Estimate System Calculator summary mein **Assumptions used** box (students/library, roz active %, activity, history months, photo %, growth %, response KB, DB/student/month). `getAssumptionsSummary` in `src/lib/estimate-calculator.ts`, test `src/test/estimate-assumptions.test.ts`, keys `estimateCalc.assumptionsTitle/assumptionMonths` teeno bhashaon mein. Koi migration / network call nahi. Checks: typecheck, calculator tests, build. **Phone par check baaki.**
 
 ## Pehle padho (is order mein)

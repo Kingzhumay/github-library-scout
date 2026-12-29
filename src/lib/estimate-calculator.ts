@@ -403,3 +403,77 @@ export function getAssumptionsSummary(inputs: EstimateInputs): AssumptionItem[] 
     { key: "dbPerStudentMonth", value: inputs.assumptions.dbPerStudentMonthKB, unit: "kb" },
   ];
 }
+
+/** Step 1.2: min–max per mode. "Min" uses a higher daily active %, "max" a lower one. */
+export const ACTIVE_SHARE_SPREAD = 15;
+
+export interface ActiveShareRange {
+  low: number;
+  high: number;
+}
+
+/** Lower / higher daily active % around the current input, kept inside the slider range. */
+export function getActiveShareRange(activeShare: number): ActiveShareRange {
+  const [min, max] = INPUT_RANGES.activeShare;
+  const current = clamp(activeShare, min, max);
+  return {
+    low: Math.round(clamp(current - ACTIVE_SHARE_SPREAD, min, max)),
+    high: Math.round(clamp(current + ACTIVE_SHARE_SPREAD, min, max)),
+  };
+}
+
+export interface MinMax {
+  min: number;
+  max: number;
+}
+
+export interface ModeRange {
+  activity: ActivityLevel;
+  /** Libraries / students that fit every free limit (min = at the higher active %). */
+  libraries: MinMax;
+  students: MinMax;
+  /** Usage at today's inputs (min = at the lower active %). */
+  egressGBPerMonth: MinMax;
+  databaseMB: MinMax;
+  workerRequestsPerDay: MinMax;
+  /** Meter that fills first in the busier case (higher active %). */
+  firstLimit: MeterId;
+}
+
+const ACTIVITY_ORDER: ActivityLevel[] = ["normal", "medium", "peak"];
+
+function meterValue(result: EstimateResult, id: MeterId): number {
+  return result.meters.find((m) => m.id === id)?.value ?? 0;
+}
+
+function minMax(a: number, b: number): MinMax {
+  return { min: Math.min(a, b), max: Math.max(a, b) };
+}
+
+/** One row per mode (Light = normal, Medium, Peak). Pure: no network, no storage. */
+export function calculateModeRanges(inputs: EstimateInputs): ModeRange[] {
+  const range = getActiveShareRange(inputs.activeShare);
+  return ACTIVITY_ORDER.map((activity) => {
+    const quiet: EstimateInputs = { ...inputs, activity, activeShare: range.low };
+    const busy: EstimateInputs = { ...inputs, activity, activeShare: range.high };
+    const quietCap = calculateMaximumCapacity(quiet);
+    const busyCap = calculateMaximumCapacity(busy);
+    const quietResult = calculateEstimate(quiet);
+    const busyResult = calculateEstimate(busy);
+    return {
+      activity,
+      libraries: minMax(busyCap.libraries, quietCap.libraries),
+      students: minMax(busyCap.students, quietCap.students),
+      egressGBPerMonth: minMax(
+        meterValue(quietResult, "bandwidth"),
+        meterValue(busyResult, "bandwidth"),
+      ),
+      databaseMB: minMax(meterValue(quietResult, "database"), meterValue(busyResult, "database")),
+      workerRequestsPerDay: minMax(
+        meterValue(quietResult, "workerRequests"),
+        meterValue(busyResult, "workerRequests"),
+      ),
+      firstLimit: findFirstLimit(busyResult.meters).id,
+    };
+  });
+}
