@@ -2679,15 +2679,39 @@ export const hi: Translation = {
   usage: {
     title: "फ्री प्लान इस्तेमाल",
     db: "डेटाबेस (Supabase Free 500 MB)",
-    dbValue: "{{mb}} MB · {{pct}}%",
+    value: "{{used}} / {{limit}} · {{pct}}%",
     counts: "{{libraries}} लाइब्रेरी · {{students}} छात्र",
-    warn: "70% पार हो गया। इस महीने Supabase Pro अपग्रेड की तैयारी करें।",
-    egressHelp:
-      "Egress (भेजा गया डेटा, 5 GB/महीना) सिर्फ़ Supabase dashboard → Usage में दिखता है। इसे भी महीने में एक बार देखें; 70% पर अपग्रेड की तैयारी करें।",
+    warn: "कोई मीटर 70% पार कर गया। भरने से पहले अपग्रेड (Supabase Pro / Workers Paid) की तैयारी करें।",
+    supabase: "Supabase",
+    cloudflare: "Cloudflare",
+    refresh: "रीफ़्रेश",
+    loading: "लोड हो रहा है…",
+    checkedAt: "{{time}} पर देखा",
+    resetNever: "रीसेट नहीं होता: डेटा हटाने पर ही कम होगा",
+    resetDaily: "{{time}} पर रीसेट ({{hours}} घंटे बाद)",
+    resetOn: "{{date}} को रीसेट ({{days}} दिन बाद)",
+    notConfigured:
+      "ये मीटर देखने के लिए Worker secrets जोड़ें: {{names}}। तरीका handoff/07-usage-meters.md में है।",
+    sourceError: "यह इस्तेमाल नहीं पढ़ पाए ({{code}})। टोकन जाँचें और रीफ़्रेश करें।",
+    meters: {
+      sb_egress_uncached: "Egress (भेजा गया डेटा)",
+      sb_egress_cached: "Cached egress",
+      sb_storage: "फ़ाइल स्टोरेज",
+      sb_mau: "महीने के एक्टिव यूज़र",
+      sb_functions: "Edge Function कॉल",
+      sb_realtime_messages: "Realtime मैसेज",
+      sb_realtime_peak: "Realtime एक साथ कनेक्शन",
+      cf_requests: "आज की Worker requests",
+      cf_cpu_errors: "आज CPU लिमिट errors: {{count}}",
+      cf_r2_storage: "R2 फ़ोटो स्टोरेज",
+      cf_r2_class_a: "R2 अपलोड / लिस्ट (Class A)",
+      cf_r2_class_b: "R2 फ़ोटो देखना (Class B)",
+    },
     needsMigration:
       "यह देखने के लिए Supabase में migration 20261228100000_payment_income_link_shift_guard_usage.sql चलाएँ।",
     error: "इस्तेमाल लोड नहीं हुआ। बाद में फिर कोशिश करें।",
   },
+
   entry: {
     add: "पेमेंट जोड़ें",
     edit: "बदलें",

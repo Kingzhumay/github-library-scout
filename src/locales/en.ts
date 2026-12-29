@@ -2707,15 +2707,39 @@ export const en = {
   usage: {
     title: "Free plan usage",
     db: "Database (Supabase Free 500 MB)",
-    dbValue: "{{mb}} MB · {{pct}}%",
+    value: "{{used}} / {{limit}} · {{pct}}%",
     counts: "{{libraries}} libraries · {{students}} students",
-    warn: "70% crossed. Get ready to upgrade to Supabase Pro this month.",
-    egressHelp:
-      "Egress (data sent, 5 GB/month) shows only in Supabase dashboard → Usage. Check it once a month too; at 70%, plan the upgrade.",
+    warn: "A meter crossed 70%. Plan the upgrade (Supabase Pro / Workers Paid) before it fills up.",
+    supabase: "Supabase",
+    cloudflare: "Cloudflare",
+    refresh: "Refresh",
+    loading: "Loading…",
+    checkedAt: "Checked {{time}}",
+    resetNever: "Doesn't reset: goes down only when data is deleted",
+    resetDaily: "Resets {{time}} (in {{hours}} h)",
+    resetOn: "Resets {{date}} (in {{days}} days)",
+    notConfigured:
+      "To see these meters, add Worker secrets: {{names}}. Steps in handoff/07-usage-meters.md.",
+    sourceError: "Couldn't read this usage ({{code}}). Check the token and try Refresh.",
+    meters: {
+      sb_egress_uncached: "Egress (data sent)",
+      sb_egress_cached: "Cached egress",
+      sb_storage: "File storage",
+      sb_mau: "Monthly active users",
+      sb_functions: "Edge Function calls",
+      sb_realtime_messages: "Realtime messages",
+      sb_realtime_peak: "Realtime peak connections",
+      cf_requests: "Worker requests today",
+      cf_cpu_errors: "CPU limit errors today: {{count}}",
+      cf_r2_storage: "R2 photo storage",
+      cf_r2_class_a: "R2 uploads / lists (Class A)",
+      cf_r2_class_b: "R2 photo views (Class B)",
+    },
     needsMigration:
       "Run migration 20261228100000_payment_income_link_shift_guard_usage.sql in Supabase to see this.",
     error: "Couldn't load usage. Try again later.",
   },
+
   entry: {
     add: "Add payment",
     edit: "Edit",
