@@ -69,7 +69,10 @@ async function sbGet(path: string, token: string, step: string): Promise<unknown
             ? e
             : [e?.code, e?.description ?? e?.message ?? j.message].filter(Boolean).join(": ");
       } catch {
-        reason = text.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim();
+        reason = text
+          .replace(/<[^>]*>/g, " ")
+          .replace(/\s+/g, " ")
+          .trim();
       }
     } catch {
       /* ignore */
