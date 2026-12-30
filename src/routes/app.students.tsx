@@ -1,12 +1,28 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
-import { Eye, Pencil, Phone, Plus, RotateCcw, Search, Trash2, Users } from "lucide-react";
+import {
+  Eye,
+  MoreVertical,
+  Pencil,
+  Phone,
+  Plus,
+  RotateCcw,
+  Search,
+  Trash2,
+  Users,
+} from "lucide-react";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import {
   Dialog,
   DialogContent,
@@ -215,7 +231,10 @@ function Page() {
         />
       </div>
 
-      <div className="lp-chip-scroll relative -mx-4 flex gap-2 overflow-x-auto px-4" role="tablist">
+      <div
+        className="relative -mx-4 flex gap-2 overflow-x-auto px-4 py-1.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        role="tablist"
+      >
         {(["active", "left", "bin"] as const).map((v) => (
           <button
             key={v}
@@ -277,10 +296,10 @@ function Page() {
           {rows.map((s) => (
             <li
               key={s.id}
-              className="bg-card shadow-soft flex flex-col gap-2 rounded-[20px] px-4 py-3 sm:flex-row sm:items-center sm:gap-3"
+              className="bg-card shadow-soft flex items-center gap-3 rounded-[20px] px-4 py-3"
             >
-              {/* 30 Dec: on phones the buttons go in their own row, so name + chips use the
-                  full card width even when edit / delete show (owner login). */}
+              {/* 30 Dec: at most 2 buttons on the right (Call + ⋮ menu with View / Edit /
+                  Move to bin), so name + chips keep their width on phones, like the read-only view. */}
               <div className="flex min-w-0 flex-1 items-center gap-3">
                 <ViewableAvatar name={s.name} url={photos.data?.[s.id]} student={s} />
                 <button
@@ -306,16 +325,7 @@ function Page() {
                   )}
                 </button>
               </div>
-              <div className="border-border/60 flex shrink-0 justify-end gap-1 border-t pt-1 sm:border-t-0 sm:pt-0">
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  className="size-11 rounded-full"
-                  aria-label={t("x26.student.view")}
-                  onClick={() => setViewing(s)}
-                >
-                  <Eye strokeWidth={1.75} aria-hidden />
-                </Button>
+              <div className="flex shrink-0 items-center gap-0.5">
                 {s.phone && view !== "bin" && (
                   <Button asChild variant="ghost" size="icon" className="size-11 rounded-full">
                     <a href={`tel:+91${s.phone}`} aria-label={t("students.call", { name: s.name })}>
@@ -323,31 +333,60 @@ function Page() {
                     </a>
                   </Button>
                 )}
-                {canEdit && view !== "bin" && (
-                  <>
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      className="size-11 rounded-full"
-                      aria-label={t("students.edit")}
-                      onClick={() => {
-                        setEditing(s);
-                        setFormOpen(true);
-                      }}
+                {canEdit && view !== "bin" ? (
+                  <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        className="size-11 rounded-full"
+                        aria-label={t("students.more", { name: s.name })}
+                      >
+                        <MoreVertical strokeWidth={1.75} aria-hidden />
+                      </Button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent
+                      align="end"
+                      sideOffset={6}
+                      className="shadow-pill w-52 rounded-lg border-0 p-2"
                     >
-                      <Pencil strokeWidth={1.75} aria-hidden />
-                    </Button>
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      className="size-11 rounded-full"
-                      aria-label={t("students.moveToBin")}
-                      onClick={() => setConfirm({ kind: "bin", student: s })}
-                    >
-                      <Trash2 strokeWidth={1.75} aria-hidden />
-                    </Button>
-                  </>
-                )}
+                      <DropdownMenuItem
+                        className="min-h-11 rounded-xl text-[15px]"
+                        onSelect={() => setViewing(s)}
+                      >
+                        <Eye strokeWidth={1.75} aria-hidden />
+                        {t("x26.student.view")}
+                      </DropdownMenuItem>
+                      <DropdownMenuItem
+                        className="min-h-11 rounded-xl text-[15px]"
+                        onSelect={() => {
+                          setEditing(s);
+                          setFormOpen(true);
+                        }}
+                      >
+                        <Pencil strokeWidth={1.75} aria-hidden />
+                        {t("students.edit")}
+                      </DropdownMenuItem>
+                      <DropdownMenuItem
+                        className="text-destructive focus:text-destructive min-h-11 rounded-xl text-[15px]"
+                        onSelect={() => setConfirm({ kind: "bin", student: s })}
+                      >
+                        <Trash2 strokeWidth={1.75} aria-hidden />
+                        {t("students.moveToBin")}
+                      </DropdownMenuItem>
+                    </DropdownMenuContent>
+                  </DropdownMenu>
+                ) : view !== "bin" ? (
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className="size-11 rounded-full"
+                    aria-label={t("x26.student.view")}
+                    onClick={() => setViewing(s)}
+                  >
+                    <Eye strokeWidth={1.75} aria-hidden />
+                  </Button>
+                ) : null}
                 {canEdit && view === "bin" && (
                   <>
                     <Button

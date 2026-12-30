@@ -449,6 +449,7 @@ export const en = {
     noBranch: "No branch found for your account. Contact the admin.",
   },
   students: {
+    more: "More options for {{name}}",
     money: {
       paid: "Paid {{amount}}",
       due: "Due {{amount}}",
@@ -778,6 +779,9 @@ export const en = {
     wa: "Hi, I want LibraryPro for my library.\nLibrary: {{library}}\nOwner: {{owner}}\nMobile: {{mobile}}\nCity: {{city}}\nReferral code: {{code}}\n\nAdd library: {{link}}",
   },
   expiry: {
+    short_days: "{{count}}d",
+    short_hours: "{{count}}h",
+    short_minutes: "{{count}}m",
     days_one: "{{count}} day left",
     days_other: "{{count}} days left",
     hours_one: "{{count}} hour left",
@@ -1480,6 +1484,7 @@ export const en = {
     paidNote: "Base monthly price of each paid plan needed; extra usage costs extra.",
   },
   planFeatures: {
+    includes: "Includes",
     title: "What's included",
     seats: "Up to {{n}} seats",
     branches: "{{n}} branch(es)",

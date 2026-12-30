@@ -64,3 +64,34 @@ export function PlanFeatures({
     </ul>
   );
 }
+
+/**
+ * 30 Dec: short chips under a plan name for owners (Subscription → Choose a plan):
+ * seats, branches, shifts + only the features the plan includes.
+ */
+export function PlanChips({ plan }: { plan: Partial<PlanWithFeatures> }) {
+  const { t } = useTranslation();
+  const f = plan.features ?? {};
+  const items: string[] = [];
+  if (typeof plan.max_seats === "number")
+    items.push(t("planFeatures.seats", { n: plan.max_seats }));
+  if (typeof plan.max_branches === "number")
+    items.push(t("planFeatures.branches", { n: plan.max_branches }));
+  if (typeof plan.max_shifts === "number")
+    items.push(t("planFeatures.shifts", { n: plan.max_shifts }));
+  for (const k of PLAN_FEATURES) if (f[k] === true) items.push(t(`planFeatures.f.${k}`));
+  if (!items.length) return null;
+  return (
+    <ul className="mt-2 flex flex-wrap gap-1.5" aria-label={t("planFeatures.includes")}>
+      {items.map((label) => (
+        <li
+          key={label}
+          className="bg-muted text-foreground/80 inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-medium"
+        >
+          <Check className="size-3 shrink-0 text-emerald-600" strokeWidth={2.25} aria-hidden />
+          {label}
+        </li>
+      ))}
+    </ul>
+  );
+}

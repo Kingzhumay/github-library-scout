@@ -46,6 +46,7 @@ import {
 } from "@/lib/subscription-pricing";
 import { getSupabase } from "@/lib/supabase";
 import { cn } from "@/lib/utils";
+import { PlanChips } from "@/components/admin/PlanFeatures";
 import { STALE_MS } from "@/lib/refresh";
 
 export const Route = createFileRoute("/app/subscription")({
@@ -70,7 +71,16 @@ type OrgInfo = {
   suspended: boolean;
   plan: { name: string; price: number } | null;
 };
-type PlanOption = { id: string; name: string; price: number };
+type PlanOption = {
+  id: string;
+  name: string;
+  price: number;
+  // 30 Dec: plan details for "Includes" chips (same cache key in PayDialog + Subscription).
+  max_seats?: number;
+  max_branches?: number;
+  max_shifts?: number;
+  features?: Record<string, unknown> | null;
+};
 type RequestRow = {
   id: string;
   plan_id: string;
@@ -131,7 +141,7 @@ function Page() {
       if (!supabase) return [];
       const { data, error } = await supabase
         .from("plans")
-        .select("id, name, price")
+        .select("id, name, price, max_seats, max_branches, max_shifts, features")
         .eq("active", true)
         .order("price");
       if (error) throw error;
@@ -439,7 +449,7 @@ function Page() {
                           aria-checked={selected}
                           onClick={() => setPlanId(p.id)}
                           className={cn(
-                            "flex min-h-14 items-center justify-between gap-3 rounded-2xl border-2 px-4 py-3 text-left transition-colors",
+                            "flex min-h-14 items-start justify-between gap-3 rounded-2xl border-2 px-4 py-3 text-left transition-colors",
                             selected ? "border-primary bg-primary/5" : "border-border",
                           )}
                         >
@@ -450,6 +460,7 @@ function Page() {
                                 {t("subscription.yourPlan")}
                               </span>
                             )}
+                            <PlanChips plan={p} />
                           </span>
                           <span className="shrink-0 text-right">
                             {off ? (

@@ -8,7 +8,7 @@ Rules: see `plan/README.md`. One mini-step per message. Tick ✅, move the point
 ## ▶ Yahan se shuru karo (last update: 30 Dec 2026, 16:30 IST)
 - **Agla kaam:** mini-step **6.6** (upar "Current mini-step" dekho). Pehle `plan/README.md`, phir ye file, phir `plan/SPEC-v5.md` → Step 6.
 - **Code kahan hai:** GitHub `main`, last code commit = Step 6.5 (30 Dec 2026, ~16:30 IST).
-- **Checks at Step 6.5:** 67 test files / 445 tests pass (`npx vitest run --maxWorkers=3`), typecheck, build, lint on changed files 0. No migration (SQL tests unchanged).
+- **Checks (30 Dec 17:45):** 68 test files / 449 tests pass (`npx vitest run --maxWorkers=3`), typecheck, build, lint on changed files 0. No migration (SQL tests unchanged).
 - **Aage ka order (ek message = ek mini-step):**
 
 | # | Mini-step | Andaza credits |
@@ -61,7 +61,8 @@ Rules: see `plan/README.md`. One mini-step per message. Tick ✅, move the point
 | 30 Dec 2026 | 15:55 | `35be140` | 6.3 Phone copy + version check on all other owner/staff lists |
 | 30 Dec 2026 | 16:02 | `81ea24c` | 6.4 Realtime removed; version check on screen open / app return; lock re-check |
 | 30 Dec 2026 | 16:30 | `eff8e62` | 6.5 staleTime 5 min everywhere + Refresh button / menu item / pull-to-refresh |
-| 30 Dec 2026 | 16:55 | (ye commit) | Owner fixes (6.5 ke baad, 6.6 nahi): Refresh button har phone par header mein; Refresh = har page old mark, khuli screen turant load; Students card buttons phone par alag line; Super Admin view: "Viewing … read only" bar header ke saath chipka, Open dashboard par purani lists hatao + version check chalu |
+| 30 Dec 2026 | 16:55 | `a67a96c` | Owner fixes (6.5 ke baad, 6.6 nahi): Refresh button har phone par header mein; Refresh = har page old mark, khuli screen turant load; Students card buttons phone par alag line; Super Admin view: "Viewing … read only" bar header ke saath chipka, Open dashboard par purani lists hatao + version check chalu |
+| 30 Dec 2026 | 17:45 | (ye commit) | Owner fixes 2 (6.6 nahi): header mein phone par timer chhota ("29d") + buttons 40px → library ka naam dikhe; Students card = Call + ⋮ menu (View / Edit / Move to bin), alag line hata di; tabs ke neeche card ka chadhna fix (Students + Expenses); Subscription → Choose a plan mein har plan ke "Includes" chips (seats, branches, shifts, features) |
 
 ## Work in progress
 None.
@@ -72,6 +73,7 @@ None.
 - 5.2: Super Admin → **Income** kholo → "Har mahine library growth" card: graph dikhe, 6 / 12 / All dabao, **Refresh** dabao aur "Last updated" time badle. Phone + dark mode mein dekho. Freeze idea ke liye haan / na batao (upar "Owner ideas").
 - **6.1 — SQL chalana hai (zaroori, 6.2 se pehle):** Supabase → SQL Editor → `supabase/migrations/20261229230000_library_versions.sql` ka poora text paste karke **Run**. Phir ek naya query: `NOTIFY pgrst, 'reload schema';` → Run. Dobara chalane se kuch nahi bigadta. Check (optional): `select public.lp_library_versions('<kisi library ki id>');` Super Admin login wale SQL Editor se nahi chalega (wahan auth.uid() khaali hai) — isliye check app 6.2 mein karega. Test file `supabase/tests/library_versions.test.sql` sirf throwaway database ke liye hai, live par mat chalao.
 - **6.4 — SQL chalana hai:** Supabase → SQL Editor → `supabase/migrations/20261230120000_remove_realtime.sql` ka poora text paste → **Run**, phir `NOTIFY pgrst, 'reload schema';` → Run. Dobara chalane se kuch nahi bigadta. Test file `supabase/tests/remove_realtime.test.sql` sirf throwaway database ke liye.
+- **30 Dec fixes 2 check (phone):** header mein library ka naam "S.." nahi, zyada dikhe; timer "29d". Students: har card par sirf phone + ⋮ button, ⋮ dabao → View / Edit / Move to bin. Active / Left / Recycle bin ke neeche pehla card chadha hua na ho. Subscription → Choose a plan: Basic / Standard / Pro ke neeche chips (Up to 50 seats, 1 branch(es), 2 shifts, features).
 - **30 Dec fixes check (phone, PWA band karke dobara kholo):** header mein bell ke bagal gol Refresh button dikhe aur dabane par list taaza ho. Owner login → Students: naam / chips poori chaudai mein, aankh / phone / edit / delete neeche alag line mein. Super Admin → koi library → Open dashboard → har page par aur scroll karne par bhi upar "Viewing … read only" bar dikhe, aur library ka data aaye.
 - **6.5 check (phone):** koi bhi list screen (Students, Fees, Seats…) kholo, sabse upar se ungli neeche kheecho → "Refresh ke liye chhodo" dikhe, chhodo → ghoomta icon, list taaza. User menu (gol button) → **Refresh karo** bhi wahi kare. Laptop par header mein bell ke bagal Refresh button. Kisi dialog ke andar kheechne par refresh **na** ho. Internet band karke Refresh → laal message + "Dobara try karo".
 - **6.4 check:** (1) Owner phone par Students kholo, doosre phone/laptop se ek student add karo, owner phone par Home khol kar wapas Students → naya student dikhe. (2) Lock: expired test library se payment request bhejo, app chhod do, Super Admin verify kare, owner app par wapas aao → lock turant khule + tone + "verified" message.

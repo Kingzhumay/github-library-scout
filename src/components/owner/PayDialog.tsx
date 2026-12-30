@@ -39,7 +39,16 @@ import { getSupabase } from "@/lib/supabase";
 import { cn } from "@/lib/utils";
 import { STALE_MS } from "@/lib/refresh";
 
-type PlanOption = { id: string; name: string; price: number };
+type PlanOption = {
+  id: string;
+  name: string;
+  price: number;
+  // 30 Dec: plan details for "Includes" chips (same cache key in PayDialog + Subscription).
+  max_seats?: number;
+  max_branches?: number;
+  max_shifts?: number;
+  features?: Record<string, unknown> | null;
+};
 
 /**
  * Pay subscription window (plan banner, Subscription page fallback):
@@ -79,7 +88,7 @@ export function AdminPayDialog({
       if (!supabase) return [];
       const { data, error } = await supabase
         .from("plans")
-        .select("id, name, price")
+        .select("id, name, price, max_seats, max_branches, max_shifts, features")
         .eq("active", true)
         .order("price");
       if (error) throw error;

@@ -453,6 +453,7 @@ export const hinglish: Translation = {
     noBranch: "Aapke account ki koi branch nahi mili. Admin se baat karein.",
   },
   students: {
+    more: "{{name}} ke aur options",
     money: {
       paid: "Paid {{amount}}",
       due: "Baaki {{amount}}",
@@ -779,6 +780,9 @@ export const hinglish: Translation = {
     wa: "Namaste, mujhe apni library ke liye LibraryPro chahiye.\nLibrary: {{library}}\nOwner: {{owner}}\nMobile: {{mobile}}\nCity: {{city}}\nReferral code: {{code}}\n\nAdd library: {{link}}",
   },
   expiry: {
+    short_days: "{{count}} din",
+    short_hours: "{{count}} ghan",
+    short_minutes: "{{count}} min",
     days_one: "{{count}} din baaki",
     days_other: "{{count}} din baaki",
     hours_one: "{{count}} ghanta baaki",
@@ -1474,6 +1478,7 @@ export const hinglish: Translation = {
     paidNote: "Har zaroori paid plan ki base monthly price; zyada use ka alag paisa lagta hai.",
   },
   planFeatures: {
+    includes: "Shaamil",
     title: "Kya-kya milta hai",
     seats: "{{n}} seats tak",
     branches: "{{n}} branch",

@@ -254,7 +254,7 @@ function Page() {
         </section>
       )}
 
-      <div className="lp-chip-scroll relative -mx-4 flex gap-2 overflow-x-auto px-4">
+      <div className="relative -mx-4 flex gap-2 overflow-x-auto px-4 py-1.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         {(["all", ...EXPENSE_CATEGORIES] as const).map((c) => (
           <button
             key={c}

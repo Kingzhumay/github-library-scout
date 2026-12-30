@@ -4,7 +4,16 @@ import { expiryLeft, useNowMinute } from "@/lib/expiry-timer";
 import { cn } from "@/lib/utils";
 
 /** Small clock + "12 days left" / "3 hours left" / "Expired" (IST). Amber under 7 days, red when over. */
-export function ExpiryTimer({ expiry, className }: { expiry: string | null; className?: string }) {
+export function ExpiryTimer({
+  expiry,
+  className,
+  compact = false,
+}: {
+  expiry: string | null;
+  className?: string;
+  /** Header on phones: "29d" instead of "29 days left", so the library name has room. */
+  compact?: boolean;
+}) {
   const { t } = useTranslation();
   const left = expiryLeft(expiry, useNowMinute());
   // No expiry at all = plan never started (new sign-up), not "Expired".
@@ -14,6 +23,10 @@ export function ExpiryTimer({ expiry, className }: { expiry: string | null; clas
     : left.unit === "expired"
       ? t("expiry.expired")
       : t(`expiry.${left.unit}`, { count: left.count });
+  const short =
+    notStarted || left.unit === "expired"
+      ? label
+      : t(`expiry.short_${left.unit}`, { count: left.count });
   return (
     <span
       title={t("expiry.title")}
@@ -31,7 +44,18 @@ export function ExpiryTimer({ expiry, className }: { expiry: string | null; clas
       )}
     >
       <Clock className="size-3.5" strokeWidth={2} aria-hidden />
-      {label}
+      {compact ? (
+        <>
+          <span className="sm:hidden" aria-hidden>
+            {short}
+          </span>
+          <span className="hidden sm:inline" aria-hidden>
+            {label}
+          </span>
+        </>
+      ) : (
+        label
+      )}
     </span>
   );
 }

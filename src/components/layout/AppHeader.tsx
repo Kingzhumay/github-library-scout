@@ -125,7 +125,7 @@ export function AppHeader({ role }: { role: Role }) {
     <header className="bg-background/80 sticky top-0 z-30 backdrop-blur-xl">
       <div
         className={cn(
-          "mx-auto flex h-16 max-w-3xl items-center gap-2 px-4 pt-[env(safe-area-inset-top)]",
+          "mx-auto flex h-16 max-w-3xl items-center gap-2 px-4 max-sm:gap-1.5 pt-[env(safe-area-inset-top)]",
           role === "admin" && "lg:max-w-6xl lg:px-8",
         )}
       >
@@ -184,16 +184,16 @@ export function AppHeader({ role }: { role: Role }) {
         </div>
 
         {role === "owner" && limitsReady && (
-          <ExpiryTimer expiry={limits.plan_expiry} className="max-[360px]:px-2" />
+          <ExpiryTimer expiry={limits.plan_expiry} compact className="max-[360px]:px-2" />
         )}
 
-        <RefreshButton className="max-[380px]:size-10" />
+        <RefreshButton className="max-sm:size-10" />
 
         <button
           type="button"
           aria-label={t("header.notifications", { count: unread })}
           onClick={openFeed}
-          className="bg-card shadow-soft relative flex size-11 shrink-0 items-center justify-center rounded-full"
+          className="bg-card shadow-soft relative flex size-11 shrink-0 items-center justify-center rounded-full max-sm:size-10"
         >
           <Bell className="size-5" strokeWidth={1.75} aria-hidden />
           {unread > 0 && (
@@ -206,7 +206,7 @@ export function AppHeader({ role }: { role: Role }) {
         <DropdownMenu>
           <DropdownMenuTrigger
             aria-label={t("menu.open")}
-            className="bg-primary text-primary-foreground flex size-11 shrink-0 items-center justify-center rounded-full outline-hidden focus-visible:ring-3 focus-visible:ring-ring"
+            className="bg-primary text-primary-foreground flex size-11 shrink-0 items-center justify-center rounded-full outline-hidden max-sm:size-10 focus-visible:ring-3 focus-visible:ring-ring"
           >
             <User className="size-5" strokeWidth={1.75} aria-hidden />
           </DropdownMenuTrigger>

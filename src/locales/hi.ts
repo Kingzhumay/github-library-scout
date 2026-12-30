@@ -450,6 +450,7 @@ export const hi: Translation = {
     noBranch: "आपके खाते की कोई शाखा नहीं मिली। एडमिन से संपर्क करें।",
   },
   students: {
+    more: "{{name}} के और विकल्प",
     money: {
       paid: "जमा {{amount}}",
       due: "बाकी {{amount}}",
@@ -769,6 +770,9 @@ export const hi: Translation = {
     wa: "नमस्ते, मुझे अपनी लाइब्रेरी के लिए LibraryPro चाहिए।\nLibrary: {{library}}\nOwner: {{owner}}\nMobile: {{mobile}}\nCity: {{city}}\nReferral code: {{code}}\n\nAdd library: {{link}}",
   },
   expiry: {
+    short_days: "{{count}} दिन",
+    short_hours: "{{count}} घं",
+    short_minutes: "{{count}} मि",
     days_one: "{{count}} दिन बाकी",
     days_other: "{{count}} दिन बाकी",
     hours_one: "{{count}} घंटा बाकी",
@@ -1458,6 +1462,7 @@ export const hi: Translation = {
     paidNote: "हर ज़रूरी पेड प्लान की बेस मासिक कीमत; ज़्यादा इस्तेमाल का अलग पैसा लगता है।",
   },
   planFeatures: {
+    includes: "शामिल",
     title: "क्या-क्या शामिल है",
     seats: "{{n}} सीट तक",
     branches: "{{n}} ब्रांच",
