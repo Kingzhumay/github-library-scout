@@ -3091,8 +3091,27 @@ export const hinglish: Translation = {
     empty: "Abhi koi suchna nahi",
     emptyHelp: "Pehli suchna likhne ke liye Nayi suchna dabao.",
     ownerOnly: "Suchna sirf library owner likh ya badal sakta hai.",
-    noPushYet:
-      "Abhi sirf yahan save hoti hai. Students ko phone notification agle update mein aayega; uske baad students ko apna login milega.",
+    pushHelp:
+      "“Students ko bhejo” dabao: ek baar students ke phone par notification jayega. Students ka apna login agle update mein aayega, isliye abhi ye 0 phones tak pahunchegi (yahan save rehti hai).",
+    send: "Students ko bhejo",
+    sendConfirm:
+      "“{{title}}” students ke phone par notification bhejein? Ek suchna sirf ek baar bheji ja sakti hai.",
+    sentResult_one: "Bhej di: {{count}} phone tak pahunchi",
+    sentResult_other: "Bhej di: {{count}} phones tak pahunchi",
+    sentSkipped_one: "{{count}} phone reh gaya (ek baar ki limit).",
+    sentSkipped_other: "{{count}} phones reh gaye (ek baar ki limit).",
+    sentInfo_one: "{{when}} ko bheji · {{count}} phone",
+    sentInfo_other: "{{when}} ko bheji · {{count}} phones",
+    sendErr: {
+      alreadySent: "Ye suchna pehle hi bheji ja chuki hai.",
+      expired: "Ye suchna khatam ho chuki hai. Pehle end date badlo.",
+      locked: "Sirf chalu library ka owner bhej sakta hai.",
+      notSetUp: "Notifications abhi set nahi hain. Pehle Super Admin ko keys daalni hongi.",
+      tooMany: "Bahut baar try ho gaya. Ek minute ruko, phir try karo.",
+      dbMissing:
+        "Database update chahiye: Supabase mein supabase/migrations/20261231001000_library_announcements.sql chalao.",
+      failed: "Bhej nahi paaye. Internet check karo aur dobara try karo.",
+    },
     loadError: "Suchna load nahi hui. Internet check karke dobara try karo.",
     needsSql:
       "Supabase SQL Editor mein 31 Dec ki file supabase/migrations/20261231001000_library_announcements.sql chalao, phir: NOTIFY pgrst, 'reload schema';",

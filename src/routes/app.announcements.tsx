@@ -1,6 +1,16 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
-import { CalendarClock, Loader2, Megaphone, Pencil, Plus, Trash2 } from "lucide-react";
+import { useServerFn } from "@tanstack/react-start";
+import {
+  BellRing,
+  CalendarClock,
+  Loader2,
+  Megaphone,
+  Pencil,
+  Plus,
+  Send,
+  Trash2,
+} from "lucide-react";
 import { useEffect, useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
@@ -18,6 +28,8 @@ import {
 } from "@/components/ui/dialog";
 import { dialogClass } from "@/components/owner/BranchSettingsDialog";
 import { useBranch } from "@/lib/branch-context";
+import { sendLibraryAnnouncement } from "@/lib/library-announcement.functions";
+import { annSendErrorKey } from "@/lib/library-announcement-helpers";
 import { formatDateTimeIST } from "@/lib/income-helpers";
 import {
   LIB_ANN_EXPIRY_DAYS,
@@ -52,7 +64,7 @@ export const Route = createFileRoute("/app/announcements")({
 
 /**
  * Step 7.4b — owner writes / edits / deletes notices for their own students.
- * Staff can read them. No push yet (Step 7.4c sends one on "Send").
+ * Staff can read them. "Send" (7.4c) pushes it once to the library's students' phones.
  */
 function Page() {
   const { t, i18n } = useTranslation();
@@ -62,6 +74,8 @@ function Page() {
   const qc = useQueryClient();
   const [editing, setEditing] = useState<LibraryAnnouncement | "new" | null>(null);
   const [deleting, setDeleting] = useState<string | null>(null);
+  const [sending, setSending] = useState<string | null>(null);
+  const sendFn = useServerFn(sendLibraryAnnouncement);
   const canEdit = isOwner && limits.writable && !viewAs;
 
   if (isLoading || (orgId && list.isLoading)) {
@@ -103,6 +117,25 @@ function Page() {
     }
   };
 
+  const send = async (a: LibraryAnnouncement) => {
+    if (!window.confirm(t("libAnn.sendConfirm", { title: a.title }))) return;
+    setSending(a.id);
+    try {
+      const session = (await getSupabase()?.auth.getSession())?.data.session;
+      if (!session) throw new Error("LP_UNAUTHORIZED");
+      const r = await sendFn({ data: { accessToken: session.access_token, id: a.id } });
+      await qc.invalidateQueries({ queryKey: libAnnKey(orgId) });
+      toast.success(t("libAnn.sentResult", { count: r.sent }));
+      if (r.skipped) toast(t("libAnn.sentSkipped", { count: r.skipped }));
+    } catch (e) {
+      const key = annSendErrorKey(e instanceof Error ? e.message : "");
+      toast.error(t(`libAnn.sendErr.${key}`));
+      if (key === "alreadySent") await qc.invalidateQueries({ queryKey: libAnnKey(orgId) });
+    } finally {
+      setSending(null);
+    }
+  };
+
   return (
     <div className="space-y-5">
       <header className="flex items-start gap-3">
@@ -129,7 +162,7 @@ function Page() {
             <p className="bg-muted rounded-xl px-4 py-3 text-sm">{t("libAnn.ownerOnly")}</p>
           )}
           <p className="bg-muted text-muted-foreground rounded-xl px-4 py-3 text-xs">
-            {t("libAnn.noPushYet")}
+            {t("libAnn.pushHelp")}
           </p>
           {rows.length === 0 ? (
             <section className="bg-card shadow-soft rounded-[20px] p-6 text-center">
@@ -188,6 +221,33 @@ function Page() {
                       )}
                     </div>
                     <p className="mt-2 text-sm whitespace-pre-wrap break-words">{a.message}</p>
+                    {a.pushed_at ? (
+                      <p className="text-muted-foreground mt-2 flex items-center gap-1 text-xs">
+                        <BellRing className="size-3.5" aria-hidden />
+                        {t("libAnn.sentInfo", {
+                          when: formatDateTimeIST(a.pushed_at, i18n.language),
+                          count: a.push_sent,
+                        })}
+                      </p>
+                    ) : (
+                      canEdit &&
+                      !expired && (
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          className="mt-3"
+                          disabled={sending === a.id}
+                          onClick={() => void send(a)}
+                        >
+                          {sending === a.id ? (
+                            <Loader2 className="size-4 animate-spin" aria-hidden />
+                          ) : (
+                            <Send className="size-4" aria-hidden />
+                          )}
+                          {t("libAnn.send")}
+                        </Button>
+                      )
+                    )}
                     <p
                       className={cn(
                         "mt-2 flex items-center gap-1 text-xs",

@@ -3083,8 +3083,27 @@ export const en = {
     empty: "No announcements yet",
     emptyHelp: "Tap New announcement to write the first one.",
     ownerOnly: "Only the library owner can write or change announcements.",
-    noPushYet:
-      "Saved here only for now. Phone notifications to students come in a later update; students get their own login after that.",
+    pushHelp:
+      "Tap Send to push it once to your students' phones. Students get their own login in a later update, so today it reaches 0 phones (it is still saved here).",
+    send: "Send to students",
+    sendConfirm:
+      "Send “{{title}}” as a notification to your students' phones? It can be sent only once.",
+    sentResult_one: "Sent: reached {{count}} phone",
+    sentResult_other: "Sent: reached {{count}} phones",
+    sentSkipped_one: "{{count}} phone was left out (limit for one send).",
+    sentSkipped_other: "{{count}} phones were left out (limit for one send).",
+    sentInfo_one: "Sent {{when}} · {{count}} phone",
+    sentInfo_other: "Sent {{when}} · {{count}} phones",
+    sendErr: {
+      alreadySent: "This one was already sent.",
+      expired: "This one has ended. Change its end date first.",
+      locked: "Only the owner of an active library can send.",
+      notSetUp: "Notifications are not set up yet. Super Admin has to add the keys first.",
+      tooMany: "Too many tries. Wait a minute, then try again.",
+      dbMissing:
+        "Database update needed: run supabase/migrations/20261231001000_library_announcements.sql in Supabase.",
+      failed: "Couldn't send. Check your internet and try again.",
+    },
     loadError: "Couldn't load announcements. Check your internet and try again.",
     needsSql:
       "Run the 31 Dec file supabase/migrations/20261231001000_library_announcements.sql in Supabase SQL Editor, then: NOTIFY pgrst, 'reload schema';",

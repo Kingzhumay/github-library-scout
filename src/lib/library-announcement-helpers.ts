@@ -89,3 +89,17 @@ export function isLibAnnMissing(err: { code?: string; message?: string } | null)
   const code = err.code ?? "";
   return code === "42P01" || code === "PGRST205" || /library_announcements/.test(err.message ?? "");
 }
+
+export type AnnSendErrorKey =
+  "alreadySent" | "expired" | "locked" | "notSetUp" | "tooMany" | "dbMissing" | "failed";
+
+/** Server error code (message text) -> `libAnn.sendErr.*` key for the 7.4c "Send" button. */
+export function annSendErrorKey(message: string): AnnSendErrorKey {
+  if (message.includes("LP_ANN_ALREADY_SENT")) return "alreadySent";
+  if (message.includes("LP_ANN_EXPIRED")) return "expired";
+  if (message.includes("LP_LOCKED") || message.includes("LP_FORBIDDEN")) return "locked";
+  if (message.includes("LP_PUSH_NOT_SET_UP")) return "notSetUp";
+  if (message.includes("LP_RATE_LIMITED")) return "tooMany";
+  if (message.includes("LP_ANN_DB_MISSING")) return "dbMissing";
+  return "failed";
+}
