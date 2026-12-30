@@ -7,39 +7,87 @@ import {
   type StudentRow,
   type StudentStatus,
 } from "@/lib/student-helpers";
+import { loadWithVersionCheck, type CacheSource, type VersionCheck } from "@/lib/version-cache";
 
 export type StudentView = StudentStatus | "bin";
 
+export type StudentPage = { rows: StudentRow[]; count: number };
+
+/** Phone-copy check: a saved students page must look like this, else it is ignored. */
+export function isStudentPage(d: unknown): d is StudentPage {
+  if (!d || typeof d !== "object") return false;
+  const p = d as { rows?: unknown; count?: unknown };
+  return (
+    Array.isArray(p.rows) &&
+    typeof p.count === "number" &&
+    p.rows.every(
+      (r) =>
+        !!r &&
+        typeof (r as StudentRow).id === "string" &&
+        typeof (r as StudentRow).name === "string",
+    )
+  );
+}
+
+export type StudentsResult = StudentPage & { source: CacheSource; check: VersionCheck };
+
+async function fetchStudentPage(
+  supabase: NonNullable<ReturnType<typeof getSupabase>>,
+  branchId: string,
+  view: StudentView,
+  search: string,
+  page: number,
+): Promise<StudentPage> {
+  let q = supabase
+    .from("students")
+    .select(STUDENT_FIELDS, { count: "exact" })
+    .eq("branch_id", branchId);
+  q =
+    view === "bin" ? q.not("deleted_at", "is", null) : q.is("deleted_at", null).eq("status", view);
+  const pattern = searchPattern(search);
+  if (pattern) q = q.or(`name.ilike.${pattern},phone.ilike.${pattern}`);
+  const from = page * STUDENTS_PAGE_SIZE;
+  const { data, error, count } = await q
+    .order(view === "bin" ? "deleted_at" : "name", { ascending: view !== "bin" })
+    .range(from, from + STUDENTS_PAGE_SIZE - 1);
+  if (error) throw error;
+  return { rows: (data ?? []) as StudentRow[], count: count ?? 0 };
+}
+
+/**
+ * Owner / staff Students list. Step 6.2: pages without a search are kept on the phone with the
+ * library's "students" version; reopening after 5 min only asks the tiny version call and
+ * downloads again only when a student changed. Searches always come from the server.
+ */
 export function useStudents(
   branchId: string | undefined,
   view: StudentView,
   search: string,
   page: number,
+  orgId?: string | null,
 ) {
   return useQuery({
     queryKey: ["students", branchId, view, search, page],
     enabled: !!branchId,
     staleTime: 5 * 60 * 1000,
     placeholderData: keepPreviousData,
-    queryFn: async (): Promise<{ rows: StudentRow[]; count: number }> => {
+    queryFn: async (): Promise<StudentsResult> => {
       const supabase = getSupabase();
-      if (!supabase) return { rows: [], count: 0 };
-      let q = supabase
-        .from("students")
-        .select(STUDENT_FIELDS, { count: "exact" })
-        .eq("branch_id", branchId!);
-      q =
-        view === "bin"
-          ? q.not("deleted_at", "is", null)
-          : q.is("deleted_at", null).eq("status", view);
-      const pattern = searchPattern(search);
-      if (pattern) q = q.or(`name.ilike.${pattern},phone.ilike.${pattern}`);
-      const from = page * STUDENTS_PAGE_SIZE;
-      const { data, error, count } = await q
-        .order(view === "bin" ? "deleted_at" : "name", { ascending: view !== "bin" })
-        .range(from, from + STUDENTS_PAGE_SIZE - 1);
-      if (error) throw error;
-      return { rows: (data ?? []) as StudentRow[], count: count ?? 0 };
+      if (!supabase) return { rows: [], count: 0, source: "server", check: "error" };
+      const fetcher = () => fetchStudentPage(supabase, branchId!, view, search, page);
+      if (!orgId) return { ...(await fetcher()), source: "server", check: "error" };
+      const { data: session } = await supabase.auth.getSession();
+      const r = await loadWithVersionCheck({
+        client: supabase,
+        userId: session.session?.user.id ?? null,
+        orgId,
+        list: "students",
+        sub: `${branchId}:${view}:${page}`,
+        cacheable: !searchPattern(search),
+        isData: isStudentPage,
+        fetcher,
+      });
+      return { ...r.data, source: r.source, check: r.check };
     },
   });
 }

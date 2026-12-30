@@ -2035,6 +2035,10 @@ export const hinglish: Translation = {
     prev: "Pichhla mahina",
     next: "Agla mahina",
   },
+  versionCache: {
+    needsSql:
+      "Students ki list abhi har baar poori load hoti hai. Supabase SQL Editor mein 29 Dec ki file supabase/migrations/20261229230000_library_versions.sql chalao, phir: NOTIFY pgrst, 'reload schema';",
+  },
   dbUpdate: {
     title: "Database update chahiye",
     help: "Supabase SQL Editor mein 26 Dec wali migration file chalao, phir chalao: NOTIFY pgrst, 'reload schema';",

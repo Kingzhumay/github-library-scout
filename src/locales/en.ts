@@ -2039,6 +2039,10 @@ export const en = {
     prev: "Previous month",
     next: "Next month",
   },
+  versionCache: {
+    needsSql:
+      "Students still load in full every time. Run the 29 Dec file supabase/migrations/20261229230000_library_versions.sql in Supabase SQL Editor, then: NOTIFY pgrst, 'reload schema';",
+  },
   dbUpdate: {
     title: "Database update needed",
     help: "Run the 26 Dec migration file in Supabase SQL Editor, then run: NOTIFY pgrst, 'reload schema';",

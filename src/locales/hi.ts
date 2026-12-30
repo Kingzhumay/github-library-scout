@@ -2012,6 +2012,10 @@ export const hi: Translation = {
     prev: "पिछला महीना",
     next: "अगला महीना",
   },
+  versionCache: {
+    needsSql:
+      "छात्रों की सूची अभी हर बार पूरी लोड होती है। Supabase SQL Editor में 29 Dec की फ़ाइल supabase/migrations/20261229230000_library_versions.sql चलाएँ, फिर: NOTIFY pgrst, 'reload schema';",
+  },
   dbUpdate: {
     title: "डेटाबेस अपडेट चाहिए",
     help: "Supabase SQL Editor में 26 Dec वाली migration फ़ाइल चलाएँ, फिर चलाएँ: NOTIFY pgrst, 'reload schema';",

@@ -73,7 +73,7 @@ function Page() {
   const [viewing, setViewing] = useState<StudentRow | null>(null);
   const [confirm, setConfirm] = useState<Confirm>(null);
   const [busy, setBusy] = useState(false);
-  const students = useStudents(branch?.id, view, search, page);
+  const students = useStudents(branch?.id, view, search, page, branch?.org_id);
   const canEdit = limits.writable && perms.can_add_students;
   const photos = useStudentPhotoUrls(students.data?.rows ?? [], "thumb");
   const owner = useOwnerActions();
@@ -237,6 +237,13 @@ function Page() {
           </button>
         ))}
       </div>
+
+      {students.data?.check === "missing" && (
+        <p className="bg-muted rounded-xl px-4 py-3 text-sm" role="status">
+          <span className="font-semibold">{t("dbUpdate.title")}</span> ·{" "}
+          {t("versionCache.needsSql")}
+        </p>
+      )}
 
       {view === "bin" && <p className="text-muted-foreground text-sm">{t("students.binHelp")}</p>}
 
