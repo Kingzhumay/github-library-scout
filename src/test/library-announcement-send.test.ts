@@ -7,7 +7,12 @@ import {
   sendAnnouncementFor,
 } from "@/lib/library-announcement-send";
 import { annSendErrorKey } from "@/lib/library-announcement-helpers";
-import type { PushBatch } from "@/lib/cron";
+import {
+  MAX_SELF_CALLS_PER_REQUEST,
+  PARALLEL_CHUNKS,
+  sendInGroups,
+  type PushBatch,
+} from "@/lib/cron";
 
 type Res = { data: unknown; error: { code?: string } | null };
 type Call = { table: string; op: string; args: unknown[] };
@@ -127,9 +132,46 @@ describe("7.4c send announcement", () => {
         return { sent: b.targets.length, failed: 0, gone: [] };
       },
     });
-    expect(chunks).toBe(ANN_CALL_BUDGET - ANN_FIXED_CALLS - 1);
+    // 7.4d1: Cloudflare allows max 32 Worker invocations per request → max 30 SELF calls.
+    expect(chunks).toBe(
+      Math.min(MAX_SELF_CALLS_PER_REQUEST, ANN_CALL_BUDGET - ANN_FIXED_CALLS - 1),
+    );
+    expect(chunks).toBeLessThanOrEqual(30);
+    expect(r.sent).toBe(chunks * 4);
     expect(r.sent + r.skipped).toBe(400);
     expect(r.skipped).toBeGreaterThan(0);
+  });
+
+  it("7.4d1: chunks go max 6 at a time, never more", async () => {
+    const { admin } = fakeAdmin({ ann: open, students: 1, subsPerRead: 100 });
+    let open_ = 0;
+    let peak = 0;
+    const r = await sendAnnouncementFor({
+      admin,
+      uid: "o1",
+      id: ANN,
+      send: async (b) => {
+        open_++;
+        peak = Math.max(peak, open_);
+        await new Promise((ok) => setTimeout(ok, 1));
+        open_--;
+        return { sent: b.targets.length, failed: 0, gone: [] };
+      },
+    });
+    expect(peak).toBe(PARALLEL_CHUNKS);
+    expect(r).toMatchObject({ phones: 100, sent: 100, failed: 0, skipped: 0 });
+  });
+
+  it("sendInGroups keeps order and turns a throw into null", async () => {
+    const res = await sendInGroups(
+      [1, 2, 3, 4, 5, 6, 7],
+      async (n) => {
+        if (n === 3) throw new Error("x");
+        return n * 10;
+      },
+      3,
+    );
+    expect(res).toEqual([10, 20, null, 40, 50, 60, 70]);
   });
 
   it("a failing chunk counts as failed, others still go", async () => {

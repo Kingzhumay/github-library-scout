@@ -1,5 +1,12 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { splitChunks, type ChunkResult, type ChunkTarget, type PushBatch } from "@/lib/cron";
+import {
+  MAX_SELF_CALLS_PER_REQUEST,
+  sendInGroups,
+  splitChunks,
+  type ChunkResult,
+  type ChunkTarget,
+  type PushBatch,
+} from "@/lib/cron";
 import { isLibAnnExpired } from "@/lib/library-announcement-helpers";
 
 /**
@@ -10,8 +17,10 @@ import { isLibAnnExpired } from "@/lib/library-announcement-helpers";
  *
  * Free Worker rule: one request = max 50 outside calls. This request uses ~8 fixed calls
  * (login, profile, lock, row, claim, students, result, cleanup) + 1 per 150 students + 1 per
- * chunk, so chunks are capped to stay under 50 (≈ 160 phones). Phones above that are counted
- * as `skipped` and shown to the owner; a later step can split big libraries over the cron.
+ * chunk, so chunks are capped to stay under 50. Cloudflare also allows max 32 Worker
+ * invocations per request (SELF calls count), so max MAX_SELF_CALLS_PER_REQUEST = 30 chunks
+ * ≈ **120 phones per tap** (7.4d1). Phones above that are counted as `skipped` and shown to the
+ * owner; 7.4d2 / 7.4d3 send the rest in new requests. Chunks go 6 at a time (faster push).
  *
  * Students have no login (and so no phone rows) until Step 8, so today the push reaches 0.
  */
@@ -105,26 +114,26 @@ export async function sendAnnouncementFor(opts: {
     if (!s.error) targets.push(...((s.data ?? []) as ChunkTarget[]));
   }
 
-  const maxChunks = Math.max(0, ANN_CALL_BUDGET - ANN_FIXED_CALLS - reads);
+  const maxChunks = Math.max(
+    0,
+    Math.min(MAX_SELF_CALLS_PER_REQUEST, ANN_CALL_BUDGET - ANN_FIXED_CALLS - reads),
+  );
   const message = annPushMessage(ann);
   const out: AnnSendResult = { phones: targets.length, sent: 0, failed: 0, skipped: 0 };
   const gone: string[] = [];
   const chunks = splitChunks(targets);
-  for (let i = 0; i < chunks.length; i++) {
-    const part = chunks[i]!;
-    if (i >= maxChunks) {
-      out.skipped += part.length;
-      continue;
+  const go = chunks.slice(0, maxChunks);
+  for (const part of chunks.slice(maxChunks)) out.skipped += part.length;
+  const results = await sendInGroups(go, (part) => opts.send({ targets: part, message }));
+  results.forEach((res, i) => {
+    if (!res) {
+      out.failed += go[i]!.length;
+      return;
     }
-    try {
-      const res = await opts.send({ targets: part, message });
-      out.sent += res.sent;
-      out.failed += res.failed;
-      gone.push(...res.gone);
-    } catch {
-      out.failed += part.length;
-    }
-  }
+    out.sent += res.sent;
+    out.failed += res.failed;
+    gone.push(...res.gone);
+  });
 
   await admin.from("library_announcements").update({ push_sent: out.sent }).eq("id", ann.id);
   if (gone.length) await admin.from("push_subscriptions").delete().in("id", gone);

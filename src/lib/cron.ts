@@ -21,8 +21,40 @@ import {
 
 /** Pushes per chunk request. 4 × ~1.6 ms ≈ 6.4 ms < 10 ms. Raise only after a live CPU check. */
 export const CHUNK_SIZE = 4;
-/** Max chunk requests per cron run (each = 1 Worker request; keeps one run well under limits). */
-export const MAX_CHUNKS_PER_RUN = 40;
+/**
+ * Cloudflare (service bindings docs, checked 31 Dec 2026): one top-level request may run max
+ * **32 Worker invocations** in total (itself + every SELF call, also nested ones); more calls
+ * throw. So one request / cron run makes at most 30 SELF calls (1 spare). Chaining SELF → SELF
+ * does NOT reset this: the whole chain is still the same request.
+ */
+export const MAX_SELF_CALLS_PER_REQUEST = 30;
+/** Max chunk requests per cron run (each = 1 SELF call; see MAX_SELF_CALLS_PER_REQUEST). */
+export const MAX_CHUNKS_PER_RUN = MAX_SELF_CALLS_PER_REQUEST;
+/**
+ * Chunks sent at the same time. Phones get the push sooner (6 chunks wait together, not one
+ * by one). The caller only waits, so its own CPU stays tiny; Cloudflare lets one request keep
+ * ~6 outside connections open at once (SELF calls share that), so more would only queue.
+ */
+export const PARALLEL_CHUNKS = 6;
+
+/**
+ * Sends `chunks` with `send`, max PARALLEL_CHUNKS at a time, results in the same order.
+ * A chunk that throws → `null` in its place (the caller counts it as failed).
+ */
+export async function sendInGroups<T, R>(
+  chunks: readonly T[],
+  send: (chunk: T) => Promise<R>,
+  parallel = PARALLEL_CHUNKS,
+): Promise<(R | null)[]> {
+  const n = Math.max(1, Math.floor(parallel));
+  const out: (R | null)[] = [];
+  for (let i = 0; i < chunks.length; i += n) {
+    const group = chunks.slice(i, i + n);
+    const res = await Promise.all(group.map((c) => send(c).catch(() => null)));
+    out.push(...res);
+  }
+  return out;
+}
 export const CHUNK_PATH = "/api/lp-cron/push-chunk";
 export const CRON_HEADER = "x-lp-cron-key";
 
