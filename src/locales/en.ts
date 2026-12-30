@@ -1,4 +1,8 @@
 export const en = {
+  offlineBar: {
+    label: "Offline, last updated {{time}}",
+    noTime: "Offline",
+  },
   refresh: {
     button: "Refresh",
     refreshing: "Refreshing…",

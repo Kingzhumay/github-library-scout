@@ -37,6 +37,7 @@ import { WaitlistHost } from "@/components/owner/Waitlist";
 import { OfflineFeesPill } from "@/components/owner/OfflineFeesPill";
 import { useOutboxSync } from "@/lib/offline-fees";
 import { PullToRefresh } from "./RefreshControls";
+import { OfflineBar } from "./OfflineBar";
 
 export function AppShell({ role, children }: { role: Role; children: ReactNode }) {
   if (role === "admin") return <Shell role={role}>{children}</Shell>;
@@ -173,6 +174,8 @@ function Shell({ role, children }: { role: Role; children: ReactNode }) {
               </div>
             )}
             <AppHeader role={role} />
+            {/* Step 6.6a: "Offline, last updated 4:05 PM" while there is no internet. */}
+            <OfflineBar />
           </div>
           {/* Step 6.5: pull down at the top of any screen = refresh what is on screen. */}
           {!libraryDeleted && <PullToRefresh />}

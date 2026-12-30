@@ -1,6 +1,10 @@
 import type { Translation } from "./en";
 
 export const hinglish: Translation = {
+  offlineBar: {
+    label: "Offline hai, aakhri update {{time}}",
+    noTime: "Offline hai",
+  },
   refresh: {
     button: "Refresh karo",
     refreshing: "Refresh ho raha hai…",
