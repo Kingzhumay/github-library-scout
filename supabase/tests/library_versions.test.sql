@@ -84,7 +84,8 @@ select pg_temp.check(pg_temp.fails($q$update public.library_versions set version
 select pg_temp.check(pg_temp.fails($q$delete from public.library_versions$q$), 'owner cannot delete versions');
 select pg_temp.check(pg_temp.fails($q$select public.lp_bump_versions('students', array['20000000-0000-0000-0000-0000000000c1'::uuid])$q$), 'owner cannot call bump directly');
 select pg_temp.check((select (public.lp_library_versions())->>'students' = '5'), 'RPC: own students version');
-select pg_temp.check((select (select count(*) from jsonb_object_keys(public.lp_library_versions())) = 8), 'RPC returns 8 lists');
+select pg_temp.check((select (select count(*) from jsonb_object_keys(public.lp_library_versions())) >= 8
+  and public.lp_library_versions() ?& array['students','bookings','payments','seats','shifts','fee_plans','expenses','waitlist']), 'RPC returns the 8 lists (7.4a adds announcements = 9)');
 select pg_temp.check((select (public.lp_library_versions())->>'waitlist' = '1'), 'RPC: waitlist');
 select pg_temp.check(pg_temp.fails($q$select public.lp_library_versions('10000000-0000-0000-0000-0000000000c2')$q$), 'owner cannot read other library');
 
