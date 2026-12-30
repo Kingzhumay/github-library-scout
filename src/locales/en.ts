@@ -3053,6 +3053,54 @@ export const en = {
     atLeast: "{{value}}+",
     liveMissing: "Live numbers are still loading, so these start from 1 library.",
   },
+  push: {
+    section: "Notifications",
+    title: "Notifications on this phone",
+    isOn: "On: this phone gets LibraryPro notifications",
+    isOff: "Off on this phone",
+    turnOn: "Turn on notifications",
+    turnOff: "Turn off",
+    sendTest: "Send test notification",
+    turnedOn: "Notifications are on for this phone",
+    turnedOff: "Notifications turned off on this phone",
+    testTitle: "LibraryPro test",
+    testBody: "Notifications are working on this phone ✅",
+    testSent: "Test sent. It should appear in a few seconds.",
+    iphoneHelp:
+      "iPhone: notifications work only in the installed app (Share → Add to Home Screen), iOS 16.4 or newer.",
+    iosInstall:
+      "On iPhone, first install the app: tap Share → Add to Home Screen, open LibraryPro from the home screen, then turn on notifications here. Needs iOS 16.4 or newer.",
+    unsupported: "This browser can't show notifications. Try Chrome, or the installed app.",
+    noWorker:
+      "Notifications work in the published app (not in the preview). Open the live app link or the installed app.",
+    denied:
+      "Notifications are blocked for this app. Allow them in the browser or phone settings (Site settings → Notifications), then come back.",
+    err: {
+      notSetUp: "Notifications are not set up yet. The Super Admin must add the keys first.",
+      dbMissing:
+        "Database update needed: run supabase/migrations/20261230230000_push_subscriptions.sql in Supabase, then: NOTIFY pgrst, 'reload schema';",
+      failed: "Could not do that. Check the internet and try again.",
+      gone: "This phone stopped notifications. Turn them on again.",
+    },
+    setup: {
+      section: "Notification keys (one-time setup)",
+      help: "Notifications need one key pair in the Cloudflare Worker. Make it here once, then add it in Cloudflare.",
+      check: "Check keys",
+      make: "Make new keys",
+      ready: "Keys are set in the Worker ✅. Everyone can turn on notifications.",
+      missing: "No keys in the Worker yet. Tap Make new keys and follow the steps.",
+      step1:
+        "Cloudflare → Workers & Pages → librarypro-foundation → Settings → Variables and Secrets → Add.",
+      step2:
+        "Add VAPID_PUBLIC_KEY as Text and VAPID_PRIVATE_KEY as Secret, with the values below. Optional: VAPID_SUBJECT = mailto:your email.",
+      step3: "Deploy, then come back and tap Check keys.",
+      typeText: "Text",
+      typeSecret: "Secret",
+      copy: "Copy",
+      copied: "Copied",
+      warn: "Keep the private key secret: never share it on WhatsApp or anywhere. Making new keys later means everyone must turn notifications on again.",
+    },
+  },
 };
 
 export type Translation = typeof en;

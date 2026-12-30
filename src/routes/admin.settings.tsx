@@ -21,6 +21,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ThemePicker } from "@/components/settings/ThemePicker";
 import { UsageCard } from "@/components/admin/UsageCard";
+import { PushCard } from "@/components/push/PushCard";
+import { VapidSetupCard } from "@/components/push/VapidSetupCard";
 import { signOut } from "@/lib/auth";
 import {
   PLATFORM_KEYS,
@@ -179,6 +181,9 @@ function Page() {
       </div>
 
       <UsageCard />
+
+      <PushCard />
+      <VapidSetupCard />
 
       <section>
         <h2 className="text-muted-foreground mb-2 px-1 text-xs font-semibold tracking-wider uppercase">

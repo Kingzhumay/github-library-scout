@@ -29,6 +29,8 @@ export default defineConfig({
         devOptions: { enabled: false },
         workbox: {
           navigateFallback: null,
+          // Step 7.1: push + notification tap handlers (public/push-sw.js).
+          importScripts: ["push-sw.js"],
           globPatterns: ["**/*.{js,css,svg,png,webmanifest,woff2}"],
           runtimeCaching: [
             {

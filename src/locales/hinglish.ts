@@ -3061,4 +3061,52 @@ export const hinglish: Translation = {
     atLeast: "{{value}}+",
     liveMissing: "Live numbers abhi load ho rahe hain, isliye shuru 1 library se hai.",
   },
+  push: {
+    section: "Notifications",
+    title: "Is phone par notifications",
+    isOn: "On: is phone par LibraryPro ke notifications aayenge",
+    isOff: "Is phone par band",
+    turnOn: "Notifications on karo",
+    turnOff: "Band karo",
+    sendTest: "Test notification bhejo",
+    turnedOn: "Is phone par notifications on ho gaye",
+    turnedOff: "Is phone par notifications band ho gaye",
+    testTitle: "LibraryPro test",
+    testBody: "Is phone par notifications kaam kar rahe hain ✅",
+    testSent: "Test bhej diya. Kuch second mein dikhega.",
+    iphoneHelp:
+      "iPhone: notifications sirf install kiye app mein aate hain (Share → Add to Home Screen), iOS 16.4 ya naya.",
+    iosInstall:
+      "iPhone par pehle app install karo: Share → Add to Home Screen dabao, home screen se LibraryPro kholo, phir yahan notifications on karo. iOS 16.4 ya naya chahiye.",
+    unsupported: "Ye browser notifications nahi dikha sakta. Chrome ya install kiya app try karo.",
+    noWorker:
+      "Notifications live app mein kaam karte hain (preview mein nahi). Live app ka link ya install kiya app kholo.",
+    denied:
+      "Is app ke notifications block hain. Browser ya phone settings mein (Site settings → Notifications) allow karo, phir wapas aao.",
+    err: {
+      notSetUp: "Notifications abhi set nahi hain. Pehle Super Admin ko keys daalni hongi.",
+      dbMissing:
+        "Database update chahiye: Supabase mein supabase/migrations/20261230230000_push_subscriptions.sql chalao, phir: NOTIFY pgrst, 'reload schema';",
+      failed: "Nahi ho paaya. Internet check karo aur dobara try karo.",
+      gone: "Is phone ne notifications band kar diye. Dobara on karo.",
+    },
+    setup: {
+      section: "Notification keys (ek baar ka setup)",
+      help: "Notifications ke liye Cloudflare Worker mein ek key pair chahiye. Yahan ek baar banao, phir Cloudflare mein daalo.",
+      check: "Keys check karo",
+      make: "Nayi keys banao",
+      ready: "Worker mein keys lag gayi ✅. Sab log notifications on kar sakte hain.",
+      missing: "Worker mein abhi keys nahi hain. Nayi keys banao dabao aur steps follow karo.",
+      step1:
+        "Cloudflare → Workers & Pages → librarypro-foundation → Settings → Variables and Secrets → Add.",
+      step2:
+        "Neeche ki values se VAPID_PUBLIC_KEY ko Text aur VAPID_PRIVATE_KEY ko Secret ki tarah add karo. Chaho to: VAPID_SUBJECT = mailto:aapka email.",
+      step3: "Deploy karo, phir wapas aakar Keys check karo dabao.",
+      typeText: "Text",
+      typeSecret: "Secret",
+      copy: "Copy",
+      copied: "Copy ho gaya",
+      warn: "Private key secret rakho: WhatsApp ya kahin bhi mat bhejo. Baad mein nayi keys banane par sabko notifications dobara on karne honge.",
+    },
+  },
 };

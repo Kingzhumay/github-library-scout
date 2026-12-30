@@ -3,19 +3,19 @@
 Rules: see `plan/README.md`. One mini-step per message. Tick ✅, move the pointer, save. Credits are **rough estimates** (Lovable charges by work done); write the real number in the table if the owner tells you (More options → Credits used).
 
 ## Current mini-step
-**7.1** — push_subscriptions migration + VAPID secrets + "Turn on notifications" + test push. Spec: `plan/SPEC-v5.md` → Step 7 ("Push and cron foundation").
+**7.2** — Cron `scheduled` handler in `src/server.ts` + `triggers.crons` in `wrangler.jsonc` + protected chunk endpoint (secret header). Spec: `plan/SPEC-v5.md` → Step 7. **Note from 7.1:** one push ≈ 1.6 ms CPU (local), so a chunk of 10 pushes ≈ 16 ms > 10 ms → start with **max 4 pushes per chunk** and measure live.
 
-## ▶ Yahan se shuru karo (last update: 30 Dec 2026, 21:36 IST)
-- **Agla kaam:** mini-step **7.1** (upar "Current mini-step" dekho). Pehle `plan/README.md`, phir ye file, phir `plan/SPEC-v5.md` → Step 7. **Step 6 poora ✅.**
-- **Code kahan hai:** GitHub `main`, last code commit = Step 6.7 (30 Dec 2026, ~21:36 IST).
-- **Checks (30 Dec 21:36):** 74 test files / 492 tests pass (`npx vitest run --maxWorkers=3`), typecheck, build, lint on changed files 0. No migration (SQL tests unchanged).
+## ▶ Yahan se shuru karo (last update: 30 Dec 2026, 22:05 IST)
+- **Agla kaam:** mini-step **7.2** (upar "Current mini-step" dekho). Pehle `plan/README.md`, phir ye file, phir `plan/SPEC-v5.md` → Step 7.
+- **Code kahan hai:** GitHub `main`, last code commit = Step 7.1 (30 Dec 2026, ~22:05 IST).
+- **Checks (30 Dec 22:05):** 76 test files / 504 tests pass (`npx vitest run --maxWorkers=3`), typecheck, build, lint on changed files 0. New SQL test `supabase/tests/push_subscriptions.test.sql` passes on local Postgres 18 (migration run twice; minimal auth stub, not the full migration chain).
 - **Aage ka order (ek message = ek mini-step):**
 
 | # | Mini-step | Andaza credits |
 |---|---|---|
-| 1 | 7.1 push_subscriptions + VAPID + "Turn on notifications" + test push | 3–5 |
-| 2 | 7.2 Cron scheduled handler + wrangler trigger + chunk endpoint | 2–4 |
-| 3 | 7.3 → 11.x Rate limit, announcements, student login, booking, QR, attendance | upar ki table dekho |
+| 1 | 7.2 Cron scheduled handler + wrangler trigger + chunk endpoint | 2–4 |
+| 2 | 7.3 Rate-limit counters (Workers Rate Limiting / Durable Object) | upar ki table dekho |
+| 3 | 7.4 → 11.x Announcements, student login, booking, QR, attendance | upar ki table dekho |
 
 ## Known limits (jaan-boojh kar, by design)
 - **2.1 Usage alert banner:** dashboard par koi naya server call nahi karta. Sirf pehle se load hua data (React Query cache `platform-usage` + `platform-usage-meters`) padhta hai. Isliye banner **tabhi dikhega jab is session mein Settings → Free plan usage ek baar khul chuka ho.** Roz apne-aap alert ke liye Step 7.5 (daily usage-alert push) hai.
@@ -40,6 +40,8 @@ Rules: see `plan/README.md`. One mini-step per message. Tick ✅, move the point
 - **6.6a Offline label:** browser ka apna online / offline signal (`navigator.onLine` + events) — koi server call ya polling nahi. Kabhi-kabhi Wi-Fi juda hota hai par internet nahi chalta; tab browser "online" hi bolta hai aur bar nahi dikhta (us case mein Refresh ka laal error aata hai, 6.5). "Last updated" = khuli screen ki list jis time aakhri baar server se aayi (ya version check ne phone copy ko sahi bataya); koi list load hi nahi hui to sirf "Offline". Aaj ka time = sirf time, purana din = date + time (IST).
 
 - **6.7 Reports din mein ek baar:** Analytics (owner / staff) aur "Pichhle mahine ki report" ab **din mein ek baar** bante hain: pehli baar kholne par Worker (`getDailyReport`, `src/lib/reports.functions.ts`) caller ke apne token se (RLS, service key nahi) Supabase se banata hai aur **Cloudflare cache** mein IST raat 12 baje tak rakhta hai; phone par bhi aaj ki copy (`lp.vc1:<user>:daily:…`, logout par saaf). **Isliye aaj ki nayi fee / kharcha Analytics mein turant nahi dikhta** — kal subah, ya **Refresh** (Analytics ka button, header, pull-down) dabane par (Refresh = sabke liye naya report). Analytics khula ho aur wahi se correction / booking change ho to report apne-aap dobara banta hai. Screen par "Report bani: 4:05 pm" likha aata hai. Cache key = branch + din + login ka type (owner / Super Admin / staff ke rights, kyunki RLS staff se fees chhupata hai) → owner ka report staff ko kabhi nahi milta. Har Worker call par 3 chhote access reads (branch, profile, staff rights ~0.5 KB) — token galat / expired = refuse. **Cloudflare cache har data centre ka alag** hai: do sheharon ke phone alag data centre par gaye to us din report 2 baar ban sakta hai. Worker na mile (dev preview, network, setup nahi) → purana direct read (6.3 version check), screen kabhi nahi tootti. Live CPU (30 Dec 21:49 IST, version `cd47cce9`): median **4.61 ms**; pichhle 24 h sab versions mila kar P50 25 ms / P90 57 ms / P99 73 ms (ye zyaadatar page load hain, sirf reports nahi), startup P50 8.6 ms, memory ~8 MB, error 0%.
+
+- **7.1 Push:** "Notifications" card owner / staff Settings aur Super Admin Settings mein. Settings kholne par **koi network call nahi** (state browser se). Worker call sirf button dabane par: "Turn on" (public key, 1 call + 1 RPC), "Test" (1 read + 1 push). Push sirf **published / installed app** mein (preview mein service worker nahi chalta → "live app kholo" likha aata hai). iPhone: sirf install kiye app mein, iOS 16.4+ (screen par likha hai). Ek login max **5 phones**; ek browser par doosra login on kare to purane login ke push band. **Logout** = is phone ka push row delete + unsubscribe (sirf tab call jab push on tha, max 2 s). VAPID keys Super Admin Settings → "Notification keys" se phone par banti hain (kahin bheji nahi jaati) → owner Cloudflare Worker secrets mein daalta hai. Keys badli = sabko dobara on karna padega. Test push sirf apne isi phone par jaata hai. Ek push ≈ 1.6 ms CPU (local Node; JWT 11 h tak reuse).
 
 ## Owner ideas (spec mein abhi nahi — owner "haan" bole tab plan mein daalo)
 - **29 Dec 2026 — Library Freeze section** (owner ne 29 Dec ko neeche add karne ko kaha → **Step 12** dekho, file ke end mein): jo library ~3 mahine se pay nahi kar rahi, wo "Frozen" section mein jaaye. Uska poora data (library + students + bookings + payments …) backup ho kar **Cloudflare R2** par save ho, aur Supabase se hata diya jaaye (Supabase par load na pade). Library wapis pay kare to **Unfreeze** = R2 se data wapis Supabase mein, phir students add/edit/remove sab normal. Super Admin ke liye ek button se poori library ka backup / restore / import bhi. Pehle se hai: Step 14A backup (JSON download), 14C restore (sirf missing rows), recycle bin. Ye naya kaam hai (R2 write, chunked Worker jobs — 10 ms CPU / 50 calls limit, unfreeze par restore, growth summary mein frozen ko "left" maana jaaye ya nahi). Andaza **6–10 credits**, 4–5 mini-steps (Step 6 ke baad, Step 11 archive ke saath fit hota hai). Growth graph par asar nahi: purani kamai purane mahino mein waise hi rahegi.
@@ -75,12 +77,14 @@ Rules: see `plan/README.md`. One mini-step per message. Tick ✅, move the point
 | 30 Dec 2026 | 18:45 | `48cc3a2` | 6.6b: save fail = saaf laal toast + "Dobara try karo", koi button atakta nahi (54 jagah); Refresh ab hamesha server se + 20 s limit |
 
 | 30 Dec 2026 | 19:10 | `331203d` | 6.6c: columns trim — Staff list `select("*")` hata, sirf zaroori columns; guard test (backup ke alawa koi `select("*")` nahi) |
-| 30 Dec 2026 | 21:36 | (ye commit) | 6.7: Analytics + pichhle mahine ki report din mein ek baar (Worker + Cloudflare cache + phone copy), Refresh = naya; before/after load NEXT_PROMPT.md mein |
+| 30 Dec 2026 | 21:36 | `da8d082` | 6.7: Analytics + pichhle mahine ki report din mein ek baar (Worker + Cloudflare cache + phone copy), Refresh = naya; before/after load NEXT_PROMPT.md mein |
+| 30 Dec 2026 | 22:05 | (ye commit) | 7.1: push_subscriptions migration + Worker web push (VAPID + aes128gcm, WebCrypto) + "Turn on notifications" + test push + key setup card |
 
 ## Work in progress
 None.
 
 ## Owner to-do (things only the owner can do)
+- **7.1 Push setup (ek baar, is order mein):** (1) Supabase SQL Editor mein `supabase/migrations/20261230230000_push_subscriptions.sql` chalao, phir `NOTIFY pgrst, 'reload schema';`. (2) Live app mein Super Admin → Settings → **Notification keys** → "Nayi keys banao" → dono values copy karke Cloudflare → Workers & Pages → `librarypro-foundation` → Settings → Variables and Secrets mein `VAPID_PUBLIC_KEY` (Text) aur `VAPID_PRIVATE_KEY` (Secret) add karo (chaho to `VAPID_SUBJECT` = `mailto:aapka email`) → Deploy. Private key kisi ko mat bhejo (chat mein bhi nahi). (3) "Keys check karo" → ✅. (4) Phone par Settings → **Notifications on karo** → Allow → **Test notification bhejo** → notification aana chahiye. Android Chrome + (ho sake to) iPhone installed app dono try karo.
 - **6.7 check (phone):** owner login → **Analytics** kholo → title ke neeche "Report bani: …" dikhe. Ek fee lo → Analytics par wapas aao → number abhi purana (sahi hai) → **Refresh** dabao → nayi fee jud jaaye aur time badle. **CPU ✅ (30 Dec 21:49 IST):** 6.7 version `cd47cce9` live, median CPU **4.61 ms** (target ≤ 5 ms). Kal ek din ke traffic ke baad Deployments → "Median CPU time" dobara dekh kar batao (abhi kam requests).
 - Phone par check karo (live login se abhi kisi ne nahi dekha): Settings → Free plan usage → Estimate System Calculator (1.1–1.4); Settings → Free plan usage kholne ke baad dashboard banner (2.1); Plans page ki comparison table (3.1); Plans → Edit plan popup ka "Kamai ka preview" (3.2); Plans → **Quick comparison calculator** button (3.3b: libraries / students / active users / Normal-Medium-Peak badlo, Supabase + Cloudflare red bars aur kamai / asli profit saath mein). Kuch galat lage to yahan likho.
 - 4.1: Settings → **Renewal reminder** mein 3 / 7 / 15 din dabao (ya koi number 1–90 likh kar Save), phir Libraries par "Expiring in N days" filter ka naam aur list check karo.
@@ -148,7 +152,7 @@ None.
 ## Step 7 — Push and cron foundation  (≈ 9.5–19 credits)
 | # | Mini-step | Est. credits | Status | Date | Real credits | Result / tests / files |
 |---|---|---|---|---|---|---|
-| 7.1 | push_subscriptions migration + VAPID secrets + 'Turn on notifications' + test push | 3–5 | ⬜ | | | |
+| 7.1 | push_subscriptions migration + VAPID secrets + 'Turn on notifications' + test push | 3–5 | ✅ | 30 Dec 2026 | | Migration `20261230230000_push_subscriptions.sql` (idempotent): table `push_subscriptions` (user, device_id, endpoint, p256dh, auth; unique user+device and endpoint), RLS own select / delete only, no direct insert / update, RPC `lp_save_push_subscription` (checks values, moves a browser to the new login, max 5 phones). SQL test `supabase/tests/push_subscriptions.test.sql`. New `src/lib/web-push.ts` (VAPID ES256 JWT + RFC 8291 aes128gcm with WebCrypto, `deliverPush` for 7.2, `generateVapidKeys`; checked against an independent Python decoder), `src/lib/push.functions.ts` (`getPushPublicKey`, `sendTestPush` + testable `sendTestPushFor`, caller token / RLS, secrets `VAPID_PUBLIC_KEY` / `VAPID_PRIVATE_KEY` / optional `VAPID_SUBJECT`), `src/lib/push-client.ts` (support / iPhone check, device id `lp.device`, on / off, logout cleanup in `auth.tsx` `signOut`), `public/push-sw.js` (push + tap handlers, via Workbox `importScripts` in `vite.config.ts`), `src/components/push/PushCard.tsx` (owner / staff + Super Admin Settings) and `VapidSetupCard.tsx` (Super Admin). `push.*` texts in 3 languages. Tests `src/test/web-push.test.ts` (6), `src/test/push-server.test.ts` (6). Checks: 76 files / 504 tests, typecheck, build, lint 0. CPU ≈ 1.6 ms per push (local). Owner: run SQL + add keys + phone test baaki. |
 | 7.2 | Cron scheduled handler + wrangler trigger + chunk endpoint (≤10 pushes) | 2–4 | ⬜ | | | |
 | 7.3 | Rate-limit counters (Rate Limiting binding / Durable Object, check free plan) | 1–3 | ⬜ | | | |
 | 7.4 | Owner → student library announcements + push saved as announcement | 2–4 | ⬜ | | | |

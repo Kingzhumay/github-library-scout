@@ -3025,4 +3025,52 @@ export const hi: Translation = {
     atLeast: "{{value}}+",
     liveMissing: "लाइव आंकड़े अभी लोड हो रहे हैं, इसलिए शुरुआत 1 लाइब्रेरी से है।",
   },
+  push: {
+    section: "सूचनाएँ",
+    title: "इस फ़ोन पर सूचनाएँ",
+    isOn: "चालू: इस फ़ोन पर LibraryPro की सूचनाएँ आएँगी",
+    isOff: "इस फ़ोन पर बंद",
+    turnOn: "सूचनाएँ चालू करें",
+    turnOff: "बंद करें",
+    sendTest: "टेस्ट सूचना भेजें",
+    turnedOn: "इस फ़ोन पर सूचनाएँ चालू हो गईं",
+    turnedOff: "इस फ़ोन पर सूचनाएँ बंद हो गईं",
+    testTitle: "LibraryPro टेस्ट",
+    testBody: "इस फ़ोन पर सूचनाएँ काम कर रही हैं ✅",
+    testSent: "टेस्ट भेजा गया। कुछ सेकंड में दिखेगा।",
+    iphoneHelp:
+      "iPhone: सूचनाएँ सिर्फ़ इंस्टॉल किए गए ऐप में आती हैं (Share → Add to Home Screen), iOS 16.4 या नया।",
+    iosInstall:
+      "iPhone पर पहले ऐप इंस्टॉल करें: Share → Add to Home Screen दबाएँ, होम स्क्रीन से LibraryPro खोलें, फिर यहाँ सूचनाएँ चालू करें। iOS 16.4 या नया चाहिए।",
+    unsupported: "यह ब्राउज़र सूचनाएँ नहीं दिखा सकता। Chrome या इंस्टॉल किया गया ऐप आज़माएँ।",
+    noWorker:
+      "सूचनाएँ लाइव ऐप में काम करती हैं (प्रीव्यू में नहीं)। लाइव ऐप का लिंक या इंस्टॉल किया गया ऐप खोलें।",
+    denied:
+      "इस ऐप के लिए सूचनाएँ बंद (ब्लॉक) हैं। ब्राउज़र या फ़ोन की सेटिंग में (Site settings → Notifications) इजाज़त दें, फिर वापस आएँ।",
+    err: {
+      notSetUp: "सूचनाएँ अभी सेट नहीं हैं। पहले Super Admin को keys डालनी होंगी।",
+      dbMissing:
+        "डेटाबेस अपडेट चाहिए: Supabase में supabase/migrations/20261230230000_push_subscriptions.sql चलाएँ, फिर: NOTIFY pgrst, 'reload schema';",
+      failed: "नहीं हो पाया। इंटरनेट देखें और फिर कोशिश करें।",
+      gone: "इस फ़ोन ने सूचनाएँ बंद कर दीं। फिर से चालू करें।",
+    },
+    setup: {
+      section: "सूचना keys (एक बार का सेटअप)",
+      help: "सूचनाओं के लिए Cloudflare Worker में एक key जोड़ी चाहिए। यहाँ एक बार बनाएँ, फिर Cloudflare में डालें।",
+      check: "Keys जाँचें",
+      make: "नई keys बनाएँ",
+      ready: "Worker में keys लग गईं ✅। सब लोग सूचनाएँ चालू कर सकते हैं।",
+      missing: "Worker में अभी keys नहीं हैं। नई keys बनाएँ दबाएँ और steps मानें।",
+      step1:
+        "Cloudflare → Workers & Pages → librarypro-foundation → Settings → Variables and Secrets → Add।",
+      step2:
+        "नीचे की values से VAPID_PUBLIC_KEY को Text और VAPID_PRIVATE_KEY को Secret के रूप में जोड़ें। चाहें तो: VAPID_SUBJECT = mailto:आपका ईमेल।",
+      step3: "Deploy करें, फिर वापस आकर Keys जाँचें दबाएँ।",
+      typeText: "Text",
+      typeSecret: "Secret",
+      copy: "कॉपी",
+      copied: "कॉपी हो गया",
+      warn: "Private key गुप्त रखें: WhatsApp या कहीं भी न भेजें। बाद में नई keys बनाने पर सबको सूचनाएँ फिर से चालू करनी होंगी।",
+    },
+  },
 };

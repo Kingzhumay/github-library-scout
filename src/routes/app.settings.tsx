@@ -16,6 +16,7 @@ import {
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { HelpDialog } from "@/components/owner/HelpDialog";
+import { PushCard } from "@/components/push/PushCard";
 import { signOut } from "@/lib/auth";
 import { useBranch } from "@/lib/branch-context";
 import { isDark, setDark } from "@/lib/theme";
@@ -136,6 +137,8 @@ function Page() {
 
       <Section title={t("settingsPage.manage")} rows={manage} />
       <Section title={t("settingsPage.account")} rows={account} />
+
+      <PushCard />
 
       <section>
         <h2 className="text-muted-foreground mb-2 px-1 text-xs font-semibold tracking-wider uppercase">

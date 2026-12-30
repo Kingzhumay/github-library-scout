@@ -4,6 +4,7 @@ import { Loader2 } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { getSupabase } from "@/lib/supabase";
 import { clearVersionCache } from "@/lib/version-cache";
+import { forgetPushOnLogout } from "@/lib/push-client";
 import { forgetBranchOrgs } from "@/lib/versioned-query";
 
 export type AppRole = "super_admin" | "owner" | "staff";
@@ -31,6 +32,8 @@ export function homeFor(profile: Profile): "/admin" | "/app" | "/change-password
 }
 
 export async function signOut() {
+  // Step 7.1: this phone stops getting this login's notifications (no call if push was off).
+  await forgetPushOnLogout();
   // Step 6.2: phone copies of lists never outlive the login.
   clearVersionCache();
   forgetBranchOrgs();
