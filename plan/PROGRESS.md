@@ -3,20 +3,21 @@
 Rules: see `plan/README.md`. One mini-step per message. Tick ✅, move the pointer, save. Credits are **rough estimates** (Lovable charges by work done); write the real number in the table if the owner tells you (More options → Credits used).
 
 ## Current mini-step
-**PEHLE OWNER SE SAWAAL POOCHHO** (neeche "Owner se poochna hai: 7.4c bache hue phones"). Owner ka jawab aane ke baad hi agla kaam chuno: jawab A/B/C → naya mini-step **7.4d** (us option ko banao), phir **7.5**. Jawab D (abhi kuch nahi) → seedha **7.5** — Super Admin daily usage-alert push: first real cron job in `CRON_JOBS` (`src/lib/cron.ts`, 08:00 IST). Spec: `plan/SPEC-v5.md` → Step 7.
+**7.4d — bache hue phones: chain (option A).** Owner ne 31 Dec 2026 ko AI ko chunne ko kaha ("koi issue na ho, free plan par load na pade, sabko pahunche") → **A chuna** (neeche "Owner se poochna hai" mein faisla + wajah). Tap wali request pehle ~156 phones bhejti hai; phones bache hon to SELF binding se protected endpoint ko "agla hissa" (announcement id + kahan tak bheja) deti hai; har hop apni 50 calls / 10 ms mein agle ~156 bhejta hai aur `push_sent` badhata hai; max hops ka cap + log. Ek suchna ek hi baar (claim waisa hi). Pehle check: zarurat ho to chhota idempotent SQL (column "kahan tak") + SQL test. Andaza 1.5–2.5 credits. Uske baad **7.5**. Spec: `plan/SPEC-v5.md` → Step 7.
 
-## ▶ Yahan se shuru karo (last update: 31 Dec 2026, 00:50 IST)
-- **Agla kaam:** pehle owner se **7.4c bache hue phones** wala sawaal poochho (neeche section), phir mini-step **7.5** (upar "Current mini-step" dekho). Pehle `plan/README.md`, phir ye file, phir `plan/SPEC-v5.md` → Step 7.
-- **Code kahan hai:** GitHub `main`, last commit = Step 7.4c (31 Dec 2026, ~00:45 IST): `/app/announcements` par har suchna ke neeche "Students ko bhejo" button (ek baar push).
-- **7.4 ko 3 hisson mein baanta:** 7.4a table + RLS + version ✅, 7.4b owner screen ✅, 7.4c "Send" par push (4-4 ke chunks) + result save ✅.
-- **Checks (31 Dec 00:45):** app 80 files / 543 tests pass (`npx vitest run --maxWorkers=3`), typecheck, build. SQL unchanged (7.4a: 14 / 14).
+## ▶ Yahan se shuru karo (last update: 31 Dec 2026, 01:05 IST)
+- **Agla kaam:** mini-step **7.4d** (chain, upar "Current mini-step"), phir **7.5**. Pehle `plan/README.md`, phir ye file, phir `plan/SPEC-v5.md` → Step 7.
+- **Code kahan hai:** GitHub `main`, last code commit = Step 7.4c (31 Dec 2026, ~00:45 IST): `/app/announcements` par har suchna ke neeche "Students ko bhejo" button (ek baar push). 01:05 wala commit sirf docs (owner ka faisla).
+- **7.4 ke hisse:** 7.4a table + RLS + version ✅, 7.4b owner screen ✅, 7.4c "Send" par push (4-4 ke chunks) + result save ✅, 7.4d bache hue phones (chain) ⬜.
+- **Checks (31 Dec 00:45):** app 80 files / 543 tests pass (`npx vitest run --maxWorkers=3`), typecheck, build. SQL unchanged (7.4a: 14 / 14). 01:05 par sirf `.md` badle, code nahi.
 - **Aage ka order (ek message = ek mini-step):**
 
 | # | Mini-step | Andaza credits |
 |---|---|---|
-| 1 | 7.5 Super Admin daily usage-alert push (pehla cron job) | 1–2 |
-| 2 | 7.6 JWT 24 h: owner ko samjhana (sirf doc) | 0.5–1 |
-| 3 | 8.x → 11.x student login, booking, QR, attendance | neeche ki table dekho |
+| 1 | 7.4d Bache hue phones: chain (SELF, agla hissa) | 1.5–2.5 |
+| 2 | 7.5 Super Admin daily usage-alert push (pehla cron job) | 1–2 |
+| 3 | 7.6 JWT 24 h: owner ko samjhana (sirf doc) | 0.5–1 |
+| 4 | 8.x → 11.x student login, booking, QR, attendance | neeche ki table dekho |
 
 ## Known limits (jaan-boojh kar, by design)
 - **2.1 Usage alert banner:** dashboard par koi naya server call nahi karta. Sirf pehle se load hua data (React Query cache `platform-usage` + `platform-usage-meters`) padhta hai. Isliye banner **tabhi dikhega jab is session mein Settings → Free plan usage ek baar khul chuka ho.** Roz apne-aap alert ke liye Step 7.5 (daily usage-alert push) hai.
@@ -94,6 +95,8 @@ Rules: see `plan/README.md`. One mini-step per message. Tick ✅, move the point
 | 31 Dec 2026 | 00:20 | `4960f9e` | 7.4a: migration `library_announcements` + RLS + version list `announcements` + SQL test |
 | 31 Dec 2026 | 00:30 | `cba0c5e` | 7.4b: owner screen `/app/announcements` (likho / badlo / hatao, version check, 3 languages) |
 | 31 Dec 2026 | 00:45 | (ye commit) | 7.4c: "Students ko bhejo" button → push 4-4 ke chunks (SELF), result `pushed_at` / `push_sent` save |
+| 31 Dec 2026 | 00:50 | `13f17fa` | Owner ke liye sawaal likha: 7.4c bache hue phones (options A–D) |
+| 31 Dec 2026 | 01:05 | (ye commit) | ✅ Sawaal poochha, owner ne AI ko chunne diya → A (chain) = naya mini-step 7.4d. Sirf docs |
 
 ## Work in progress
 Kuch adhoora nahi. (30 Dec ka "7.4 paused" note band: owner ne 31 Dec ko bola "haath se migration likho", 6.1 / 7.1 jaisa. `AGENTS.md` ka Lovable block Lovable Cloud ke liye hai; yahan database owner ka apna Supabase hai aur SQL owner khud chalata hai.)
@@ -113,7 +116,13 @@ Kuch adhoora nahi. (30 Dec ka "7.4 paused" note band: owner ne 31 Dec ko bola "h
 
 **Saath mein (kisi bhi option ke saath):** live par chunk CPU naapne ke baad `CHUNK_SIZE` 4 se badha sakte hain (jaise 8) → ek request mein ~2 guna phones.
 
-**Owner ka jawab:** _(abhi baaki — yahan likho)_
+**Owner ka jawab (31 Dec 2026, 01:00 IST, chat mein):** "tum solution do ke issue bhe nhho load bhe nh paday free plan pr and sb ko kaam bhe ho jai" → owner ne AI ko chunne diya, 3 shartein: koi issue na ho, free plan par load na pade, sabko pahunche.
+
+**Faisla (AI, 31 Dec 2026): A — chain.** ✅ Ye sawaal wala mini-step khatam.
+- **Sabko pahunche:** har hop apne ~156 phones; ≈32 hops tak ≈ 5,000 phones ek library ke liye (ek library ~85 students, isliye aam taur par **ek hi hop** kaafi, chain sirf badi library mein chalegi). Phones 5–30 sec mein.
+- **Load:** push utne hi jaate hain jitne phones; extra sirf ~1 Worker request + 1–2 chhote reads per 156 phones. Free plan 100,000 requests/day ke saamne nagnya. Naya cron trigger nahi (free = 5), Queues nahi.
+- **B kyon nahi:** push minute-dar-minute late, ek aur cron trigger, har 5 min khaali run bhi. **C kyon nahi:** free plan par availability / limits pakki nahi. **D kyon nahi:** owner ne kaha "sabko kaam ho jaaye", isliye abhi banao (abhi students ke phones 0 hain, to live par asar Step 8 ke baad dikhega; tests fake phones se).
+- **7.4d mein dhyan:** max hops cap (≈30) + log; har hop SELF key (`cronKey`) se protected; ek suchna ek hi baar (claim same); hop fail ho to bache hue phones `push_sent` ke saath "X reh gaye" screen par dikhein (chupchap na khoyein). `CHUNK_SIZE` badhana alag kaam (live CPU naapne ke baad).
 
 ## Owner to-do (things only the owner can do)
 - **7.4c check (deploy ke baad, 1 min):** `/app/announcements` → kisi suchna par **Students ko bhejo** → OK. Toast "Bhej di: 0 phones tak pahunchi" aana chahiye (students ka login Step 8 mein), aur suchna ke neeche "… ko bheji · 0 phones" dikhe; button chala jaaye. Koi SQL nahi.
@@ -195,6 +204,7 @@ Kuch adhoora nahi. (30 Dec ka "7.4 paused" note band: owner ne 31 Dec ko bola "h
 | 7.4a | Migration: library_announcements table + RLS + version list 'announcements' + SQL test | 1–1.5 | ✅ | 31 Dec 2026 | | 7.4 ek message mein nahi aata, isliye 7.4a / b / c mein baanta. New migration `supabase/migrations/20261231001000_library_announcements.sql` (idempotent): table `library_announcements` (org_id FK cascade, title 1–80, message 1–1000, source `owner` / `auto`, created_by default auth.uid(), expires_at, pushed_at, push_sent, created_at) + index (org_id, created_at desc). RLS: read = sirf apni library ke members (`my_org_id()`, Step 8 ke students bhi), expired sirf owner ko; insert / update / delete = sirf us library ka owner (plan lock `org_writable`, source owner, created_by = khud, push result khaali); Super Admin sab; staff / anon kuch nahi. Guard trigger: owner sirf title / message / expiry badal sake (push result Worker / service key bharega, 7.4c). Version: `library_versions` check mein `announcements` joda, `lp_bump_org_versions` + statement trigger `trg_lp_version_org` (org_id se), `lp_library_versions()` ab 9 lists deta hai (purana app extra key ignore karta hai, `parseVersions`). SQL test `supabase/tests/library_announcements.test.sql` (34 checks) + `library_versions.test.sql` ka "8 lists" check ab "8 lists maujood (9 total)". Checks: fresh Postgres 18 + auth shim, saare migrations (naya do baar), 14 / 14 SQL test files pass; app 78 files / 525 tests, typecheck, build (app code nahi badla). **Owner must run the SQL** (Owner to-do). |
 | 7.4b | Owner announcements screen: write / edit / delete, version-cached list, 'Database update needed', 3 languages | 1.5–2.5 | ✅ | 31 Dec 2026 | | New page `/app/announcements` (`src/routes/app.announcements.tsx`, Home link). Owner: New / Edit / Delete (title ≤ 80, message ≤ 1000, show for 1 / 7 / 30 days or no end, IST end of day); staff + Super Admin view-as = read only; locked plan = read only. Expired rows dimmed ("students no longer see it"). `auto` rows not editable here. Note: "saved here only, push comes later". List = `useLibraryAnnouncements` (`src/lib/library-announcement-queries.ts`, newest 50) through `versioned()` list `announcements`; table missing → "Database update needed" + SQL file name. `VERSION_LISTS` + `announcements`; `LATER_LISTS`: if the server has no `announcements` key yet (7.4a SQL not run) the other 8 lists keep their phone copy and only this list loads fresh (-1 = unknown). `ROOTS_FOR_LIST.announcements = [library-announcements]`. Text en / hi / hinglish (`libAnn`). Tests: new `src/test/library-announcements.test.ts` (11) + 5 fixtures; 79 files / 536 tests pass, typecheck, build. |
 | 7.4c | Owner "Send" → push to that library's students in chunks of 4 + save push result (recipients appear after Step 8 student login) | 1–2 | ✅ | 31 Dec 2026 | | New `src/lib/library-announcement-send.ts` (`sendAnnouncementFor`: owner + `org_writable` check, row of own library, refuse sent / expired, atomic claim `pushed_at` where null, students = `profiles` role student of the org, phones from `push_subscriptions` 150 ids per read, `splitChunks` of 4 → `send`, chunk cap from 48-call budget, rest = skipped, save `push_sent`, delete gone phones) + `src/lib/library-announcement.functions.ts` (server fn `sendLibraryAnnouncement`: service key, `getUser`, RL_USER 10/min, VAPID + `cloudflare:workers` env.SELF → `selfSender` + `cronKey`, else `LP_PUSH_NOT_SET_UP`). Screen: "Send to students" button (owner, not sent, not expired, confirm) → toast "reached N phones" (+ skipped), row shows "Sent <time> · N phones"; note text now explains 0 phones until Step 8. `annSendErrorKey` → `libAnn.sendErr.*` (en / hi / hinglish). Test `src/test/library-announcement-send.test.ts` (7). Checks: 80 files / 543 tests pass, typecheck, build, lint 0. No migration. |
+| 7.4d | Bache hue phones: chain — tap request ke baad SELF se agla hissa, har hop ~156 phones, hop cap + log, `push_sent` badhta hai (owner ka faisla 31 Dec: A) | 1.5–2.5 | ⬜ | | | |
 | 7.5 | Super Admin daily usage-alert push | 1–2 | ⬜ | | | |
 | 7.6 | JWT expiry 24 h: explain to owner (doc + owner to-do, no code) | 0.5–1 | ⬜ | | | |
 
