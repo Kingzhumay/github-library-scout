@@ -19,6 +19,7 @@ import { formatINR } from "@/lib/booking-helpers";
 import { parsePayReqFix } from "@/lib/payreq-fix";
 import type { PayReqRow } from "@/lib/payreq-helpers";
 import { getSupabase } from "@/lib/supabase";
+import { showSaveError } from "@/lib/save-guard";
 
 /**
  * Pending / rejected requests are NOT income yet (analytics reads plan_history, which is
@@ -67,26 +68,32 @@ export function EditPaymentRequestDialog({
     const supabase = getSupabase();
     if (!supabase) return setError(t("auth.notConfigured"));
     setBusy(true);
-    setError(null);
-    // Only while still pending: a request verified meanwhile is left alone.
-    const { data, error: err } = await supabase
-      .from("payment_requests")
-      .update(parsed)
-      .eq("id", req.id)
-      .eq("status", "pending")
-      .select("id");
-    setBusy(false);
-    if (err) {
-      if (err.code === "23505") return setError(t("payreqFix.err.dupUtr"));
-      return setError(t("payreqFix.err.failed"));
+    try {
+      setError(null);
+      // Only while still pending: a request verified meanwhile is left alone.
+      const { data, error: err } = await supabase
+        .from("payment_requests")
+        .update(parsed)
+        .eq("id", req.id)
+        .eq("status", "pending")
+        .select("id");
+      setBusy(false);
+      if (err) {
+        if (err.code === "23505") return setError(t("payreqFix.err.dupUtr"));
+        return setError(t("payreqFix.err.failed"));
+      }
+      if (!data?.length) {
+        void refresh();
+        return setError(t("payreqFix.err.decided"));
+      }
+      await refresh();
+      toast(t("payreqFix.saved"));
+      onClose();
+    } catch (err) {
+      showSaveError(err, () => void save(e));
+    } finally {
+      setBusy(false);
     }
-    if (!data?.length) {
-      void refresh();
-      return setError(t("payreqFix.err.decided"));
-    }
-    await refresh();
-    toast(t("payreqFix.saved"));
-    onClose();
   };
 
   return (
@@ -171,23 +178,29 @@ export function RemovePaymentRequestDialog({
     const supabase = getSupabase();
     if (!supabase) return setError(t("auth.notConfigured"));
     setBusy(true);
-    setError(null);
-    // Never a verified one: that is income and goes through "Remove" on its entry.
-    const { data, error: err } = await supabase
-      .from("payment_requests")
-      .delete()
-      .eq("id", req.id)
-      .neq("status", "verified")
-      .select("id");
-    setBusy(false);
-    if (err) return setError(t("payreqFix.err.failed"));
-    if (!data?.length) {
-      void refresh();
-      return setError(t("payreqFix.err.decided"));
+    try {
+      setError(null);
+      // Never a verified one: that is income and goes through "Remove" on its entry.
+      const { data, error: err } = await supabase
+        .from("payment_requests")
+        .delete()
+        .eq("id", req.id)
+        .neq("status", "verified")
+        .select("id");
+      setBusy(false);
+      if (err) return setError(t("payreqFix.err.failed"));
+      if (!data?.length) {
+        void refresh();
+        return setError(t("payreqFix.err.decided"));
+      }
+      await refresh();
+      toast(t("payreqFix.removed"));
+      onClose();
+    } catch (err) {
+      showSaveError(err, () => void remove());
+    } finally {
+      setBusy(false);
     }
-    await refresh();
-    toast(t("payreqFix.removed"));
-    onClose();
   };
 
   return (

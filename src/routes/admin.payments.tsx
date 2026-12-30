@@ -60,6 +60,7 @@ import { getSupabase } from "@/lib/supabase";
 import { cn } from "@/lib/utils";
 import { ReceivingButton } from "@/components/admin/ReceivingButton";
 import { STALE_MS } from "@/lib/refresh";
+import { showSaveError } from "@/lib/save-guard";
 
 export const Route = createFileRoute("/admin/payments")({
   head: () => ({
@@ -524,47 +525,59 @@ function DecisionDialog({
     if (!supabase) return setError(t("auth.notConfigured"));
     if (action.kind === "verify") {
       setBusy(true);
-      setError(null);
-      const { data, error: err } = await supabase.rpc("lp_verify_payment_request", {
-        req: req.id,
-      });
-      setBusy(false);
-      if (err) {
-        if (/LP_ALREADY_DECIDED/.test(err.message)) void refresh();
-        return setError(t(payreqErrorKey(err)));
+      try {
+        setError(null);
+        const { data, error: err } = await supabase.rpc("lp_verify_payment_request", {
+          req: req.id,
+        });
+        setBusy(false);
+        if (err) {
+          if (/LP_ALREADY_DECIDED/.test(err.message)) void refresh();
+          return setError(t(payreqErrorKey(err)));
+        }
+        const expiry =
+          typeof data === "string"
+            ? data
+            : expiryAfterPurchase(req.org?.plan_expiry ?? null, req.days, today);
+        await refresh();
+        toast(t("payreq.verifiedToast", { date: formatDate(expiry, i18n.language) }));
+        setDone({ kind: "verified", expiry });
+      } catch (err) {
+        showSaveError(err, () => void onConfirm());
+      } finally {
+        setBusy(false);
       }
-      const expiry =
-        typeof data === "string"
-          ? data
-          : expiryAfterPurchase(req.org?.plan_expiry ?? null, req.days, today);
-      await refresh();
-      toast(t("payreq.verifiedToast", { date: formatDate(expiry, i18n.language) }));
-      setDone({ kind: "verified", expiry });
       return;
     }
     const parsed = rejectInput.safeParse({ reason });
     if (!parsed.success) return setError(t("payreq.errReason"));
     setBusy(true);
-    setError(null);
-    const { data, error: err } = await supabase
-      .from("payment_requests")
-      .update({
-        status: "rejected",
-        reject_reason: parsed.data.reason,
-        decided_at: new Date().toISOString(),
-      })
-      .eq("id", req.id)
-      .eq("status", "pending")
-      .select("id");
-    setBusy(false);
-    if (err) return setError(t(payreqErrorKey(err)));
-    if (!data || data.length === 0) {
-      void refresh();
-      return setError(t("payreq.errDecided"));
+    try {
+      setError(null);
+      const { data, error: err } = await supabase
+        .from("payment_requests")
+        .update({
+          status: "rejected",
+          reject_reason: parsed.data.reason,
+          decided_at: new Date().toISOString(),
+        })
+        .eq("id", req.id)
+        .eq("status", "pending")
+        .select("id");
+      setBusy(false);
+      if (err) return setError(t(payreqErrorKey(err)));
+      if (!data || data.length === 0) {
+        void refresh();
+        return setError(t("payreq.errDecided"));
+      }
+      await refresh();
+      toast(t("payreq.rejectedToast"));
+      setDone({ kind: "rejected", reason: parsed.data.reason });
+    } catch (err) {
+      showSaveError(err, () => void onConfirm());
+    } finally {
+      setBusy(false);
     }
-    await refresh();
-    toast(t("payreq.rejectedToast"));
-    setDone({ kind: "rejected", reason: parsed.data.reason });
   };
 
   const waText =

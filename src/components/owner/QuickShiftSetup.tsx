@@ -14,6 +14,7 @@ import {
 } from "@/lib/quick-shift";
 import { getSupabase } from "@/lib/supabase";
 import { cn } from "@/lib/utils";
+import { showSaveError } from "@/lib/save-guard";
 
 /**
  * Shown where a branch has NO shifts yet (everything is "full day").
@@ -49,26 +50,32 @@ export function QuickShiftSetup({
     const supabase = getSupabase();
     if (!supabase) return setError(t("auth.notConfigured"));
     setBusy(true);
-    setError(null);
-    const { error: err } = await supabase.rpc("lp_setup_full_half_shifts", {
-      p_branch: branchId,
-      p_first_name: t("admit.quickFirstName"),
-      p_first_start: times.firstStart,
-      p_first_end: times.firstEnd,
-      p_second_name: t("admit.quickSecondName"),
-      p_second_start: times.secondStart,
-      p_second_end: times.secondEnd,
-    });
-    setBusy(false);
-    if (err) return setError(t(`admit.quickErr.${quickShiftErrorCode(err)}`));
-    // Shifts list + booking views (old full-day bookings now read as both halves).
-    await Promise.all(
-      [["shifts", branchId], ["bookings"], ["dues"], ["fee-plans"], ["waitlist"]].map((queryKey) =>
-        queryClient.invalidateQueries({ queryKey }),
-      ),
-    );
-    toast(t("admit.quickSaved"));
-    setOpen(false);
+    try {
+      setError(null);
+      const { error: err } = await supabase.rpc("lp_setup_full_half_shifts", {
+        p_branch: branchId,
+        p_first_name: t("admit.quickFirstName"),
+        p_first_start: times.firstStart,
+        p_first_end: times.firstEnd,
+        p_second_name: t("admit.quickSecondName"),
+        p_second_start: times.secondStart,
+        p_second_end: times.secondEnd,
+      });
+      setBusy(false);
+      if (err) return setError(t(`admit.quickErr.${quickShiftErrorCode(err)}`));
+      // Shifts list + booking views (old full-day bookings now read as both halves).
+      await Promise.all(
+        [["shifts", branchId], ["bookings"], ["dues"], ["fee-plans"], ["waitlist"]].map(
+          (queryKey) => queryClient.invalidateQueries({ queryKey }),
+        ),
+      );
+      toast(t("admit.quickSaved"));
+      setOpen(false);
+    } catch (err) {
+      showSaveError(err, () => void save());
+    } finally {
+      setBusy(false);
+    }
   };
 
   const canSetup = isOwner && writable;

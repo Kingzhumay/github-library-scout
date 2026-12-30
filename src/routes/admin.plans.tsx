@@ -24,6 +24,7 @@ import type { CurrentUsageSnapshot } from "@/lib/estimate-calculator";
 import { useSubscriptionOptions } from "@/lib/income-queries";
 import { countLibrariesPerPlan } from "@/lib/plan-compare";
 import { PricePreview } from "@/components/admin/PlanPricePreview";
+import { showSaveError } from "@/lib/save-guard";
 
 export const Route = createFileRoute("/admin/plans")({
   head: () => ({
@@ -258,17 +259,23 @@ function EditPlanDialog({
     const supabase = getSupabase();
     if (!supabase) return setError(t("auth.notConfigured"));
     setBusy(true);
-    setError(null);
-    const row = { ...parsed.data, active, features: { ...(plan.features ?? {}), ...features } };
-    const { error: err } = plan.id
-      ? await supabase.from("plans").update(row).eq("id", plan.id)
-      : await supabase.from("plans").insert(row);
-    setBusy(false);
-    if (err) return setError(t("libraries.saveFailed"));
-    await queryClient.invalidateQueries({ queryKey: ["plans"] });
-    void queryClient.invalidateQueries({ queryKey: ["libraries"] });
-    toast(t(plan.id ? "plans.saved" : "sa27.plan.created"));
-    onClose();
+    try {
+      setError(null);
+      const row = { ...parsed.data, active, features: { ...(plan.features ?? {}), ...features } };
+      const { error: err } = plan.id
+        ? await supabase.from("plans").update(row).eq("id", plan.id)
+        : await supabase.from("plans").insert(row);
+      setBusy(false);
+      if (err) return setError(t("libraries.saveFailed"));
+      await queryClient.invalidateQueries({ queryKey: ["plans"] });
+      void queryClient.invalidateQueries({ queryKey: ["libraries"] });
+      toast(t(plan.id ? "plans.saved" : "sa27.plan.created"));
+      onClose();
+    } catch (err) {
+      showSaveError(err, () => void onSubmit(e));
+    } finally {
+      setBusy(false);
+    }
   };
 
   return (

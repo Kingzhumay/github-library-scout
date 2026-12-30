@@ -20,6 +20,7 @@ import { fixPayment, type RefundKind } from "@/lib/credit-actions";
 import { getSupabase } from "@/lib/supabase";
 import { cn } from "@/lib/utils";
 import { dialogClass } from "./BranchSettingsDialog";
+import { showSaveError } from "@/lib/save-guard";
 
 export type FixPaymentTarget = {
   id: string;
@@ -101,29 +102,35 @@ export function PaymentFixDialog({
     const supabase = getSupabase();
     if (!supabase) return setError(t("fees.err.FAILED"));
     setBusy(true);
-    setError(null);
     try {
-      const res = await fixPayment(
-        supabase,
-        { ...target, branch_id: branch.id },
-        { kind, amount: value, mode, note },
-      );
-      toast.success(
-        t(kind === "refund" ? "fees.fix.refunded" : "fees.fix.removed", {
-          amount: formatINR(res.amount),
-        }),
-      );
-      if (!res.logged) toast.message(t("fees.fix.notLogged"));
-      await Promise.all(
-        ["payments", "dues", "analytics", "home", "refunds"].map((k) =>
-          qc.invalidateQueries({ queryKey: [k] }),
-        ),
-      );
-      onClose();
-    } catch {
-      setError(t("fees.err.FAILED"));
+      setError(null);
+      try {
+        const res = await fixPayment(
+          supabase,
+          { ...target, branch_id: branch.id },
+          { kind, amount: value, mode, note },
+        );
+        toast.success(
+          t(kind === "refund" ? "fees.fix.refunded" : "fees.fix.removed", {
+            amount: formatINR(res.amount),
+          }),
+        );
+        if (!res.logged) toast.message(t("fees.fix.notLogged"));
+        await Promise.all(
+          ["payments", "dues", "analytics", "home", "refunds"].map((k) =>
+            qc.invalidateQueries({ queryKey: [k] }),
+          ),
+        );
+        onClose();
+      } catch {
+        setError(t("fees.err.FAILED"));
+      }
+      setBusy(false);
+    } catch (err) {
+      showSaveError(err, () => void onConfirm());
+    } finally {
+      setBusy(false);
     }
-    setBusy(false);
   };
 
   return (

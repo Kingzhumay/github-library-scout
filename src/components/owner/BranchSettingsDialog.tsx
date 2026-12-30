@@ -31,6 +31,7 @@ import {
 import { getSupabase } from "@/lib/supabase";
 import { overlappingShift } from "@/lib/fee-plan-helpers";
 import { QuickShiftSetup } from "./QuickShiftSetup";
+import { showSaveError } from "@/lib/save-guard";
 
 export const dialogClass =
   "bg-card z-[70] max-h-[90dvh] w-[calc(100%-2rem)] overflow-y-auto rounded-lg border-0 shadow-pill";
@@ -101,27 +102,33 @@ export function BranchSettingsDialog() {
     const supabase = getSupabase();
     if (!supabase) return setError(t("auth.notConfigured"));
     setBusy(true);
-    setError(null);
-    const d = parsed.data;
-    const { error: err } = await supabase
-      .from("branches")
-      .update({
-        name: d.name,
-        address: d.address || null,
-        default_fee: d.default_fee === "" ? null : d.default_fee,
-        general_seats: d.general_seats,
-        upi_id: d.upi_id || null,
-        // Changing the UPI ID drops the uploaded QR (Step 13E-2b) so both stay the same account.
-        ...(branch.upi_qr && (d.upi_id || null) !== branch.upi_id ? { upi_qr: null } : {}),
-        wifi_text: joinWifi(form.wifi_network, form.wifi_password),
-        rules_text: form.rules_text.trim() || null,
-        reminder_days: d.reminder_days,
-      })
-      .eq("id", branch.id);
-    setBusy(false);
-    if (err) return setError(t(`setup.err.${setupErrorCode(err)}`));
-    await queryClient.invalidateQueries({ queryKey: ["branches"] });
-    toast(t("setup.saved"));
+    try {
+      setError(null);
+      const d = parsed.data;
+      const { error: err } = await supabase
+        .from("branches")
+        .update({
+          name: d.name,
+          address: d.address || null,
+          default_fee: d.default_fee === "" ? null : d.default_fee,
+          general_seats: d.general_seats,
+          upi_id: d.upi_id || null,
+          // Changing the UPI ID drops the uploaded QR (Step 13E-2b) so both stay the same account.
+          ...(branch.upi_qr && (d.upi_id || null) !== branch.upi_id ? { upi_qr: null } : {}),
+          wifi_text: joinWifi(form.wifi_network, form.wifi_password),
+          rules_text: form.rules_text.trim() || null,
+          reminder_days: d.reminder_days,
+        })
+        .eq("id", branch.id);
+      setBusy(false);
+      if (err) return setError(t(`setup.err.${setupErrorCode(err)}`));
+      await queryClient.invalidateQueries({ queryKey: ["branches"] });
+      toast(t("setup.saved"));
+    } catch (err) {
+      showSaveError(err, () => void onSubmit(e));
+    } finally {
+      setBusy(false);
+    }
   };
 
   const field = (k: keyof Form, label: string, props: Record<string, unknown> = {}) => (
@@ -404,16 +411,22 @@ function ShiftDialog({
     const supabase = getSupabase();
     if (!supabase) return setError(t("auth.notConfigured"));
     setBusy(true);
-    setError(null);
-    const row = { name: name.trim(), start_time: start, end_time: end, bit };
-    const { error: err } = editing
-      ? await supabase.from("shifts").update(row).eq("id", editing.id)
-      : await supabase.from("shifts").insert({ ...row, branch_id: branchId });
-    setBusy(false);
-    if (err) return setError(t(`setup.err.${setupErrorCode(err)}`));
-    await queryClient.invalidateQueries({ queryKey: ["shifts", branchId] });
-    toast(t("shifts.saved"));
-    onClose();
+    try {
+      setError(null);
+      const row = { name: name.trim(), start_time: start, end_time: end, bit };
+      const { error: err } = editing
+        ? await supabase.from("shifts").update(row).eq("id", editing.id)
+        : await supabase.from("shifts").insert({ ...row, branch_id: branchId });
+      setBusy(false);
+      if (err) return setError(t(`setup.err.${setupErrorCode(err)}`));
+      await queryClient.invalidateQueries({ queryKey: ["shifts", branchId] });
+      toast(t("shifts.saved"));
+      onClose();
+    } catch (err) {
+      showSaveError(err, () => void onSubmit(e));
+    } finally {
+      setBusy(false);
+    }
   };
 
   return (

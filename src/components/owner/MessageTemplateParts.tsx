@@ -25,6 +25,7 @@ import {
 } from "@/lib/message-templates";
 import { useBranch } from "@/lib/branch-context";
 import { dialogClass } from "./BranchSettingsDialog";
+import { showSaveError } from "@/lib/save-guard";
 
 /**
  * Tap a chip to put {name}, {late_fee}… where the cursor is in the message box.
@@ -153,11 +154,17 @@ export function CustomTypeDialog({
 
   const run = async (fn: () => Promise<string | null>) => {
     setBusy(true);
-    setError(null);
-    const err = await fn();
-    setBusy(false);
-    if (err) setError(t(err));
-    else onClose();
+    try {
+      setError(null);
+      const err = await fn();
+      setBusy(false);
+      if (err) setError(t(err));
+      else onClose();
+    } catch (err) {
+      showSaveError(err, () => void run(fn));
+    } finally {
+      setBusy(false);
+    }
   };
 
   const save = () => {

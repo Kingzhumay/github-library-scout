@@ -41,6 +41,7 @@ import {
 } from "@/lib/offer-helpers";
 import { getSupabase } from "@/lib/supabase";
 import { cn } from "@/lib/utils";
+import { showSaveError } from "@/lib/save-guard";
 
 export const Route = createFileRoute("/admin/offers")({
   head: () => ({
@@ -387,15 +388,21 @@ function OfferDialog({
     const supabase = getSupabase();
     if (!supabase) return setError(t("auth.notConfigured"));
     setBusy(true);
-    setError(null);
-    const { error: err } = existing
-      ? await supabase.from("offers").update(parsed.data).eq("id", existing.id)
-      : await supabase.from("offers").insert(parsed.data);
-    setBusy(false);
-    if (err) return setError(t("libraries.saveFailed"));
-    await queryClient.invalidateQueries({ queryKey: ["offers"] });
-    toast(t("offers.saved"));
-    onClose();
+    try {
+      setError(null);
+      const { error: err } = existing
+        ? await supabase.from("offers").update(parsed.data).eq("id", existing.id)
+        : await supabase.from("offers").insert(parsed.data);
+      setBusy(false);
+      if (err) return setError(t("libraries.saveFailed"));
+      await queryClient.invalidateQueries({ queryKey: ["offers"] });
+      toast(t("offers.saved"));
+      onClose();
+    } catch (err) {
+      showSaveError(err, () => void onSubmit(e));
+    } finally {
+      setBusy(false);
+    }
   };
 
   return (

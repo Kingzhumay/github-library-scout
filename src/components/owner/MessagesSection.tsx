@@ -50,6 +50,7 @@ import {
 } from "@/lib/use-messages";
 import { cn } from "@/lib/utils";
 import { CustomTypeDialog, PlaceholderChips } from "./MessageTemplateParts";
+import { showSaveError } from "@/lib/save-guard";
 
 type Extra = { id: string; label: string; value: string };
 type Details = {
@@ -183,24 +184,30 @@ export function MessagesSection({ branch, canEdit }: { branch: BranchRow; canEdi
     if (lateFeeBad) return setError(t("msgSettings.lateFeeBad"));
     if (badExtra || dupExtra) return setError(t("msgSettings.extraBad"));
     setBusy(true);
-    setError(null);
-    // Same as the app's text → keep empty, so a later app update of that text still applies.
-    const err = await saveData(branch.id, (cur) => {
-      let next = cur;
-      for (const l of MSG_LANGS) {
-        const custom = Object.fromEntries(
-          MESSAGE_KEYS.map((k) => [
-            k,
-            forms[l][k].trim() === allDefaults[l][k].trim() ? "" : forms[l][k],
-          ]),
-        );
-        next = writeTemplates(next, custom, l);
-      }
-      return writeMessageSettings(next, settingsNow);
-    });
-    setBusy(false);
-    if (err) return setError(t(err));
-    toast(t("x27.msg.saved"));
+    try {
+      setError(null);
+      // Same as the app's text → keep empty, so a later app update of that text still applies.
+      const err = await saveData(branch.id, (cur) => {
+        let next = cur;
+        for (const l of MSG_LANGS) {
+          const custom = Object.fromEntries(
+            MESSAGE_KEYS.map((k) => [
+              k,
+              forms[l][k].trim() === allDefaults[l][k].trim() ? "" : forms[l][k],
+            ]),
+          );
+          next = writeTemplates(next, custom, l);
+        }
+        return writeMessageSettings(next, settingsNow);
+      });
+      setBusy(false);
+      if (err) return setError(t(err));
+      toast(t("x27.msg.saved"));
+    } catch (err) {
+      showSaveError(err, () => void save());
+    } finally {
+      setBusy(false);
+    }
   };
 
   const saveType = async (v: { name: string; text: string }) => {

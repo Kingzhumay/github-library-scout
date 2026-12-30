@@ -14,6 +14,7 @@ import { Field, ModeToggle, selectClass } from "@/components/owner/BookingDialog
 import { dialogClass } from "@/components/owner/BranchSettingsDialog";
 import { todayIST } from "@/lib/admin-data";
 import { toAmount } from "@/lib/booking-helpers";
+import { showSaveError } from "@/lib/save-guard";
 
 export type ExpenseValues = {
   category: string;
@@ -67,17 +68,23 @@ export function ExpenseFormDialog({
     if (value <= 0) return setError(t("expenses.invalid.amount"));
     if (!date) return setError(t("fees.invalid.dates"));
     setBusy(true);
-    setError(null);
-    const err = await onSave({
-      category,
-      amount: value,
-      mode,
-      spent_on: date,
-      note: note.trim() || null,
-    });
-    setBusy(false);
-    if (err) return setError(err);
-    onOpenChange(false);
+    try {
+      setError(null);
+      const err = await onSave({
+        category,
+        amount: value,
+        mode,
+        spent_on: date,
+        note: note.trim() || null,
+      });
+      setBusy(false);
+      if (err) return setError(err);
+      onOpenChange(false);
+    } catch (err) {
+      showSaveError(err, () => void submit(e));
+    } finally {
+      setBusy(false);
+    }
   };
 
   return (

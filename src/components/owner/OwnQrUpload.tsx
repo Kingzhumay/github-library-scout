@@ -10,6 +10,7 @@ import { readQrFromFile } from "@/lib/read-qr";
 import { setupErrorCode } from "@/lib/seat-helpers";
 import { getSupabase } from "@/lib/supabase";
 import { parseUpiQr } from "@/lib/upi-qr";
+import { showSaveError } from "@/lib/save-guard";
 
 /**
  * Step 13E-2b: owner uploads the QR their bank / UPI app gave them. The QR is read on the
@@ -68,9 +69,15 @@ export function OwnQrUpload({ branch, canEdit }: { branch: BranchRow; canEdit: b
 
   const remove = async () => {
     setBusy(true);
-    setError(null);
-    if (await save({ upi_qr: null })) toast(t("ownQr.removed"));
-    setBusy(false);
+    try {
+      setError(null);
+      if (await save({ upi_qr: null })) toast(t("ownQr.removed"));
+      setBusy(false);
+    } catch (err) {
+      showSaveError(err, () => void remove());
+    } finally {
+      setBusy(false);
+    }
   };
 
   return (

@@ -58,6 +58,7 @@ import { ExportCsvButton } from "@/components/owner/ExportCsvButton";
 import { formatINR } from "@/lib/booking-helpers";
 import { getSupabase } from "@/lib/supabase";
 import { cn } from "@/lib/utils";
+import { showSaveError } from "@/lib/save-guard";
 
 export const Route = createFileRoute("/app/students")({
   head: () => ({
@@ -122,15 +123,21 @@ function Page() {
       return;
     }
     setBusy(true);
-    const { error } = await action(supabase);
-    setBusy(false);
-    if (error) {
-      toast.error(t(`setup.err.${setupErrorCode(error)}`));
-      return;
+    try {
+      const { error } = await action(supabase);
+      setBusy(false);
+      if (error) {
+        toast.error(t(`setup.err.${setupErrorCode(error)}`));
+        return;
+      }
+      toast.success(t(okKey));
+      setConfirm(null);
+      await refresh();
+    } catch (err) {
+      showSaveError(err, () => void run(action, okKey));
+    } finally {
+      setBusy(false);
     }
-    toast.success(t(okKey));
-    setConfirm(null);
-    await refresh();
   };
 
   const moveToBin = (s: StudentRow) =>

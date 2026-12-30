@@ -58,6 +58,7 @@ import { HelpTip } from "./HelpTip";
 import { QuickShiftSetup } from "./QuickShiftSetup";
 import { ReceiptPanel } from "./ReceiptPanel";
 import { UpiQr } from "./UpiQr";
+import { showSaveError } from "@/lib/save-guard";
 
 const CUSTOM = "custom";
 
@@ -293,125 +294,133 @@ export function BookingDialog({
     const supabase = getSupabase();
     if (!supabase) return setError(t("fees.err.FAILED"));
     setBusy(true);
-    setError(null);
+    try {
+      setError(null);
 
-    // 1) A paid trial being converted ends first, so its seat/shift is free.
-    const ended: string[] = [];
-    if (trialUsed > 0) {
-      for (const tr of trials) {
-        const { error: err } = await supabase
-          .from("bookings")
-          .update({ status: "ended", end_date: tr.start_date > today ? tr.start_date : today })
-          .eq("id", tr.booking_id);
-        if (!err) ended.push(tr.booking_id);
-      }
-    }
-
-    // 2) The booking itself.
-    const { data, error: err } = await supabase
-      .from("bookings")
-      .insert({
-        branch_id: branch.id,
-        student_id: student.id,
-        seat_id: seat || null,
-        kind: isTrial ? "trial" : seat ? "regular" : "general",
-        slot_mask: mask,
-        start_date: start,
-        end_date: end,
-        fee: toAmount(fee),
-        locker_fee: toAmount(locker),
-        discount: discountRs,
-        token_amount: paid,
-      })
-      .select("id")
-      .single();
-    if (err || !data) {
-      // Put the trial back as it was.
-      for (const id of ended) {
-        const tr = trials.find((x) => x.booking_id === id);
-        if (tr)
-          await supabase
+      // 1) A paid trial being converted ends first, so its seat/shift is free.
+      const ended: string[] = [];
+      if (trialUsed > 0) {
+        for (const tr of trials) {
+          const { error: err } = await supabase
             .from("bookings")
-            .update({ status: "active", end_date: tr.end_date })
-            .eq("id", id);
+            .update({ status: "ended", end_date: tr.start_date > today ? tr.start_date : today })
+            .eq("id", tr.booking_id);
+          if (!err) ended.push(tr.booking_id);
+        }
       }
-      setBusy(false);
-      return setError(t(`fees.err.${bookingErrorCode(err)}`));
-    }
-    const newId = (data as { id: string }).id;
 
-    // 3) Money paid now → a payment row (gets its invoice number).
-    let invoice: string | null = null;
-    if (paid > 0) {
-      const { data: pay, error: payErr } = await supabase
-        .from("payments")
+      // 2) The booking itself.
+      const { data, error: err } = await supabase
+        .from("bookings")
         .insert({
           branch_id: branch.id,
           student_id: student.id,
-          booking_id: newId,
+          seat_id: seat || null,
+          kind: isTrial ? "trial" : seat ? "regular" : "general",
+          slot_mask: mask,
+          start_date: start,
+          end_date: end,
+          fee: toAmount(fee),
+          locker_fee: toAmount(locker),
+          discount: discountRs,
+          token_amount: paid,
+        })
+        .select("id")
+        .single();
+      if (err || !data) {
+        // Put the trial back as it was.
+        for (const id of ended) {
+          const tr = trials.find((x) => x.booking_id === id);
+          if (tr)
+            await supabase
+              .from("bookings")
+              .update({ status: "active", end_date: tr.end_date })
+              .eq("id", id);
+        }
+        setBusy(false);
+        return setError(t(`fees.err.${bookingErrorCode(err)}`));
+      }
+      const newId = (data as { id: string }).id;
+
+      // 3) Money paid now → a payment row (gets its invoice number).
+      let invoice: string | null = null;
+      if (paid > 0) {
+        const { data: pay, error: payErr } = await supabase
+          .from("payments")
+          .insert({
+            branch_id: branch.id,
+            student_id: student.id,
+            booking_id: newId,
+            amount: paid,
+            mode,
+            paid_on: today,
+            period_from: start,
+            period_to: end,
+          })
+          .select("invoice_no")
+          .single();
+        if (payErr) toast.error(t("fees.tokenFailed"));
+        else invoice = (pay as { invoice_no: string | null } | null)?.invoice_no ?? null;
+      }
+
+      // 4) Old money moves (never added twice): trial fee, then credit from old bookings.
+      try {
+        let moved = 0;
+        let left = trialUsed;
+        for (const tr of trials) {
+          if (left <= 0 || !ended.includes(tr.booking_id)) continue;
+          const take = Math.min(left, Number(tr.paid) || 0);
+          left -= take;
+          moved += await moveCredit(supabase, {
+            fromBookingId: tr.booking_id,
+            toBookingId: newId,
+            amount: take,
+            periodFrom: start,
+            periodTo: end,
+          });
+        }
+        for (const part of creditUsed > 0 ? spreadCredit(sources, creditUsed) : []) {
+          moved += await moveCredit(supabase, {
+            fromBookingId: part.booking_id,
+            toBookingId: newId,
+            amount: part.take,
+            periodFrom: start,
+            periodTo: end,
+          });
+        }
+        if (moved > 0) toast.success(t("fees.credit.moved", { amount: formatINR(moved) }));
+      } catch {
+        toast.error(t("fees.credit.moveFailed"));
+      }
+
+      await refresh();
+      setBusy(false);
+      toast.success(t("fees.booked"));
+      if (paid > 0) {
+        setReceipt({
+          invoice,
           amount: paid,
           mode,
           paid_on: today,
           period_from: start,
           period_to: end,
-        })
-        .select("invoice_no")
-        .single();
-      if (payErr) toast.error(t("fees.tokenFailed"));
-      else invoice = (pay as { invoice_no: string | null } | null)?.invoice_no ?? null;
-    }
-
-    // 4) Old money moves (never added twice): trial fee, then credit from old bookings.
-    try {
-      let moved = 0;
-      let left = trialUsed;
-      for (const tr of trials) {
-        if (left <= 0 || !ended.includes(tr.booking_id)) continue;
-        const take = Math.min(left, Number(tr.paid) || 0);
-        left -= take;
-        moved += await moveCredit(supabase, {
-          fromBookingId: tr.booking_id,
-          toBookingId: newId,
-          amount: take,
-          periodFrom: start,
-          periodTo: end,
+          student,
+          seat: seat
+            ? (seats.data?.find((s) => s.id === seat)?.seat_no ?? null)
+            : t("fees.general"),
+          shift: shiftLabel,
+          plan: plan ? planLabel(plan) : null,
+          lockerFee: toAmount(locker),
+          discount: discountRs,
+          totalFee: total,
+          balanceDue: due,
         });
-      }
-      for (const part of creditUsed > 0 ? spreadCredit(sources, creditUsed) : []) {
-        moved += await moveCredit(supabase, {
-          fromBookingId: part.booking_id,
-          toBookingId: newId,
-          amount: part.take,
-          periodFrom: start,
-          periodTo: end,
-        });
-      }
-      if (moved > 0) toast.success(t("fees.credit.moved", { amount: formatINR(moved) }));
-    } catch {
-      toast.error(t("fees.credit.moveFailed"));
+      } else onOpenChange(false);
+    } catch (err) {
+      showSaveError(err, () => void onSubmit(e));
+    } finally {
+      setBusy(false);
     }
-
-    await refresh();
-    setBusy(false);
-    toast.success(t("fees.booked"));
-    if (paid > 0) {
-      setReceipt({
-        invoice,
-        amount: paid,
-        mode,
-        paid_on: today,
-        period_from: start,
-        period_to: end,
-        student,
-        seat: seat ? (seats.data?.find((s) => s.id === seat)?.seat_no ?? null) : t("fees.general"),
-        shift: shiftLabel,
-        plan: plan ? planLabel(plan) : null,
-        lockerFee: toAmount(locker),
-        discount: discountRs,
-        totalFee: total,
-        balanceDue: due,
-      });
-    } else onOpenChange(false);
   };
 
   const money = (

@@ -11,8 +11,12 @@ export function useRefreshNow() {
   const [busy, setBusy] = useState(false);
   const run = useCallback(async (): Promise<void> => {
     setBusy(true);
-    const ok = await refreshNow(queryClient);
-    setBusy(false);
+    let ok = false;
+    try {
+      ok = await refreshNow(queryClient);
+    } finally {
+      setBusy(false);
+    }
     if (!ok)
       toast.error(t("refresh.failed"), {
         action: { label: t("refresh.retry"), onClick: () => void run() },

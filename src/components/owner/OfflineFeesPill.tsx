@@ -13,6 +13,7 @@ import { dialogClass } from "@/components/owner/BranchSettingsDialog";
 import { formatDate } from "@/lib/admin-data";
 import { formatINR } from "@/lib/booking-helpers";
 import { dropFee, flushOutbox, useOutbox } from "@/lib/offline-fees";
+import { showSaveError } from "@/lib/save-guard";
 
 /** 27 Dec: "2 fees saved offline" strip; tap to see them, retry, or remove a stuck one. */
 export function OfflineFeesPill({ branchId }: { branchId: string | undefined }) {
@@ -77,6 +78,8 @@ export function OfflineFeesPill({ branchId }: { branchId: string | undefined }) 
               setBusy(true);
               try {
                 await flushOutbox();
+              } catch (err) {
+                showSaveError(err);
               } finally {
                 setBusy(false);
               }

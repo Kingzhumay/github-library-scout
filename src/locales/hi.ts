@@ -1,6 +1,12 @@
 import type { Translation } from "./en";
 
 export const hi: Translation = {
+  saveErr: {
+    offline: "सेव नहीं हुआ: इंटरनेट नहीं है। Wi-Fi या डेटा देखें।",
+    failed: "सेव नहीं हुआ। कुछ गड़बड़ हुई।",
+    safe: "आपकी भरी हुई जानकारी वहीं है। दोबारा कोशिश करें दबाएँ।",
+    retry: "दोबारा कोशिश करें",
+  },
   offlineBar: {
     label: "ऑफ़लाइन, आख़िरी अपडेट {{time}}",
     noTime: "ऑफ़लाइन",

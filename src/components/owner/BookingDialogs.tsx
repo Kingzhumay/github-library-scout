@@ -82,6 +82,7 @@ import { BookingDialog } from "./NewBookingDialog";
 import { StudentFormDialog } from "./StudentFormDialog";
 import { StudentAvatar } from "./StudentAvatar";
 import { useStudentPhotoUrls } from "@/lib/student-photos";
+import { showSaveError } from "@/lib/save-guard";
 
 // ---------- Context: open booking / payment / freeze from anywhere in the owner app ----------
 
@@ -512,50 +513,56 @@ export function PaymentDialog({
     const supabase = getSupabase();
     if (!supabase) return setError(t("fees.err.FAILED"));
     setBusy(true);
-    setError(null);
-    const row = {
-      id: newPaymentId(),
-      branch_id: branch.id,
-      student_id: student.id,
-      booking_id: bookingId || null,
-      amount: value,
-      mode,
-      paid_on: paidOn,
-      period_from: from || null,
-      period_to: to || null,
-    };
-    // 27 Dec: no net → keep it on this phone and send it when the net is back.
-    const offline = typeof navigator !== "undefined" && navigator.onLine === false;
-    const res = offline
-      ? null
-      : await supabase.from("payments").insert(row).select("invoice_no").single();
-    setBusy(false);
-    const data = res?.data;
-    const err = res?.error;
-    const queued = offline || isNetworkError(err);
-    if (queued) {
-      queueFee(row, student.name);
-      toast(t("sa27.offline.saved"));
-    } else if (err) return setError(t(`fees.err.${bookingErrorCode(err)}`));
-    setReceipt({
-      invoice: (data as { invoice_no: string | null } | null)?.invoice_no ?? null,
-      amount: value,
-      mode,
-      paid_on: paidOn,
-      period_from: from || null,
-      period_to: to || null,
-      student,
-      ...(chosenRow
-        ? {
-            seat: chosenRow.seat_id
-              ? (seats.data?.find((x) => x.id === chosenRow.seat_id)?.seat_no ?? null)
-              : null,
-            totalFee: Number(chosenRow.total_due) || 0,
-            balanceDue: Math.max(0, Number(chosenRow.balance_due) - value),
-          }
-        : {}),
-    });
-    await refresh();
+    try {
+      setError(null);
+      const row = {
+        id: newPaymentId(),
+        branch_id: branch.id,
+        student_id: student.id,
+        booking_id: bookingId || null,
+        amount: value,
+        mode,
+        paid_on: paidOn,
+        period_from: from || null,
+        period_to: to || null,
+      };
+      // 27 Dec: no net → keep it on this phone and send it when the net is back.
+      const offline = typeof navigator !== "undefined" && navigator.onLine === false;
+      const res = offline
+        ? null
+        : await supabase.from("payments").insert(row).select("invoice_no").single();
+      setBusy(false);
+      const data = res?.data;
+      const err = res?.error;
+      const queued = offline || isNetworkError(err);
+      if (queued) {
+        queueFee(row, student.name);
+        toast(t("sa27.offline.saved"));
+      } else if (err) return setError(t(`fees.err.${bookingErrorCode(err)}`));
+      setReceipt({
+        invoice: (data as { invoice_no: string | null } | null)?.invoice_no ?? null,
+        amount: value,
+        mode,
+        paid_on: paidOn,
+        period_from: from || null,
+        period_to: to || null,
+        student,
+        ...(chosenRow
+          ? {
+              seat: chosenRow.seat_id
+                ? (seats.data?.find((x) => x.id === chosenRow.seat_id)?.seat_no ?? null)
+                : null,
+              totalFee: Number(chosenRow.total_due) || 0,
+              balanceDue: Math.max(0, Number(chosenRow.balance_due) - value),
+            }
+          : {}),
+      });
+      await refresh();
+    } catch (err) {
+      showSaveError(err, () => void onSubmit(e));
+    } finally {
+      setBusy(false);
+    }
   };
 
   return (
@@ -764,19 +771,25 @@ export function FreezeDialog({
     const supabase = getSupabase();
     if (!supabase) return setError(t("fees.err.FAILED"));
     setBusy(true);
-    setError(null);
-    const { error: err } = await supabase.from("booking_freezes").insert({
-      booking_id: target.bookingId,
-      from_date: from,
-      to_date: to,
-      days,
-      reason: reason.trim() || null,
-    });
-    setBusy(false);
-    if (err) return setError(t(`fees.err.${bookingErrorCode(err)}`));
-    toast.success(t("fees.frozen", { days }));
-    await refresh();
-    onClose();
+    try {
+      setError(null);
+      const { error: err } = await supabase.from("booking_freezes").insert({
+        booking_id: target.bookingId,
+        from_date: from,
+        to_date: to,
+        days,
+        reason: reason.trim() || null,
+      });
+      setBusy(false);
+      if (err) return setError(t(`fees.err.${bookingErrorCode(err)}`));
+      toast.success(t("fees.frozen", { days }));
+      await refresh();
+      onClose();
+    } catch (err) {
+      showSaveError(err, () => void onSubmit(e));
+    } finally {
+      setBusy(false);
+    }
   };
 
   return (
@@ -955,55 +968,61 @@ export function LeaveDialog({
     const supabase = getSupabase();
     if (!supabase) return setError(t("fees.err.FAILED"));
     setBusy(true);
-    setError(null);
     try {
-      const before = await supabase
-        .from("payments")
-        .select("amount, mode, invoice_no")
-        .eq("booking_id", target.bookingId)
-        .limit(200);
-      const pay = await supabase.from("payments").delete().eq("booking_id", target.bookingId);
-      if (pay.error) throw pay.error;
-      const rows = (before.data ?? []) as {
-        amount: number;
-        mode: PaymentMode;
-        invoice_no: string | null;
-      }[];
-      const sum = rows.reduce((a, r) => a + (Number(r.amount) || 0), 0);
-      if (sum > 0)
-        await logRefund(supabase, {
-          branch_id: b.branch_id,
-          student_id: b.student_id,
-          booking_id: target.bookingId,
-          amount: sum,
-          mode: rows[0]!.mode,
-          kind: "correction",
-          invoice_no:
-            rows
-              .map((r) => r.invoice_no)
-              .filter(Boolean)
-              .join(", ") || null,
-          note: null,
-        });
-      const bk = await supabase
-        .from("bookings")
-        .update({ status: "cancelled" })
-        .eq("id", target.bookingId);
-      if (bk.error) throw bk.error;
-      if (removeStudent && otherBookings === 0) {
-        const st = await supabase
-          .from("students")
-          .update({ deleted_at: new Date().toISOString() })
-          .eq("id", b.student_id);
-        if (st.error) throw st.error;
+      setError(null);
+      try {
+        const before = await supabase
+          .from("payments")
+          .select("amount, mode, invoice_no")
+          .eq("booking_id", target.bookingId)
+          .limit(200);
+        const pay = await supabase.from("payments").delete().eq("booking_id", target.bookingId);
+        if (pay.error) throw pay.error;
+        const rows = (before.data ?? []) as {
+          amount: number;
+          mode: PaymentMode;
+          invoice_no: string | null;
+        }[];
+        const sum = rows.reduce((a, r) => a + (Number(r.amount) || 0), 0);
+        if (sum > 0)
+          await logRefund(supabase, {
+            branch_id: b.branch_id,
+            student_id: b.student_id,
+            booking_id: target.bookingId,
+            amount: sum,
+            mode: rows[0]!.mode,
+            kind: "correction",
+            invoice_no:
+              rows
+                .map((r) => r.invoice_no)
+                .filter(Boolean)
+                .join(", ") || null,
+            note: null,
+          });
+        const bk = await supabase
+          .from("bookings")
+          .update({ status: "cancelled" })
+          .eq("id", target.bookingId);
+        if (bk.error) throw bk.error;
+        if (removeStudent && otherBookings === 0) {
+          const st = await supabase
+            .from("students")
+            .update({ deleted_at: new Date().toISOString() })
+            .eq("id", b.student_id);
+          if (st.error) throw st.error;
+        }
+        toast.success(t("fees.stop.wrongDone"));
+      } catch {
+        toast.error(t("fees.stop.wrongFailed"));
       }
-      toast.success(t("fees.stop.wrongDone"));
-    } catch {
-      toast.error(t("fees.stop.wrongFailed"));
+      await Promise.all([refresh(), queryClient.invalidateQueries({ queryKey: ["students"] })]);
+      setBusy(false);
+      onClose();
+    } catch (err) {
+      showSaveError(err, () => void removeWrongEntry());
+    } finally {
+      setBusy(false);
     }
-    await Promise.all([refresh(), queryClient.invalidateQueries({ queryKey: ["students"] })]);
-    setBusy(false);
-    onClose();
   };
 
   const onConfirm = async () => {
@@ -1016,31 +1035,37 @@ export function LeaveDialog({
     const supabase = getSupabase();
     if (!supabase) return setError(t("fees.err.FAILED"));
     setBusy(true);
-    setError(null);
-    const status = reason === "done" ? "ended" : "left";
-    const { error: err } = await supabase
-      .from("bookings")
-      .update({ status })
-      .eq("id", target.bookingId);
-    if (err) {
-      setBusy(false);
-      return setError(t(`fees.err.${bookingErrorCode(err)}`));
-    }
-    if (amount > 0) {
-      try {
-        const done = await refundPaid(supabase, { bookingId: target.bookingId, amount });
-        toast.success(t("fees.leave.refunded", { amount: formatINR(done) }));
-      } catch {
-        toast.error(t("fees.leave.refundFailed"));
+    try {
+      setError(null);
+      const status = reason === "done" ? "ended" : "left";
+      const { error: err } = await supabase
+        .from("bookings")
+        .update({ status })
+        .eq("id", target.bookingId);
+      if (err) {
+        setBusy(false);
+        return setError(t(`fees.err.${bookingErrorCode(err)}`));
       }
-    } else {
-      toast.success(t(status === "left" ? "fees.markedLeft" : "fees.ended"));
-      // 27 Dec: a seat just got free — nudge to the waiting list if anyone waits.
-      nudgeWaitlist();
+      if (amount > 0) {
+        try {
+          const done = await refundPaid(supabase, { bookingId: target.bookingId, amount });
+          toast.success(t("fees.leave.refunded", { amount: formatINR(done) }));
+        } catch {
+          toast.error(t("fees.leave.refundFailed"));
+        }
+      } else {
+        toast.success(t(status === "left" ? "fees.markedLeft" : "fees.ended"));
+        // 27 Dec: a seat just got free — nudge to the waiting list if anyone waits.
+        nudgeWaitlist();
+      }
+      await refresh();
+      setBusy(false);
+      onClose();
+    } catch (err) {
+      showSaveError(err, () => void onConfirm());
+    } finally {
+      setBusy(false);
     }
-    await refresh();
-    setBusy(false);
-    onClose();
   };
 
   return (

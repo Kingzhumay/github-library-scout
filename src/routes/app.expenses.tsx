@@ -50,6 +50,7 @@ import { useExpenses, useMonthExpenses } from "@/lib/home-queries";
 import { ExportCsvButton } from "@/components/owner/ExportCsvButton";
 import { getSupabase } from "@/lib/supabase";
 import { cn } from "@/lib/utils";
+import { showSaveError } from "@/lib/save-guard";
 
 export const Route = createFileRoute("/app/expenses")({
   head: () => ({
@@ -173,15 +174,21 @@ function Page() {
     const supabase = getSupabase();
     if (!supabase) return;
     setBusy(true);
-    const { error } = await supabase.from("expenses").delete().eq("id", toDelete.id);
-    setBusy(false);
-    if (error) {
-      toast.error(t("fees.err.FAILED"));
-      return;
+    try {
+      const { error } = await supabase.from("expenses").delete().eq("id", toDelete.id);
+      setBusy(false);
+      if (error) {
+        toast.error(t("fees.err.FAILED"));
+        return;
+      }
+      toast.success(t("expenses.deleted"));
+      setToDelete(null);
+      await qc.invalidateQueries({ queryKey: ["expenses", branch.id] });
+    } catch (err) {
+      showSaveError(err, () => void onDelete());
+    } finally {
+      setBusy(false);
     }
-    toast.success(t("expenses.deleted"));
-    setToDelete(null);
-    await qc.invalidateQueries({ queryKey: ["expenses", branch.id] });
   };
 
   return (

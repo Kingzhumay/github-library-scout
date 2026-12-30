@@ -206,6 +206,28 @@ export function fetchVersions(
   return p;
 }
 
+/**
+ * 30 Dec owner ask ("Refresh theek se kaam nahi karta"): while a Refresh / pull-down runs,
+ * lists skip the phone copy and always download from the server (the copy is then saved
+ * again). A normal screen open still uses the version check, so load stays low.
+ */
+let freshLoads = 0;
+
+/** Run `fn` with phone copies switched off (Refresh only). Nested calls are fine. */
+export async function withFreshLoads<T>(fn: () => Promise<T>): Promise<T> {
+  freshLoads += 1;
+  try {
+    return await fn();
+  } finally {
+    freshLoads -= 1;
+  }
+}
+
+/** True while a Refresh is running. */
+export function freshLoadsActive(): boolean {
+  return freshLoads > 0;
+}
+
 /** Forget shared version calls: tests, and Refresh / pull-to-refresh (Step 6.5) so it asks again. */
 export function resetSharedVersions(): void {
   shared.clear();
@@ -240,7 +262,7 @@ export async function loadWithVersionCheck<T>(opts: {
     versions && also.length ? versionSig(versions, [opts.list, ...also]) : undefined;
   const useCache = opts.cacheable !== false && !!opts.userId && check === "ok";
   const key = opts.userId ? cacheKey(opts.userId, opts.orgId, opts.list, opts.sub) : "";
-  if (useCache) {
+  if (useCache && freshLoads === 0) {
     const copy = readCopy(key, opts.isData, kv);
     if (copy && canUseCopy(copy.version, serverVersion) && copy.sig === serverSig)
       return { data: copy.data, source: "phone", check };

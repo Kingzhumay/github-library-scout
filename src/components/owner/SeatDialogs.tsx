@@ -41,6 +41,7 @@ import { bookingErrorCode } from "@/lib/booking-helpers";
 import { selectClass, useOwnerActions } from "./BookingDialogs";
 import { ViewableAvatar } from "./StudentAvatar";
 import { HelpTip } from "./HelpTip";
+import { showSaveError } from "@/lib/save-guard";
 
 const MAX_BULK = 500;
 
@@ -100,32 +101,38 @@ export function AddSeatsDialog({
     const supabase = getSupabase();
     if (!supabase) return setError(t("auth.notConfigured"));
     setBusy(true);
-    setError(null);
-    let added = 0;
-    let failure: string | null = null;
-    // Insert in small batches so the plan-limit trigger stops cleanly at the limit.
-    for (let i = 0; i < nos.length; i += 50) {
-      const chunk = nos.slice(i, i + 50).map((seat_no) => ({ branch_id: branchId, seat_no }));
-      const { error: err } = await supabase.from("seats").insert(chunk);
-      if (err) {
-        failure = setupErrorCode(err);
-        break;
-      }
-      added += chunk.length;
-    }
     try {
-      await syncTotalSeats(branchId);
-    } catch {
-      // total_seats refreshes on the next change; the seats themselves are saved.
+      setError(null);
+      let added = 0;
+      let failure: string | null = null;
+      // Insert in small batches so the plan-limit trigger stops cleanly at the limit.
+      for (let i = 0; i < nos.length; i += 50) {
+        const chunk = nos.slice(i, i + 50).map((seat_no) => ({ branch_id: branchId, seat_no }));
+        const { error: err } = await supabase.from("seats").insert(chunk);
+        if (err) {
+          failure = setupErrorCode(err);
+          break;
+        }
+        added += chunk.length;
+      }
+      try {
+        await syncTotalSeats(branchId);
+      } catch {
+        // total_seats refreshes on the next change; the seats themselves are saved.
+      }
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["seats", branchId] }),
+        queryClient.invalidateQueries({ queryKey: ["branches"] }),
+      ]);
+      setBusy(false);
+      if (added > 0) toast(t("seats.added", { count: added }));
+      if (failure) return setError(t(`setup.err.${failure}`));
+      onOpenChange(false);
+    } catch (err) {
+      showSaveError(err, () => void onSubmit(e));
+    } finally {
+      setBusy(false);
     }
-    await Promise.all([
-      queryClient.invalidateQueries({ queryKey: ["seats", branchId] }),
-      queryClient.invalidateQueries({ queryKey: ["branches"] }),
-    ]);
-    setBusy(false);
-    if (added > 0) toast(t("seats.added", { count: added }));
-    if (failure) return setError(t(`setup.err.${failure}`));
-    onOpenChange(false);
   };
 
   const tab = (m: "single" | "bulk", label: string) => (
@@ -296,20 +303,26 @@ export function SeatDetailsDialog({
     const supabase = getSupabase();
     if (!supabase) return;
     setBusy(true);
-    setMoveError(null);
-    const { error } = await supabase
-      .from("bookings")
-      .update({ seat_id: target })
-      .eq("id", moving.id);
-    setBusy(false);
-    if (error) return setMoveError(t(`fees.err.${bookingErrorCode(error)}`));
-    const to = seats.find((s) => s.id === target)?.seat_no ?? "";
-    toast.success(t("seats.move.done", { name: moving.student?.name ?? "", seat: to }));
-    await Promise.all([
-      queryClient.invalidateQueries({ queryKey: ["bookings"] }),
-      queryClient.invalidateQueries({ queryKey: ["dues"] }),
-    ]);
-    onClose();
+    try {
+      setMoveError(null);
+      const { error } = await supabase
+        .from("bookings")
+        .update({ seat_id: target })
+        .eq("id", moving.id);
+      setBusy(false);
+      if (error) return setMoveError(t(`fees.err.${bookingErrorCode(error)}`));
+      const to = seats.find((s) => s.id === target)?.seat_no ?? "";
+      toast.success(t("seats.move.done", { name: moving.student?.name ?? "", seat: to }));
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["bookings"] }),
+        queryClient.invalidateQueries({ queryKey: ["dues"] }),
+      ]);
+      onClose();
+    } catch (err) {
+      showSaveError(err, () => void saveMove());
+    } finally {
+      setBusy(false);
+    }
   };
 
   const shiftText = (mask: number) => {

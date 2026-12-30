@@ -21,6 +21,7 @@ import { PLAN_HISTORY_MODES, editEntryPreview, type PlanHistoryMode } from "@/li
 import { ENTRY_QUERY_KEYS, type PlanHistoryRow } from "@/lib/income-queries";
 import { getSupabase } from "@/lib/supabase";
 import { isMissingFunction } from "@/lib/db-errors";
+import { showSaveError } from "@/lib/save-guard";
 
 /**
  * Super admin → Income history / Payments → Edit. Fixes a wrong amount, mode,
@@ -67,27 +68,33 @@ export function EditSubscriptionDialog({
     const supabase = getSupabase();
     if (!supabase) return setError(t("income.saveFailed"));
     setBusy(true);
-    setError(null);
-    const { data, error: rpcErr } = await supabase.rpc("lp_edit_subscription_entry", {
-      p_id: row.id,
-      p_amount: trial ? 0 : n,
-      p_mode: trial ? "free" : mode,
-      p_days: Number(days),
-      p_start: start,
-      p_note: note.trim() || null,
-    });
-    setBusy(false);
-    if (rpcErr) {
-      setError(isMissingFunction(rpcErr) ? t("entry.needsMigration") : t("income.saveFailed"));
-      return;
+    try {
+      setError(null);
+      const { data, error: rpcErr } = await supabase.rpc("lp_edit_subscription_entry", {
+        p_id: row.id,
+        p_amount: trial ? 0 : n,
+        p_mode: trial ? "free" : mode,
+        p_days: Number(days),
+        p_start: start,
+        p_note: note.trim() || null,
+      });
+      setBusy(false);
+      if (rpcErr) {
+        setError(isMissingFunction(rpcErr) ? t("entry.needsMigration") : t("income.saveFailed"));
+        return;
+      }
+      await Promise.all(
+        ENTRY_QUERY_KEYS.map((k) => queryClient.invalidateQueries({ queryKey: [...k] })),
+      );
+      toast.success(
+        t("entry.edited", { date: formatDate((data as string | null) ?? null, i18n.language) }),
+      );
+      onOpenChange(false);
+    } catch (err) {
+      showSaveError(err, () => void save(e));
+    } finally {
+      setBusy(false);
     }
-    await Promise.all(
-      ENTRY_QUERY_KEYS.map((k) => queryClient.invalidateQueries({ queryKey: [...k] })),
-    );
-    toast.success(
-      t("entry.edited", { date: formatDate((data as string | null) ?? null, i18n.language) }),
-    );
-    onOpenChange(false);
   };
 
   return (

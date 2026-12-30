@@ -1,6 +1,12 @@
 import type { Translation } from "./en";
 
 export const hinglish: Translation = {
+  saveErr: {
+    offline: "Save nahi hua: internet nahi hai. Wi-Fi ya data check karo.",
+    failed: "Save nahi hua. Kuch gadbad hui.",
+    safe: "Aapka bhara hua data wahin hai. Dobara try karo dabao.",
+    retry: "Dobara try karo",
+  },
   offlineBar: {
     label: "Offline hai, aakhri update {{time}}",
     noTime: "Offline hai",

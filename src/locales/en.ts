@@ -1,4 +1,10 @@
 export const en = {
+  saveErr: {
+    offline: "Not saved: no internet. Check Wi-Fi or data.",
+    failed: "Not saved. Something went wrong.",
+    safe: "What you typed is still here. Tap Try again.",
+    retry: "Try again",
+  },
   offlineBar: {
     label: "Offline, last updated {{time}}",
     noTime: "Offline",

@@ -40,6 +40,7 @@ import {
   type WaitRow,
 } from "@/lib/waitlist-helpers";
 import { OPEN_WAITLIST, openWaitlist, useWaitlist } from "@/lib/waitlist-queries";
+import { showSaveError } from "@/lib/save-guard";
 
 /** Shared data: who waits, and which seats are free for each of them right now. */
 function useWaitData(enabled = true) {
@@ -305,19 +306,25 @@ function AddForm({
     const supabase = getSupabase();
     if (!supabase) return;
     setBusy(true);
-    setError(null);
-    const { error: err } = await supabase.from("waitlist").insert({
-      branch_id: branchId,
-      name: name.trim(),
-      phone: digits || null,
-      shift_mask: mask || null,
-      note: note.trim() || null,
-    });
-    setBusy(false);
-    if (err) return setError(t("sa27.wait.saveFailed"));
-    toast.success(t("sa27.wait.added"));
-    await qc.invalidateQueries({ queryKey: ["waitlist", branchId] });
-    onDone();
+    try {
+      setError(null);
+      const { error: err } = await supabase.from("waitlist").insert({
+        branch_id: branchId,
+        name: name.trim(),
+        phone: digits || null,
+        shift_mask: mask || null,
+        note: note.trim() || null,
+      });
+      setBusy(false);
+      if (err) return setError(t("sa27.wait.saveFailed"));
+      toast.success(t("sa27.wait.added"));
+      await qc.invalidateQueries({ queryKey: ["waitlist", branchId] });
+      onDone();
+    } catch (err) {
+      showSaveError(err, () => void save(e));
+    } finally {
+      setBusy(false);
+    }
   };
 
   return (

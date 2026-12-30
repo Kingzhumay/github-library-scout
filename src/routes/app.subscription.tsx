@@ -48,6 +48,7 @@ import { getSupabase } from "@/lib/supabase";
 import { cn } from "@/lib/utils";
 import { PlanChips } from "@/components/admin/PlanFeatures";
 import { STALE_MS } from "@/lib/refresh";
+import { showSaveError } from "@/lib/save-guard";
 
 export const Route = createFileRoute("/app/subscription")({
   head: () => ({
@@ -292,34 +293,40 @@ function Page() {
     const supabase = getSupabase();
     if (!supabase) return setError(t("auth.notConfigured"));
     setBusy(true);
-    setError(null);
-    const clean = normalizeUtr(utr);
-    const { error: err } = await supabase.from("payment_requests").insert({
-      org_id: orgId,
-      plan_id: plan.id,
-      days: PLAN_DAYS,
-      offer_id: price.best?.offer.id ?? null,
-      list_amount: price.list,
-      discount: price.discount,
-      amount_paid: price.total,
-      utr: clean,
-      // Only sent when used, so the insert also works before the 13E-1 migration.
-      ...(price.referral > 0 ? { referral_discount: price.referral } : {}),
-    });
-    setBusy(false);
-    if (err) {
-      if (isDuplicateUtr(err)) return setError(t("subscription.errDuplicate"));
-      if (isReferralRefused(err)) {
-        void referral.refetch();
-        return setError(t("subscription.errReferral"));
+    try {
+      setError(null);
+      const clean = normalizeUtr(utr);
+      const { error: err } = await supabase.from("payment_requests").insert({
+        org_id: orgId,
+        plan_id: plan.id,
+        days: PLAN_DAYS,
+        offer_id: price.best?.offer.id ?? null,
+        list_amount: price.list,
+        discount: price.discount,
+        amount_paid: price.total,
+        utr: clean,
+        // Only sent when used, so the insert also works before the 13E-1 migration.
+        ...(price.referral > 0 ? { referral_discount: price.referral } : {}),
+      });
+      setBusy(false);
+      if (err) {
+        if (isDuplicateUtr(err)) return setError(t("subscription.errDuplicate"));
+        if (isReferralRefused(err)) {
+          void referral.refetch();
+          return setError(t("subscription.errReferral"));
+        }
+        return setError(t("subscription.errSave"));
       }
-      return setError(t("subscription.errSave"));
+      setSent({ plan: plan.name, amount: price.total, utr: clean, referral: price.referral });
+      setUtr("");
+      toast.success(t("subscription.sent"));
+      void qc.invalidateQueries({ queryKey: ["subscription-pay", orgId] });
+      void qc.invalidateQueries({ queryKey: ["referral-available", orgId] });
+    } catch (err) {
+      showSaveError(err, () => void onSubmit(e));
+    } finally {
+      setBusy(false);
     }
-    setSent({ plan: plan.name, amount: price.total, utr: clean, referral: price.referral });
-    setUtr("");
-    toast.success(t("subscription.sent"));
-    void qc.invalidateQueries({ queryKey: ["subscription-pay", orgId] });
-    void qc.invalidateQueries({ queryKey: ["referral-available", orgId] });
   };
 
   const waText = sent

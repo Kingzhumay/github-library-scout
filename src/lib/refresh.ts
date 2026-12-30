@@ -1,5 +1,5 @@
 import type { QueryClient } from "@tanstack/react-query";
-import { resetSharedVersions } from "@/lib/version-cache";
+import { resetSharedVersions, withFreshLoads } from "@/lib/version-cache";
 
 /**
  * Step 6.5 — one freshness rule for the whole app + Refresh / pull-to-refresh.
@@ -50,20 +50,38 @@ export function isVerticalPull(dx: number, dy: number): boolean {
   return dy > 0 && Math.abs(dy) > Math.abs(dx);
 }
 
+/**
+ * 30 Dec (6.6b): a Refresh that waits this long is called failed, so the spinner always
+ * stops and the owner gets "Try again" (a weak network can keep a request open for minutes).
+ */
+export const REFRESH_TIMEOUT_MS = 20_000;
+
 let running: Promise<boolean> | null = null;
 
 /**
  * Load what is on screen again now. Returns true when everything loaded, false when at least
  * one list on screen failed (caller shows an error + retry). Taps while running share it.
  */
-export function refreshNow(queryClient: QueryClient): Promise<boolean> {
+export function refreshNow(
+  queryClient: QueryClient,
+  timeoutMs: number = REFRESH_TIMEOUT_MS,
+): Promise<boolean> {
   if (running) return running;
   running = (async () => {
     try {
       resetSharedVersions();
       // 30 Dec owner ask: one tap refreshes every page. All lists are marked old, but only
-      // what is on screen loads now; other pages load fresh the next time they open.
-      await queryClient.invalidateQueries(undefined, { cancelRefetch: false });
+      // what is on screen loads now (straight from the server, no phone copy); other pages
+      // load the next time they open.
+      let timer: ReturnType<typeof setTimeout> | undefined;
+      const timedOut = new Promise<"timeout">((resolve) => {
+        timer = setTimeout(() => resolve("timeout"), timeoutMs);
+      });
+      const done = await Promise.race([
+        withFreshLoads(() => queryClient.invalidateQueries(undefined, { cancelRefetch: false })),
+        timedOut,
+      ]).finally(() => clearTimeout(timer));
+      if (done === "timeout") return false;
       return !queryClient
         .getQueryCache()
         .findAll({ type: "active" })

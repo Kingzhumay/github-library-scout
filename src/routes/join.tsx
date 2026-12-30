@@ -13,6 +13,7 @@ import { getJoinInfo, joinSignup, JOIN_ERRORS, type JoinInfo } from "@/lib/join.
 import { getSupabase, mobileToEmail } from "@/lib/supabase";
 import { MOBILE_RE } from "@/lib/owner-credentials";
 import { isValidRefCode, joinAdminUrl, normalizeRefCode } from "@/lib/referral-helpers";
+import { showSaveError } from "@/lib/save-guard";
 
 export const Route = createFileRoute("/join")({
   head: () => ({
@@ -106,20 +107,26 @@ function JoinPage() {
     setError(null);
     setBusy(true);
     try {
-      await signup({ data: { ...form, ref, password, website } });
-    } catch (err) {
-      const code = err instanceof Error ? err.message : "";
+      try {
+        await signup({ data: { ...form, ref, password, website } });
+      } catch (err) {
+        const code = err instanceof Error ? err.message : "";
+        setBusy(false);
+        return setError(
+          t(`join.err.${(JOIN_ERRORS as readonly string[]).includes(code) ? code : "LP_FAILED"}`),
+        );
+      }
+      // Sign straight in; if that fails they can still log in from the login page.
+      await getSupabase()
+        ?.auth.signInWithPassword({ email: mobileToEmail(form.mobile), password })
+        .catch(() => null);
       setBusy(false);
-      return setError(
-        t(`join.err.${(JOIN_ERRORS as readonly string[]).includes(code) ? code : "LP_FAILED"}`),
-      );
+      setCreated(true);
+    } catch (err) {
+      showSaveError(err, () => void onSubmit(e));
+    } finally {
+      setBusy(false);
     }
-    // Sign straight in; if that fails they can still log in from the login page.
-    await getSupabase()
-      ?.auth.signInWithPassword({ email: mobileToEmail(form.mobile), password })
-      .catch(() => null);
-    setBusy(false);
-    setCreated(true);
   };
 
   const set = (k: keyof typeof form) => (v: string) => setForm((f) => ({ ...f, [k]: v }));

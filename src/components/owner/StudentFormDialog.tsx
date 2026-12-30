@@ -34,6 +34,7 @@ import { photoErrorCode } from "@/lib/photo-helpers";
 import { dialogClass } from "./BranchSettingsDialog";
 import { StudentAvatar } from "./StudentAvatar";
 import type { StudentLite } from "@/lib/booking-queries";
+import { showSaveError } from "@/lib/save-guard";
 
 const blank = (): StudentInput => ({
   name: "",
@@ -128,63 +129,69 @@ export function StudentFormDialog({
     const supabase = getSupabase();
     if (!supabase) return setError(t("setup.err.FAILED"));
     setBusy(true);
-    setError(null);
-    const payload = studentPayload(form);
-    let studentId = student?.id ?? null;
-    if (student) {
-      const { error: err } = await supabase
-        .from("students")
-        .update({ ...payload, status })
-        .eq("id", student.id);
-      if (err) {
-        setBusy(false);
-        return setError(t(`setup.err.${setupErrorCode(err)}`));
+    try {
+      setError(null);
+      const payload = studentPayload(form);
+      let studentId = student?.id ?? null;
+      if (student) {
+        const { error: err } = await supabase
+          .from("students")
+          .update({ ...payload, status })
+          .eq("id", student.id);
+        if (err) {
+          setBusy(false);
+          return setError(t(`setup.err.${setupErrorCode(err)}`));
+        }
+      } else {
+        const { data, error: err } = await supabase
+          .from("students")
+          .insert({ ...payload, branch_id: branchId })
+          .select("id")
+          .single();
+        if (err || !data) {
+          setBusy(false);
+          return setError(t(`setup.err.${setupErrorCode(err)}`));
+        }
+        studentId = (data as { id: string }).id;
       }
-    } else {
-      const { data, error: err } = await supabase
-        .from("students")
-        .insert({ ...payload, branch_id: branchId })
-        .select("id")
-        .single();
-      if (err || !data) {
-        setBusy(false);
-        return setError(t(`setup.err.${setupErrorCode(err)}`));
+      let photoFailed = false;
+      if (picked && studentId) {
+        try {
+          await uploadStudentPhoto(studentId, picked);
+        } catch (err) {
+          photoFailed = true;
+          toast.error(t(`students.photoErr.${photoErrorCode(err)}`));
+        }
       }
-      studentId = (data as { id: string }).id;
-    }
-    let photoFailed = false;
-    if (picked && studentId) {
-      try {
-        await uploadStudentPhoto(studentId, picked);
-      } catch (err) {
-        photoFailed = true;
-        toast.error(t(`students.photoErr.${photoErrorCode(err)}`));
+      setBusy(false);
+      if (!photoFailed) toast.success(student ? t("students.updated") : t("students.added"));
+      else toast(student ? t("students.updated") : t("students.added"));
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["students", branchId] }),
+        queryClient.invalidateQueries({ queryKey: ["student-photos"] }),
+      ]);
+      if (!student && studentId && onCreated) {
+        const { data: fresh } = await supabase
+          .from("students")
+          .select("id, name, phone, thumb_path, photo_path")
+          .eq("id", studentId)
+          .maybeSingle();
+        onCreated(
+          (fresh as StudentLite | null) ?? {
+            id: studentId,
+            name: payload.name,
+            phone: payload.phone,
+          },
+          offerBooking ? bookNow : true,
+        );
+        return;
       }
+      onOpenChange(false);
+    } catch (err) {
+      showSaveError(err, () => void onSubmit(e));
+    } finally {
+      setBusy(false);
     }
-    setBusy(false);
-    if (!photoFailed) toast.success(student ? t("students.updated") : t("students.added"));
-    else toast(student ? t("students.updated") : t("students.added"));
-    await Promise.all([
-      queryClient.invalidateQueries({ queryKey: ["students", branchId] }),
-      queryClient.invalidateQueries({ queryKey: ["student-photos"] }),
-    ]);
-    if (!student && studentId && onCreated) {
-      const { data: fresh } = await supabase
-        .from("students")
-        .select("id, name, phone, thumb_path, photo_path")
-        .eq("id", studentId)
-        .maybeSingle();
-      onCreated(
-        (fresh as StudentLite | null) ?? {
-          id: studentId,
-          name: payload.name,
-          phone: payload.phone,
-        },
-        offerBooking ? bookNow : true,
-      );
-      return;
-    }
-    onOpenChange(false);
   };
 
   const field = (key: keyof StudentInput, label: string, props: Record<string, unknown> = {}) => (

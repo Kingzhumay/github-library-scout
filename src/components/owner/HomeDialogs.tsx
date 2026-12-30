@@ -34,6 +34,7 @@ import { dialogClass } from "./BranchSettingsDialog";
 /** Pay subscription window: plan, UPI, UTR, WhatsApp screenshot (see PayDialog). */
 export { AdminPayDialog } from "./PayDialog";
 import { AdminPayDialog } from "./PayDialog";
+import { showSaveError } from "@/lib/save-guard";
 
 /** Amber (expiring) / red (expired) plan banner. Renders nothing when the plan is fine. */
 export function PlanBanner({ only }: { only?: "soon" | "expired" } = {}) {
@@ -143,20 +144,26 @@ export function ExpenseDialog({
     const supabase = getSupabase();
     if (!supabase) return setError(t("fees.err.FAILED"));
     setBusy(true);
-    setError(null);
-    const { error: err } = await supabase.from("expenses").insert({
-      branch_id: branch.id,
-      category,
-      amount: value,
-      mode,
-      spent_on: date,
-      note: note.trim() || null,
-    });
-    setBusy(false);
-    if (err) return setError(t(`fees.err.${bookingErrorCode(err)}`));
-    toast.success(t("expenses.saved"));
-    await qc.invalidateQueries({ queryKey: ["expenses", branch.id] });
-    onOpenChange(false);
+    try {
+      setError(null);
+      const { error: err } = await supabase.from("expenses").insert({
+        branch_id: branch.id,
+        category,
+        amount: value,
+        mode,
+        spent_on: date,
+        note: note.trim() || null,
+      });
+      setBusy(false);
+      if (err) return setError(t(`fees.err.${bookingErrorCode(err)}`));
+      toast.success(t("expenses.saved"));
+      await qc.invalidateQueries({ queryKey: ["expenses", branch.id] });
+      onOpenChange(false);
+    } catch (err) {
+      showSaveError(err, () => void onSubmit(e));
+    } finally {
+      setBusy(false);
+    }
   };
 
   return (

@@ -53,6 +53,7 @@ import { AnnouncementBanner } from "@/components/layout/AnnouncementBanner";
 import { isBanner } from "@/lib/banner-styles";
 import { BannerPicker } from "@/components/admin/BannerPicker";
 import { getSupabase } from "@/lib/supabase";
+import { showSaveError } from "@/lib/save-guard";
 
 export const Route = createFileRoute("/admin/announce")({
   head: () => ({
@@ -418,41 +419,47 @@ function NewAnnouncementDialog({
     const supabase = getSupabase();
     if (!supabase) return setError(t("announce.saveFailed"));
     setBusy(true);
-    setError(null);
-    const row = {
-      title: title.trim(),
-      message: message.trim(),
-      target,
-      pinned,
-      expires_at: expiryEndOfDayIST(expiry),
-    };
-    // Plan choice only exists after the 27 Dec updates migration; never silently widen it.
-    if (planIds.length > 0 && !updatesReady) {
+    try {
+      setError(null);
+      const row = {
+        title: title.trim(),
+        message: message.trim(),
+        target,
+        pinned,
+        expires_at: expiryEndOfDayIST(expiry),
+      };
+      // Plan choice only exists after the 27 Dec updates migration; never silently widen it.
+      if (planIds.length > 0 && !updatesReady) {
+        setBusy(false);
+        return setError(t("upd.needsDb"));
+      }
+      const full = {
+        ...row,
+        ...(banner ? { banner } : {}),
+        ...(planIds.length ? { plan_ids: planIds } : {}),
+      };
+      let { error: err } = await supabase.from("announcements").insert(full);
+      if (planIds.length > 0 && noUpdateColumns(err)) {
+        setBusy(false);
+        return setError(t("upd.needsDb"));
+      }
+      // 27 Dec migration not run yet: send it as a plain card instead of failing.
+      if (banner && noBannerColumn(err)) {
+        // 23514 = the 18:00 migration that allows new designs is not run yet.
+        const oldCheck = err?.code === "23514";
+        ({ error: err } = await supabase.from("announcements").insert(row));
+        if (!err) toast(t(oldCheck ? "bnr.needsDb" : "sa27.banner.noColumn"));
+      }
       setBusy(false);
-      return setError(t("upd.needsDb"));
-    }
-    const full = {
-      ...row,
-      ...(banner ? { banner } : {}),
-      ...(planIds.length ? { plan_ids: planIds } : {}),
-    };
-    let { error: err } = await supabase.from("announcements").insert(full);
-    if (planIds.length > 0 && noUpdateColumns(err)) {
+      if (err) return setError(t("announce.saveFailed"));
+      await queryClient.invalidateQueries({ queryKey: ["announcements"] });
+      toast.success(t("announce.sentToast"));
+      onOpenChange(false);
+    } catch (err) {
+      showSaveError(err, () => void save(e));
+    } finally {
       setBusy(false);
-      return setError(t("upd.needsDb"));
     }
-    // 27 Dec migration not run yet: send it as a plain card instead of failing.
-    if (banner && noBannerColumn(err)) {
-      // 23514 = the 18:00 migration that allows new designs is not run yet.
-      const oldCheck = err?.code === "23514";
-      ({ error: err } = await supabase.from("announcements").insert(row));
-      if (!err) toast(t(oldCheck ? "bnr.needsDb" : "sa27.banner.noColumn"));
-    }
-    setBusy(false);
-    if (err) return setError(t("announce.saveFailed"));
-    await queryClient.invalidateQueries({ queryKey: ["announcements"] });
-    toast.success(t("announce.sentToast"));
-    onOpenChange(false);
   };
 
   return (

@@ -27,6 +27,7 @@ import { useFeePlans } from "@/lib/fee-plan-queries";
 import { bitsInMask, setupErrorCode, type ShiftBit } from "@/lib/seat-helpers";
 import { getSupabase } from "@/lib/supabase";
 import { cn } from "@/lib/utils";
+import { showSaveError } from "@/lib/save-guard";
 
 export const Route = createFileRoute("/app/plans")({
   head: () => ({
@@ -236,20 +237,26 @@ function UpiSection({ canEdit }: { canEdit: boolean }) {
     const supabase = getSupabase();
     if (!supabase) return;
     setBusy(true);
-    setError(null);
-    const { error: err } = await supabase
-      .from("branches")
-      // A new UPI ID replaces the uploaded QR, so the two never point to different accounts.
-      .update(
-        branch.upi_qr && (v || null) !== branch.upi_id
-          ? { upi_id: v || null, upi_qr: null }
-          : { upi_id: v || null },
-      )
-      .eq("id", branch.id);
-    setBusy(false);
-    if (err) return setError(t(`setup.err.${setupErrorCode(err)}`));
-    await qc.invalidateQueries({ queryKey: ["branches"] });
-    toast(t("setup.saved"));
+    try {
+      setError(null);
+      const { error: err } = await supabase
+        .from("branches")
+        // A new UPI ID replaces the uploaded QR, so the two never point to different accounts.
+        .update(
+          branch.upi_qr && (v || null) !== branch.upi_id
+            ? { upi_id: v || null, upi_qr: null }
+            : { upi_id: v || null },
+        )
+        .eq("id", branch.id);
+      setBusy(false);
+      if (err) return setError(t(`setup.err.${setupErrorCode(err)}`));
+      await qc.invalidateQueries({ queryKey: ["branches"] });
+      toast(t("setup.saved"));
+    } catch (err) {
+      showSaveError(err, () => void save(e));
+    } finally {
+      setBusy(false);
+    }
   };
 
   return (
@@ -348,26 +355,32 @@ function PlanDialog({
     const supabase = getSupabase();
     if (!supabase) return;
     setBusy(true);
-    setError(null);
-    const n = Number(length);
-    const row = {
-      name: name.trim(),
-      kind,
-      months: kind === "monthly" ? n : null,
-      days: kind === "trial" ? n : null,
-      price: toAmount(price),
-      locker_fee: toAmount(locker),
-      slot_mask: bits.length ? slotMask(bits) : null,
-      active,
-    };
-    const { error: err } = editing
-      ? await supabase.from("fee_plans").update(row).eq("id", editing.id)
-      : await supabase.from("fee_plans").insert({ ...row, branch_id: branchId, sort: nextSort });
-    setBusy(false);
-    if (err) return setError(t(`setup.err.${setupErrorCode(err)}`));
-    await qc.invalidateQueries({ queryKey: ["fee-plans", branchId] });
-    toast(t("feePlans.saved"));
-    onClose();
+    try {
+      setError(null);
+      const n = Number(length);
+      const row = {
+        name: name.trim(),
+        kind,
+        months: kind === "monthly" ? n : null,
+        days: kind === "trial" ? n : null,
+        price: toAmount(price),
+        locker_fee: toAmount(locker),
+        slot_mask: bits.length ? slotMask(bits) : null,
+        active,
+      };
+      const { error: err } = editing
+        ? await supabase.from("fee_plans").update(row).eq("id", editing.id)
+        : await supabase.from("fee_plans").insert({ ...row, branch_id: branchId, sort: nextSort });
+      setBusy(false);
+      if (err) return setError(t(`setup.err.${setupErrorCode(err)}`));
+      await qc.invalidateQueries({ queryKey: ["fee-plans", branchId] });
+      toast(t("feePlans.saved"));
+      onClose();
+    } catch (err) {
+      showSaveError(err, () => void onSubmit(e));
+    } finally {
+      setBusy(false);
+    }
   };
 
   const shiftList = shifts.data ?? [];
