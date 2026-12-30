@@ -1,3 +1,4 @@
+import { withFreshLoads } from "@/lib/version-cache";
 import { useQueryClient } from "@tanstack/react-query";
 import { Loader2 } from "lucide-react";
 import { useEffect, useState } from "react";
@@ -118,7 +119,10 @@ export function PaymentFixDialog({
         if (!res.logged) toast.message(t("fees.fix.notLogged"));
         await Promise.all(
           ["payments", "dues", "analytics", "home", "refunds"].map((k) =>
-            qc.invalidateQueries({ queryKey: [k] }),
+            // Step 6.7: analytics is a daily report; a correction builds it again.
+            k === "analytics"
+              ? withFreshLoads(() => qc.invalidateQueries({ queryKey: [k] }))
+              : qc.invalidateQueries({ queryKey: [k] }),
           ),
         );
         onClose();

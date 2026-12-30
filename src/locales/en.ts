@@ -1096,6 +1096,7 @@ export const en = {
     },
   },
   analytics: {
+    builtAt: "Report built: {{time}} · made once a day, tap Refresh for new numbers",
     expensesBy: "Expenses by category",
     noExpenses: "No expenses in this period.",
     openExpenses: "Open Expenses",

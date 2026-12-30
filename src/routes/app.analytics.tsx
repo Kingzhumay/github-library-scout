@@ -38,6 +38,8 @@ import {
 } from "@/lib/analytics-helpers";
 import { useAnalyticsData, useAnalyticsPermission, windowStart } from "@/lib/analytics-queries";
 import { useBranch } from "@/lib/branch-context";
+import { formatLastUpdated } from "@/lib/offline-status";
+import { withFreshLoads } from "@/lib/version-cache";
 import { FixEntriesCard } from "@/components/owner/FixEntriesDialog";
 import { RefundsCard } from "@/components/owner/RefundsCard";
 import { useShifts } from "@/lib/branch-queries";
@@ -166,7 +168,7 @@ function Page() {
 
   const today = todayIST();
   const { from, to } = rangeBounds(range, today);
-  const d = data.data;
+  const d = data.data?.data;
   const payments = d ? filterPayments(d.payments, from, to) : [];
   const expenses = d ? filterExpenses(d.expenses, from, to) : [];
   const collected = total(payments);
@@ -184,11 +186,13 @@ function Page() {
     expenses.map((e) => ({ category: e.category ?? "other", amount: Number(e.amount) })),
   );
 
+  // Step 6.7: Refresh builds the daily report again (for every phone of this library).
   const refresh = () => {
-    void qc.invalidateQueries({ queryKey: ["analytics"] });
+    void withFreshLoads(() => qc.invalidateQueries({ queryKey: ["analytics"] }));
     void qc.invalidateQueries({ queryKey: ["shifts"] });
     void qc.invalidateQueries({ queryKey: ["refunds"] });
   };
+  const builtAt = data.data?.builtAt;
 
   return (
     <div className="space-y-4">
@@ -198,6 +202,13 @@ function Page() {
           <p className="text-muted-foreground truncate text-sm">
             {t("analytics.branch", { name: branch.name })}
           </p>
+          {builtAt ? (
+            <p className="text-muted-foreground mt-0.5 text-xs" data-testid="analytics-built-at">
+              {t("analytics.builtAt", {
+                time: formatLastUpdated(builtAt, Date.now(), i18n.language),
+              })}
+            </p>
+          ) : null}
         </div>
         <Button
           variant="secondary"

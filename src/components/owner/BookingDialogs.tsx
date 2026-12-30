@@ -1,3 +1,4 @@
+import { withFreshLoads } from "@/lib/version-cache";
 import { UpiQr } from "@/components/owner/UpiQr";
 import {
   createContext,
@@ -128,7 +129,8 @@ export function useRefreshBookings() {
       queryClient.invalidateQueries({ queryKey: ["bookings"] }),
       queryClient.invalidateQueries({ queryKey: ["dues"] }),
       queryClient.invalidateQueries({ queryKey: ["payments"] }),
-      queryClient.invalidateQueries({ queryKey: ["analytics"] }),
+      // Step 6.7: analytics is a daily report; a change made while it is on screen builds it again.
+      withFreshLoads(() => queryClient.invalidateQueries({ queryKey: ["analytics"] })),
       queryClient.invalidateQueries({ queryKey: ["home"] }),
       queryClient.invalidateQueries({ queryKey: ["refunds"] }),
     ]);

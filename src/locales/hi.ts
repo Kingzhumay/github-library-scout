@@ -1076,6 +1076,7 @@ export const hi: Translation = {
     },
   },
   analytics: {
+    builtAt: "रिपोर्ट बनी: {{time}} · दिन में एक बार बनती है, नए आँकड़ों के लिए Refresh दबाएँ",
     expensesBy: "श्रेणी के अनुसार खर्च",
     noExpenses: "इस अवधि में कोई खर्च नहीं।",
     openExpenses: "खर्च खोलें",

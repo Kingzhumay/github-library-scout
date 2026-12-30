@@ -1090,6 +1090,8 @@ export const hinglish: Translation = {
     },
   },
   analytics: {
+    builtAt:
+      "Report bani: {{time}} · din mein ek baar banti hai, naye number ke liye Refresh dabao",
     expensesBy: "Category wise kharcha",
     noExpenses: "Is time mein koi kharcha nahi.",
     openExpenses: "Expenses kholo",
