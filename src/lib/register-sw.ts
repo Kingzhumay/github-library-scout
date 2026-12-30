@@ -2,6 +2,9 @@
 // development, inside an iframe, or on Lovable preview hosts, where a cached
 // worker would keep serving stale pages.
 const SW_PATH = "/sw.js";
+// Fallback: if the built offline worker (/sw.js) is missing on the live host, register the
+// push-only worker from public/ so notifications still work (no offline cache then).
+const PUSH_SW_PATH = "/push-sw.js";
 const PREVIEW_SUFFIXES = [".lovable.app", ".gpt-eng.com", ".gptengineer.run"];
 const PREVIEW_LABEL = /^(?:id-preview|preview)(?:-[a-z0-9]+)?--.+$/;
 const DEV_LABEL = /^project--.+-dev$/;
@@ -30,7 +33,8 @@ async function unregisterAppWorkers(): Promise<void> {
     regs
       .filter((r) => {
         const url = r.active?.scriptURL ?? r.waiting?.scriptURL ?? r.installing?.scriptURL ?? "";
-        return url !== "" && new URL(url).pathname === SW_PATH;
+        const path = url === "" ? "" : new URL(url).pathname;
+        return path === SW_PATH || path === PUSH_SW_PATH;
       })
       .map((r) => r.unregister()),
   );
@@ -50,7 +54,14 @@ export async function registerServiceWorker(): Promise<void> {
       await unregisterAppWorkers();
       return;
     }
-    const registration = await navigator.serviceWorker.register(SW_PATH);
+    let registration: ServiceWorkerRegistration;
+    try {
+      registration = await navigator.serviceWorker.register(SW_PATH);
+    } catch {
+      // /sw.js not deployed (404) — keep push working with the push-only worker.
+      await navigator.serviceWorker.register(PUSH_SW_PATH);
+      return;
+    }
     try {
       const cache = await caches.open(`workbox-runtime-${registration.scope}`);
       const path = window.location.pathname;
