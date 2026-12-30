@@ -90,7 +90,7 @@ Rules: see `plan/README.md`. One mini-step per message. Tick ✅, move the point
 | 30 Dec 2026 | 23:45 | (ye commit) | 7.3: Workers Rate Limiting bindings `RL_IP` / `RL_PHONE` / `RL_USER` + `src/lib/rate-limit.ts` + test push limit + Workers Logs on in `wrangler.jsonc` |
 
 ## Work in progress
-None.
+**7.4 paused before implementation:** Owner → student announcements need a library-scoped table and RLS. Root `AGENTS.md` forbids manually editing `supabase/migrations/`, and no permitted schema-change action is available in this chat. No app code, UI, or push behavior was changed. Checks after import: build OK; 78 test files / 525 tests pass. Keep 7.4 current and resume after the schema is added through the approved Lovable editor workflow.
 
 ## Owner to-do (things only the owner can do)
 - **7.3 check (deploy ke baad, 1 min):** kuch set nahi karna. Cloudflare → Worker → Settings → **Observability → Logs** ab on dikhna chahiye (`wrangler.jsonc` se). Rate-limit bindings dashboard mein **nahi dikhte** (Cloudflare abhi dikhata hi nahi) — ye sahi hai. Test notification 10 baar se zyada ek minute mein dabaoge to "Bahut baar try ho gaya" aayega.
