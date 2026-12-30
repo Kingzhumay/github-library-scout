@@ -7,7 +7,14 @@ import {
   type StudentRow,
   type StudentStatus,
 } from "@/lib/student-helpers";
-import { loadWithVersionCheck, type CacheSource, type VersionCheck } from "@/lib/version-cache";
+import {
+  isObjMap,
+  loadWithVersionCheck,
+  shortHash,
+  type CacheSource,
+  type VersionCheck,
+} from "@/lib/version-cache";
+import { versioned } from "@/lib/versioned-query";
 
 export type StudentView = StudentStatus | "bin";
 
@@ -108,54 +115,61 @@ export function useStudentMoney(branchId: string | undefined, ids: string[]) {
     queryKey: ["dues", "student-money", branchId, key],
     enabled: !!branchId && key.length > 0,
     staleTime: 60 * 1000,
-    queryFn: async (): Promise<Record<string, StudentMoney>> => {
-      const supabase = getSupabase();
-      if (!supabase) return {};
-      const [bk, bal] = await Promise.all([
-        supabase
-          .from("bookings")
-          .select("id, student_id, locker_fee, status, end_date, seat:seats(seat_no)")
-          .in("student_id", key)
-          .neq("status", "cancelled")
-          .limit(1000),
-        supabase
-          .from("booking_balances")
-          .select("booking_id, student_id, paid, balance_due, status")
-          .in("student_id", key)
-          .limit(1000),
-      ]);
-      if (bk.error) throw bk.error;
-      if (bal.error) throw bal.error;
-      const out: Record<string, StudentMoney> = {};
-      const get = (id: string) =>
-        (out[id] ??= { paid: 0, due: 0, seat: null, locker: 0, till: null, bookings: 0 });
-      for (const b of (bk.data ?? []) as unknown as {
-        student_id: string;
-        locker_fee: number;
-        status: string;
-        end_date: string;
-        seat: { seat_no: string } | null;
-      }[]) {
-        const m = get(b.student_id);
-        m.bookings += 1;
-        if (b.status !== "active") continue;
-        m.locker += Number(b.locker_fee) || 0;
-        if (!m.till || b.end_date > m.till) {
-          m.till = b.end_date;
-          m.seat = b.seat?.seat_no ?? m.seat;
-        }
-      }
-      for (const r of (bal.data ?? []) as {
-        student_id: string;
-        paid: number;
-        balance_due: number;
-        status: string;
-      }[]) {
-        const m = get(r.student_id);
-        m.paid += Number(r.paid) || 0;
-        if (r.status === "active") m.due += Math.max(0, Number(r.balance_due) || 0);
-      }
-      return out;
-    },
+    queryFn: (): Promise<Record<string, StudentMoney>> =>
+      versioned({
+        branchId: branchId!,
+        lists: ["bookings", "payments", "seats"],
+        sub: `money:${branchId}:${shortHash(key.join(","))}`,
+        isData: isObjMap<StudentMoney>,
+        fetcher: async (): Promise<Record<string, StudentMoney>> => {
+          const supabase = getSupabase();
+          if (!supabase) return {};
+          const [bk, bal] = await Promise.all([
+            supabase
+              .from("bookings")
+              .select("id, student_id, locker_fee, status, end_date, seat:seats(seat_no)")
+              .in("student_id", key)
+              .neq("status", "cancelled")
+              .limit(1000),
+            supabase
+              .from("booking_balances")
+              .select("booking_id, student_id, paid, balance_due, status")
+              .in("student_id", key)
+              .limit(1000),
+          ]);
+          if (bk.error) throw bk.error;
+          if (bal.error) throw bal.error;
+          const out: Record<string, StudentMoney> = {};
+          const get = (id: string) =>
+            (out[id] ??= { paid: 0, due: 0, seat: null, locker: 0, till: null, bookings: 0 });
+          for (const b of (bk.data ?? []) as unknown as {
+            student_id: string;
+            locker_fee: number;
+            status: string;
+            end_date: string;
+            seat: { seat_no: string } | null;
+          }[]) {
+            const m = get(b.student_id);
+            m.bookings += 1;
+            if (b.status !== "active") continue;
+            m.locker += Number(b.locker_fee) || 0;
+            if (!m.till || b.end_date > m.till) {
+              m.till = b.end_date;
+              m.seat = b.seat?.seat_no ?? m.seat;
+            }
+          }
+          for (const r of (bal.data ?? []) as {
+            student_id: string;
+            paid: number;
+            balance_due: number;
+            status: string;
+          }[]) {
+            const m = get(r.student_id);
+            m.paid += Number(r.paid) || 0;
+            if (r.status === "active") m.due += Math.max(0, Number(r.balance_due) || 0);
+          }
+          return out;
+        },
+      }),
   });
 }

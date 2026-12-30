@@ -16,8 +16,16 @@ import { todayIST } from "@/lib/admin-data";
 import { formatINR } from "@/lib/booking-helpers";
 import { buildMonthReport, lastMonth, type MonthReport } from "@/lib/library-insights";
 import { getSupabase } from "@/lib/supabase";
+import { versioned } from "@/lib/versioned-query";
+import { isNum } from "@/lib/version-cache";
 
 type Report = MonthReport & { profit: number; seats: number; filled: number };
+
+/** Saved report copy must carry its numbers. */
+function isMonthReport(d: unknown): d is Report {
+  const r = d as Partial<Report> | null;
+  return !!r && typeof r === "object" && isNum(r.profit) && isNum(r.seats) && isNum(r.filled);
+}
 
 /** On-demand only: 4 small reads for last month, cached for the session. */
 function useMonthReport(branchId: string, enabled: boolean) {
@@ -26,63 +34,70 @@ function useMonthReport(branchId: string, enabled: boolean) {
     queryKey: ["analytics", branchId, "month-report", m.key],
     enabled,
     staleTime: 60 * 60 * 1000,
-    queryFn: async (): Promise<Report> => {
-      const supabase = getSupabase();
-      if (!supabase) throw new Error("no client");
-      const [p, e, j, l, s, r] = await Promise.all([
-        supabase
-          .from("payments")
-          .select("amount, mode")
-          .eq("branch_id", branchId)
-          .gte("paid_on", m.start)
-          .lte("paid_on", m.end)
-          .limit(10000),
-        supabase
-          .from("expenses")
-          .select("amount")
-          .eq("branch_id", branchId)
-          .gte("spent_on", m.start)
-          .lte("spent_on", m.end)
-          .limit(5000),
-        supabase
-          .from("students")
-          .select("id", { count: "exact", head: true })
-          .eq("branch_id", branchId)
-          .is("deleted_at", null)
-          .gte("joined_on", m.start)
-          .lte("joined_on", m.end),
-        supabase
-          .from("bookings")
-          .select("id", { count: "exact", head: true })
-          .eq("branch_id", branchId)
-          .eq("status", "left")
-          .gte("end_date", m.start)
-          .lte("end_date", m.end),
-        supabase
-          .from("seats")
-          .select("id", { count: "exact", head: true })
-          .eq("branch_id", branchId),
-        supabase
-          .from("bookings")
-          .select("seat_id")
-          .eq("branch_id", branchId)
-          .eq("status", "active")
-          .lte("start_date", m.end)
-          .gte("end_date", m.end)
-          .limit(5000),
-      ]);
-      if (p.error) throw p.error;
-      const base = buildMonthReport({
-        payments: (p.data ?? []) as { amount: number; mode: string }[],
-        expenses: (e.data ?? []) as { amount: number }[],
-        joined: j.count ?? 0,
-        left: l.count ?? 0,
-      });
-      const filled = new Set(
-        ((r.data ?? []) as { seat_id: string | null }[]).map((x) => x.seat_id).filter(Boolean),
-      ).size;
-      return { ...base, seats: s.count ?? 0, filled };
-    },
+    queryFn: (): Promise<Report> =>
+      versioned({
+        branchId,
+        lists: ["payments", "expenses", "students", "bookings", "seats"],
+        sub: `month-report:${branchId}:${m.key}`,
+        isData: isMonthReport,
+        fetcher: async (): Promise<Report> => {
+          const supabase = getSupabase();
+          if (!supabase) throw new Error("no client");
+          const [p, e, j, l, s, r] = await Promise.all([
+            supabase
+              .from("payments")
+              .select("amount, mode")
+              .eq("branch_id", branchId)
+              .gte("paid_on", m.start)
+              .lte("paid_on", m.end)
+              .limit(10000),
+            supabase
+              .from("expenses")
+              .select("amount")
+              .eq("branch_id", branchId)
+              .gte("spent_on", m.start)
+              .lte("spent_on", m.end)
+              .limit(5000),
+            supabase
+              .from("students")
+              .select("id", { count: "exact", head: true })
+              .eq("branch_id", branchId)
+              .is("deleted_at", null)
+              .gte("joined_on", m.start)
+              .lte("joined_on", m.end),
+            supabase
+              .from("bookings")
+              .select("id", { count: "exact", head: true })
+              .eq("branch_id", branchId)
+              .eq("status", "left")
+              .gte("end_date", m.start)
+              .lte("end_date", m.end),
+            supabase
+              .from("seats")
+              .select("id", { count: "exact", head: true })
+              .eq("branch_id", branchId),
+            supabase
+              .from("bookings")
+              .select("seat_id")
+              .eq("branch_id", branchId)
+              .eq("status", "active")
+              .lte("start_date", m.end)
+              .gte("end_date", m.end)
+              .limit(5000),
+          ]);
+          if (p.error) throw p.error;
+          const base = buildMonthReport({
+            payments: (p.data ?? []) as { amount: number; mode: string }[],
+            expenses: (e.data ?? []) as { amount: number }[],
+            joined: j.count ?? 0,
+            left: l.count ?? 0,
+          });
+          const filled = new Set(
+            ((r.data ?? []) as { seat_id: string | null }[]).map((x) => x.seat_id).filter(Boolean),
+          ).size;
+          return { ...base, seats: s.count ?? 0, filled };
+        },
+      }),
   });
 }
 

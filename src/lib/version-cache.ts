@@ -51,7 +51,16 @@ export function parseVersions(raw: unknown): Versions | null {
   return out;
 }
 
-type Stored<T> = { v: 1; version: number; savedAt: number; data: T };
+/**
+ * `version` = main list's version. `sig` (Step 6.3) = versions of every list the data reads,
+ * e.g. "12.40.7" for bookings + payments + students. Only set when a list reads more than one.
+ */
+type Stored<T> = { v: 1; version: number; sig?: string; savedAt: number; data: T };
+
+/** "12.40.7" for the given lists, in the given order. */
+export function versionSig(versions: Versions, lists: readonly VersionList[]): string {
+  return lists.map((l) => versions[l]).join(".");
+}
 
 /** Use the phone copy only when its version is exactly the server's version. */
 export function canUseCopy(copyVersion: number | null, serverVersion: number | null): boolean {
@@ -76,17 +85,22 @@ export function readCopy<T>(
   key: string,
   isData: (d: unknown) => d is T,
   kv: KV | null = storage(),
-): { version: number; data: T } | null {
+): { version: number; sig: string | undefined; data: T } | null {
   if (!kv) return null;
   try {
     const raw = kv.getItem(key);
     if (!raw) return null;
     const s = JSON.parse(raw) as Partial<Stored<unknown>>;
-    if (s?.v !== 1 || !isVersion(s.version) || !isData(s.data)) {
+    if (
+      s?.v !== 1 ||
+      !isVersion(s.version) ||
+      (s.sig !== undefined && typeof s.sig !== "string") ||
+      !isData(s.data)
+    ) {
       kv.removeItem(key);
       return null;
     }
-    return { version: s.version, data: s.data };
+    return { version: s.version, sig: s.sig, data: s.data };
   } catch {
     try {
       kv.removeItem(key);
@@ -112,9 +126,11 @@ export function writeCopy<T>(
   data: T,
   now: number,
   kv: KV | null = storage(),
+  sig?: string,
 ): void {
   if (!kv || !isVersion(version)) return;
   const value: Stored<T> = { v: 1, version, savedAt: now, data };
+  if (sig !== undefined) value.sig = sig;
   try {
     kv.setItem(key, JSON.stringify(value));
   } catch {
@@ -204,8 +220,12 @@ export async function loadWithVersionCheck<T>(opts: {
   userId: string | null;
   orgId: string;
   list: VersionList;
+  /** Other lists this data also reads (joins, views). All must be unchanged to use the copy. */
+  also?: readonly VersionList[];
   sub: string;
   cacheable?: boolean | undefined;
+  /** Save only results that pass (e.g. not a "table missing" answer). Default: all. */
+  keep?: (data: T) => boolean;
   isData: (d: unknown) => d is T;
   fetcher: () => Promise<T>;
   now?: number;
@@ -215,16 +235,72 @@ export async function loadWithVersionCheck<T>(opts: {
   const kv = opts.kv === undefined ? storage() : opts.kv;
   const { check, versions } = await fetchVersions(opts.client, opts.orgId, now);
   const serverVersion = versions ? versions[opts.list] : null;
+  const also = opts.also ?? [];
+  const serverSig =
+    versions && also.length ? versionSig(versions, [opts.list, ...also]) : undefined;
   const useCache = opts.cacheable !== false && !!opts.userId && check === "ok";
   const key = opts.userId ? cacheKey(opts.userId, opts.orgId, opts.list, opts.sub) : "";
   if (useCache) {
     const copy = readCopy(key, opts.isData, kv);
-    if (copy && canUseCopy(copy.version, serverVersion))
+    if (copy && canUseCopy(copy.version, serverVersion) && copy.sig === serverSig)
       return { data: copy.data, source: "phone", check };
   }
   const data = await opts.fetcher();
   // Save with the version read BEFORE the download: a change during the download only
   // makes the next open load again, never shows old data as new.
-  if (useCache && serverVersion !== null) writeCopy(key, serverVersion, data, now, kv);
+  if (useCache && serverVersion !== null && (!opts.keep || opts.keep(data)))
+    writeCopy(key, serverVersion, data, now, kv, serverSig);
   return { data, source: "server", check };
+}
+
+// ---- shape checks for saved copies (anything else = ignored + removed) ----
+
+const isObj = (d: unknown): d is Record<string, unknown> =>
+  !!d && typeof d === "object" && !Array.isArray(d);
+
+/** Array of row objects. */
+export function isRows<T = Record<string, unknown>>(d: unknown): d is T[] {
+  return Array.isArray(d) && d.every(isObj);
+}
+
+/** `{ rows: [...], count: n }` page. */
+export function isRowsPage<T = Record<string, unknown>>(
+  d: unknown,
+): d is { rows: T[]; count: number } {
+  return isObj(d) && isRows(d["rows"]) && isVersion(d["count"]);
+}
+
+/** `{ ready: boolean, rows: [...] }` (lists whose table may not exist yet). */
+export function isReadyRows<T = Record<string, unknown>>(
+  d: unknown,
+): d is { ready: boolean; rows: T[] } {
+  return isObj(d) && typeof d["ready"] === "boolean" && isRows(d["rows"]);
+}
+
+/** A finite number (counts, totals). */
+export function isNum(d: unknown): d is number {
+  return typeof d === "number" && Number.isFinite(d);
+}
+
+/** Plain object map, each value an object (e.g. per-booking dues). */
+export function isObjMap<T = Record<string, unknown>>(d: unknown): d is Record<string, T> {
+  return isObj(d) && Object.values(d).every(isObj);
+}
+
+/** Object whose given keys are all arrays of rows. */
+export function hasRowArrays(keys: readonly string[]) {
+  return (d: unknown): d is Record<string, unknown> =>
+    isObj(d) && keys.every((k) => Array.isArray(d[k]));
+}
+
+/** Short stable text id for a long key (e.g. 50 student ids): two 32-bit FNV-1a + length. */
+export function shortHash(text: string): string {
+  let a = 0x811c9dc5;
+  let b = 0x01000193 ^ 0x5bd1e995;
+  for (let i = 0; i < text.length; i++) {
+    const c = text.charCodeAt(i);
+    a = Math.imul(a ^ c, 0x01000193) >>> 0;
+    b = Math.imul(b ^ c, 0x5bd1e995) >>> 0;
+  }
+  return `${a.toString(36)}${b.toString(36)}${text.length.toString(36)}`;
 }

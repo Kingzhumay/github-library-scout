@@ -22,6 +22,8 @@ import { dialogClass } from "./BranchSettingsDialog";
 import { useOwnerActions } from "./BookingDialogs";
 import { HelpTip } from "./HelpTip";
 import { PaymentFixDialog, type FixPaymentTarget } from "./PaymentFixDialog";
+import { versioned } from "@/lib/versioned-query";
+import { isRows } from "@/lib/version-cache";
 
 type Entry = BalanceRow & { name: string; seat_no: string | null };
 
@@ -37,43 +39,50 @@ function useRecentBookings(branchId: string | undefined, enabled: boolean) {
     queryKey: ["dues", branchId, "recent-entries"],
     enabled: !!branchId && enabled,
     staleTime: 0,
-    queryFn: async (): Promise<Entry[]> => {
-      const supabase = getSupabase();
-      if (!supabase) return [];
-      const { data, error } = await supabase
-        .from("booking_balances")
-        .select(BALANCE_FIELDS)
-        .eq("branch_id", branchId!)
-        .neq("status", "cancelled")
-        .gte("start_date", daysAgo(todayIST(), 30))
-        .order("start_date", { ascending: false })
-        .limit(60);
-      if (error) throw error;
-      const rows = (data ?? []) as BalanceRow[];
-      const sIds = [...new Set(rows.map((r) => r.student_id))];
-      const seatIds = [...new Set(rows.map((r) => r.seat_id).filter(Boolean))] as string[];
-      const [st, se] = await Promise.all([
-        sIds.length
-          ? supabase.from("students").select("id, name").in("id", sIds)
-          : Promise.resolve({ data: [], error: null }),
-        seatIds.length
-          ? supabase.from("seats").select("id, seat_no").in("id", seatIds)
-          : Promise.resolve({ data: [], error: null }),
-      ]);
-      if (st.error) throw st.error;
-      if (se.error) throw se.error;
-      const names = new Map(
-        ((st.data ?? []) as { id: string; name: string }[]).map((s) => [s.id, s.name]),
-      );
-      const seats = new Map(
-        ((se.data ?? []) as { id: string; seat_no: string }[]).map((s) => [s.id, s.seat_no]),
-      );
-      return rows.map((r) => ({
-        ...r,
-        name: names.get(r.student_id) ?? "—",
-        seat_no: r.seat_id ? (seats.get(r.seat_id) ?? null) : null,
-      }));
-    },
+    queryFn: (): Promise<Entry[]> =>
+      versioned({
+        branchId: branchId!,
+        lists: ["bookings", "payments", "students", "seats"],
+        sub: `recent-entries:${branchId}:${todayIST()}`,
+        isData: isRows<Entry>,
+        fetcher: async (): Promise<Entry[]> => {
+          const supabase = getSupabase();
+          if (!supabase) return [];
+          const { data, error } = await supabase
+            .from("booking_balances")
+            .select(BALANCE_FIELDS)
+            .eq("branch_id", branchId!)
+            .neq("status", "cancelled")
+            .gte("start_date", daysAgo(todayIST(), 30))
+            .order("start_date", { ascending: false })
+            .limit(60);
+          if (error) throw error;
+          const rows = (data ?? []) as BalanceRow[];
+          const sIds = [...new Set(rows.map((r) => r.student_id))];
+          const seatIds = [...new Set(rows.map((r) => r.seat_id).filter(Boolean))] as string[];
+          const [st, se] = await Promise.all([
+            sIds.length
+              ? supabase.from("students").select("id, name").in("id", sIds)
+              : Promise.resolve({ data: [], error: null }),
+            seatIds.length
+              ? supabase.from("seats").select("id, seat_no").in("id", seatIds)
+              : Promise.resolve({ data: [], error: null }),
+          ]);
+          if (st.error) throw st.error;
+          if (se.error) throw se.error;
+          const names = new Map(
+            ((st.data ?? []) as { id: string; name: string }[]).map((s) => [s.id, s.name]),
+          );
+          const seats = new Map(
+            ((se.data ?? []) as { id: string; seat_no: string }[]).map((s) => [s.id, s.seat_no]),
+          );
+          return rows.map((r) => ({
+            ...r,
+            name: names.get(r.student_id) ?? "—",
+            seat_no: r.seat_id ? (seats.get(r.seat_id) ?? null) : null,
+          }));
+        },
+      }),
   });
 }
 
@@ -94,21 +103,28 @@ function useRecentPayments(branchId: string | undefined, enabled: boolean) {
     queryKey: ["payments", branchId, "recent-fix"],
     enabled: !!branchId && enabled,
     staleTime: 0,
-    queryFn: async (): Promise<RecentPay[]> => {
-      const supabase = getSupabase();
-      if (!supabase) return [];
-      const { data, error } = await supabase
-        .from("payments")
-        .select(
-          "id, student_id, booking_id, amount, mode, paid_on, invoice_no, student:students(name)",
-        )
-        .eq("branch_id", branchId!)
-        .gte("paid_on", daysAgo(todayIST(), 30))
-        .order("created_at", { ascending: false })
-        .limit(60);
-      if (error) throw error;
-      return (data ?? []) as unknown as RecentPay[];
-    },
+    queryFn: (): Promise<RecentPay[]> =>
+      versioned({
+        branchId: branchId!,
+        lists: ["payments", "students"],
+        sub: `recent-fix:${branchId}:${todayIST()}`,
+        isData: isRows<RecentPay>,
+        fetcher: async (): Promise<RecentPay[]> => {
+          const supabase = getSupabase();
+          if (!supabase) return [];
+          const { data, error } = await supabase
+            .from("payments")
+            .select(
+              "id, student_id, booking_id, amount, mode, paid_on, invoice_no, student:students(name)",
+            )
+            .eq("branch_id", branchId!)
+            .gte("paid_on", daysAgo(todayIST(), 30))
+            .order("created_at", { ascending: false })
+            .limit(60);
+          if (error) throw error;
+          return (data ?? []) as unknown as RecentPay[];
+        },
+      }),
   });
 }
 

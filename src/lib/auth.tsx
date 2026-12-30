@@ -4,6 +4,7 @@ import { Loader2 } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { getSupabase } from "@/lib/supabase";
 import { clearVersionCache } from "@/lib/version-cache";
+import { forgetBranchOrgs } from "@/lib/versioned-query";
 
 export type AppRole = "super_admin" | "owner" | "staff";
 export type Profile = { role: AppRole; org_id: string | null; must_change_password: boolean };
@@ -32,6 +33,7 @@ export function homeFor(profile: Profile): "/admin" | "/app" | "/change-password
 export async function signOut() {
   // Step 6.2: phone copies of lists never outlive the login.
   clearVersionCache();
+  forgetBranchOrgs();
   await getSupabase()?.auth.signOut();
 }
 
@@ -81,6 +83,7 @@ export function RequireRole({ allow, children }: { allow: AppRole[]; children: R
     const sub = supabase?.auth.onAuthStateChange((event) => {
       if (event === "SIGNED_OUT") {
         clearVersionCache();
+        forgetBranchOrgs();
         void navigate({ to: "/login", replace: true });
       }
     });

@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
+import { rememberBranchOrgs } from "@/lib/versioned-query";
 import { fetchMyProfile, type AppRole } from "@/lib/auth";
 import { todayIST } from "@/lib/admin-data";
 import { planAllowsAnalytics } from "@/lib/analytics-helpers";
@@ -136,6 +137,9 @@ export function BranchProvider({ children }: { children: ReactNode }) {
       return (res.data ?? []) as unknown as BranchRow[];
     },
   });
+  // Step 6.3: lists find their library from the branch (for the version check). Done during
+  // render (not in an effect) so it is ready before child lists start loading. Idempotent.
+  if (branches.data) rememberBranchOrgs(branches.data);
 
   const orgId = viewOrg ?? me.data?.org_id ?? null;
   const org = useQuery({
