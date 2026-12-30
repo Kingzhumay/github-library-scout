@@ -2,6 +2,7 @@ import "./lib/error-capture";
 
 import { consumeLastCapturedError } from "./lib/error-capture";
 import { renderErrorPage } from "./lib/error-page";
+import { CHUNK_PATH } from "./lib/cron";
 
 type ServerEntry = {
   fetch: (request: Request, env: unknown, ctx: unknown) => Promise<Response> | Response;
@@ -44,12 +45,26 @@ function isH3SwallowedErrorBody(body: string): boolean {
   }
 }
 
+// Step 7.2: the cron's protected push-chunk endpoint (called only through the SELF binding).
+async function handlePushChunk(request: Request): Promise<Response> {
+  const [{ handleChunkRequest }, { readVapidKeys }, { serverEnv }, { FALLBACK_SUBJECT }] =
+    await Promise.all([
+      import("./lib/cron"),
+      import("./lib/push-keys"),
+      import("./lib/server-env"),
+      import("./lib/cron-worker"),
+    ]);
+  const keys = await readVapidKeys(serverEnv, () => FALLBACK_SUBJECT);
+  return handleChunkRequest(request, { keys });
+}
+
 // Hosting compresses every response at the edge. Never compress a body (gzip, brotli,
 // CompressionStream) or set content-encoding here or in a server route: the body gets encoded
 // twice and renders garbled.
 export default {
   async fetch(request: Request, env: unknown, ctx: unknown) {
     try {
+      if (new URL(request.url).pathname === CHUNK_PATH) return await handlePushChunk(request);
       const handler = await getServerEntry();
       const response = await handler.fetch(request, env, ctx);
       return await normalizeCatastrophicSsrResponse(response);

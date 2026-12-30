@@ -3,7 +3,8 @@ import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
 import { tokenUserId } from "@/lib/daily-report";
 import { serverEnv } from "@/lib/server-env";
-import { deliverPush, isPublicKey, type PushResult, type VapidKeys } from "@/lib/web-push";
+import { readVapidKeys } from "@/lib/push-keys";
+import { deliverPush, type PushResult, type VapidKeys } from "@/lib/web-push";
 
 /**
  * Step 7.1 — push from the Worker. VAPID keys are Worker secrets:
@@ -12,19 +13,14 @@ import { deliverPush, isPublicKey, type PushResult, type VapidKeys } from "@/lib
  * (public key) or "Send test notification".
  */
 async function vapidKeys(): Promise<VapidKeys | null> {
-  const publicKey = (await serverEnv("VAPID_PUBLIC_KEY"))?.trim();
-  const privateKey = (await serverEnv("VAPID_PRIVATE_KEY"))?.trim();
-  if (!publicKey || !privateKey || !isPublicKey(publicKey)) return null;
-  let subject = (await serverEnv("VAPID_SUBJECT"))?.trim() ?? "";
-  if (!/^(mailto:|https:\/\/)/.test(subject)) {
+  return readVapidKeys(serverEnv, async () => {
     try {
       const { getRequestUrl } = await import("@tanstack/react-start/server");
-      subject = getRequestUrl().origin;
+      return getRequestUrl().origin;
     } catch {
-      subject = "https://librarypro.app";
+      return "https://librarypro.app";
     }
-  }
-  return { publicKey, privateKey, subject };
+  });
 }
 
 /** Public key for the phone's subscribe call; null = Super Admin hasn't added the keys yet. */

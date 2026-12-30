@@ -15,7 +15,12 @@ const buildSha = (process.env["WORKERS_CI_COMMIT_SHA"] ?? "").slice(0, 7);
 const buildDay = new Date().toISOString().slice(0, 10).replaceAll("-", ".");
 const APP_VERSION = buildSha ? `${buildDay} (${buildSha})` : buildDay;
 
+// Step 7.2: nitro plugin that handles the Cloudflare cron ("scheduled") event. `plugins` is a
+// normal nitro option the wrapper forwards; its narrow type doesn't list it, hence the cast.
+const nitroOptions = { plugins: ["./src/nitro-cron-plugin.ts"] } as unknown as { preset?: string };
+
 export default defineConfig({
+  nitro: nitroOptions,
   vite: {
     define: { __APP_VERSION__: JSON.stringify(APP_VERSION) },
     plugins: [

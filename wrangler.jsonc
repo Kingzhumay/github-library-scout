@@ -2,5 +2,10 @@
   // Cloudflare Worker name (must match the Worker in the Cloudflare dashboard). Build (bun run build) generates dist/server/wrangler.json from this;
   // `npx wrangler deploy` follows .wrangler/deploy/config.json to it.
   "name": "librarypro-foundation",
-  "compatibility_date": "2026-12-01"
+  "compatibility_date": "2026-12-01",
+  // Step 7.2: one cron, every day 02:30 UTC = 08:00 IST (must match DAILY_CRON in src/lib/cron.ts).
+  // Free plan allows 5 cron triggers per account.
+  "triggers": { "crons": ["30 2 * * *"] },
+  // Step 7.2: the cron sends push chunks to this same Worker (each chunk = its own request, own 10 ms CPU).
+  "services": [{ "binding": "SELF", "service": "librarypro-foundation" }]
 }
