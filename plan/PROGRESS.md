@@ -5,10 +5,10 @@ Rules: see `plan/README.md`. One mini-step per message. Tick ✅, move the point
 ## Current mini-step
 **6.6b** — Save-failure clear error + retry, buttons never freeze (audit the ~54 save buttons in ~40 files: busy state always reset in `finally`, one shared error toast with "Try again"). Spec: `plan/SPEC-v5.md` → Step 6. 6.6 was split on 30 Dec 2026 (too big for one message): **6.6a** offline label ✅, **6.6b** save retry, **6.6c** trim columns.
 
-## ▶ Yahan se shuru karo (last update: 30 Dec 2026, 17:50 IST)
+## ▶ Yahan se shuru karo (last update: 30 Dec 2026, 18:10 IST)
 - **Agla kaam:** mini-step **6.6b** (upar "Current mini-step" dekho). Pehle `plan/README.md`, phir ye file, phir `plan/SPEC-v5.md` → Step 6.
-- **Code kahan hai:** GitHub `main`, last code commit = Step 6.6a (30 Dec 2026, ~17:50 IST).
-- **Checks (30 Dec 17:50):** 69 test files / 460 tests pass (`npx vitest run --maxWorkers=3`), typecheck, build, lint on changed files 0. No migration (SQL tests unchanged).
+- **Code kahan hai:** GitHub `main`, last code commit = Owner fixes 3 (30 Dec 2026, ~18:10 IST).
+- **Checks (30 Dec 18:10):** 70 test files / 467 tests pass (`npx vitest run --maxWorkers=3`), typecheck, build, lint on changed files 0. No migration (SQL tests unchanged).
 - **Aage ka order (ek message = ek mini-step):**
 
 | # | Mini-step | Andaza credits |
@@ -35,6 +35,7 @@ Rules: see `plan/README.md`. One mini-step per message. Tick ✅, move the point
 
 - **6.5 Refresh / 5 min:** har query 5 min fresh (QueryClient default `STALE_MS`), 5 min ke andar screen dobara kholo = koi server call nahi. **Refresh** = header ka gol button (tablet/laptop, `sm` se upar), user menu ka pehla item "Refresh" (har phone par), aur **pull-down** kisi bhi screen ke top par. Refresh sirf **khuli screen** ki lists dobara laata hai (`type: "active"`); band screens ko chhoota bhi nahi. Versioned lists pehle **naya** version call karti hain (3 s shared call bhula diya jaata hai) → kuch nahi badla to phone copy, download nahi. Pull tab hi shuru hota hai jab page bilkul upar ho, ek ungli, koi dialog / sheet / menu khula na ho, aur ungli kisi scrolled box ke andar na ho; sideways swipe pull nahi. Browser ka apna pull-down page reload (poora app dobara download) app khula ho tab band (`overscroll-behavior-y: contain`). Fail = laal toast + "Dobara try karo". **Exceptions** (`NEXT_PROMPT.md` mein wajah): 4 paise wale dialog chhote staleTime par rahe (0 / 30 s), aur 5 min se lambe (10 min, 50 min, 1 ghanta) waise hi rahe.
 
+- **Owner fixes 3 (30 Dec) Logins:** jo password owner / staff ne **khud** rakha, wo kabhi save ya dikhaya nahi jaata (safety) — sirf "Khud badla ✅" + time. Zarurat ho to Super Admin "Badlo" se naya de sakta hai (wo dikhega). Time sirf is fix ke baad wale badlav ka; pehle khud badle logins par sirf purana text. Super Admin ka apna badlav Logins mein nahi aata (list sirf owner / staff). Welcome message ek hi baar, library banate waqt (purani libraries ko nahi); text fixed hai, Super Admin Suchna se delete kar sakta hai.
 - **6.6a Offline label:** browser ka apna online / offline signal (`navigator.onLine` + events) — koi server call ya polling nahi. Kabhi-kabhi Wi-Fi juda hota hai par internet nahi chalta; tab browser "online" hi bolta hai aur bar nahi dikhta (us case mein Refresh ka laal error aata hai, 6.5). "Last updated" = khuli screen ki list jis time aakhri baar server se aayi (ya version check ne phone copy ko sahi bataya); koi list load hi nahi hui to sirf "Offline". Aaj ka time = sirf time, purana din = date + time (IST).
 
 ## Owner ideas (spec mein abhi nahi — owner "haan" bole tab plan mein daalo)
@@ -66,7 +67,8 @@ Rules: see `plan/README.md`. One mini-step per message. Tick ✅, move the point
 | 30 Dec 2026 | 16:30 | `eff8e62` | 6.5 staleTime 5 min everywhere + Refresh button / menu item / pull-to-refresh |
 | 30 Dec 2026 | 16:55 | `a67a96c` | Owner fixes (6.5 ke baad, 6.6 nahi): Refresh button har phone par header mein; Refresh = har page old mark, khuli screen turant load; Students card buttons phone par alag line; Super Admin view: "Viewing … read only" bar header ke saath chipka, Open dashboard par purani lists hatao + version check chalu |
 | 30 Dec 2026 | 17:45 | `f897fbb` | Owner fixes 2 (6.6 nahi): header mein phone par timer chhota ("29d") + buttons 40px → library ka naam dikhe; Students card = Call + ⋮ menu (View / Edit / Move to bin), alag line hata di; tabs ke neeche card ka chadhna fix (Students + Expenses); Subscription → Choose a plan mein har plan ke "Includes" chips (seats, branches, shifts, features) |
-| 30 Dec 2026 | 17:50 | (ye commit) | 6.6 ko 3 hisson mein baanta (6.6a / b / c). 6.6a: header ke neeche "Offline, last updated 4:05 PM" bar |
+| 30 Dec 2026 | 17:50 | `c50e3b4` | 6.6 ko 3 hisson mein baanta (6.6a / b / c). 6.6a: header ke neeche "Offline, last updated 4:05 PM" bar |
+| 30 Dec 2026 | 18:10 | (ye commit) | Owner fixes 3 (6.6b nahi): Super Admin "Mera password badlo" fix (abhi wala + naya password); Logins par "Khud badla / Super Admin ne diya / Owner ne diya" + last update date-time; nayi library ko welcome message; 28–30 Dec ka update approval ke liye Suchna mein |
 
 ## Work in progress
 None.
@@ -77,6 +79,7 @@ None.
 - 5.2: Super Admin → **Income** kholo → "Har mahine library growth" card: graph dikhe, 6 / 12 / All dabao, **Refresh** dabao aur "Last updated" time badle. Phone + dark mode mein dekho. Freeze idea ke liye haan / na batao (upar "Owner ideas").
 - **6.1 — SQL chalana hai (zaroori, 6.2 se pehle):** Supabase → SQL Editor → `supabase/migrations/20261229230000_library_versions.sql` ka poora text paste karke **Run**. Phir ek naya query: `NOTIFY pgrst, 'reload schema';` → Run. Dobara chalane se kuch nahi bigadta. Check (optional): `select public.lp_library_versions('<kisi library ki id>');` Super Admin login wale SQL Editor se nahi chalega (wahan auth.uid() khaali hai) — isliye check app 6.2 mein karega. Test file `supabase/tests/library_versions.test.sql` sirf throwaway database ke liye hai, live par mat chalao.
 - **6.4 — SQL chalana hai:** Supabase → SQL Editor → `supabase/migrations/20261230120000_remove_realtime.sql` ka poora text paste → **Run**, phir `NOTIFY pgrst, 'reload schema';` → Run. Dobara chalane se kuch nahi bigadta. Test file `supabase/tests/remove_realtime.test.sql` sirf throwaway database ke liye.
+- **30 Dec fixes 3 check (phone):** Super Admin → Settings → **Mera password badlo** → abhi wala + naya password → Save → wapas Settings aaye, naye password se login ho. Logins par har card ke neeche chip + "Last update" time. Ek test library banao → owner login → bell mein "Welcome to LibraryPro 🙏". Suchna → **Updates waiting for approval** → "faster app, Refresh & offline label" → edit karo ya Publish / Skip.
 - **30 Dec fixes 2 check (phone):** header mein library ka naam "S.." nahi, zyada dikhe; timer "29d". Students: har card par sirf phone + ⋮ button, ⋮ dabao → View / Edit / Move to bin. Active / Left / Recycle bin ke neeche pehla card chadha hua na ho. Subscription → Choose a plan: Basic / Standard / Pro ke neeche chips (Up to 50 seats, 1 branch(es), 2 shifts, features).
 - **30 Dec fixes check (phone, PWA band karke dobara kholo):** header mein bell ke bagal gol Refresh button dikhe aur dabane par list taaza ho. Owner login → Students: naam / chips poori chaudai mein, aankh / phone / edit / delete neeche alag line mein. Super Admin → koi library → Open dashboard → har page par aur scroll karne par bhi upar "Viewing … read only" bar dikhe, aur library ka data aaye.
 - **6.6a check (phone):** app kholo, ek list (Students) dekho, phir phone ka internet / Wi-Fi band karo → header ke neeche peela bar "Offline hai, aakhri update 5:50 pm" (Hinglish) dikhe. Internet chalu karo → bar apne-aap chala jaaye. Teeno bhasha aur dark mode mein dekh lo.

@@ -22,20 +22,28 @@ function ChangePasswordPage() {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const [ready, setReady] = useState(false);
+  /** false = first sign-in (must pick a password); true = opened from Settings by choice. */
+  const [byChoice, setByChoice] = useState(false);
+  const [home, setHome] = useState<"/admin" | "/app">("/app");
+  const [orgId, setOrgId] = useState<string | null>(null);
+  const [current, setCurrent] = useState("");
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
   const [show, setShow] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  // Only signed-in users who still have to change their password belong here.
+  // Any signed-in user: forced after the first sign-in, or by choice from Settings
+  // (30 Dec fix: Super Admin's "Change my password" used to bounce straight back).
   useEffect(() => {
     let cancelled = false;
     fetchMyProfile()
       .then((p) => {
         if (cancelled) return;
         if (!p) return void navigate({ to: "/login", replace: true });
-        if (!p.must_change_password) return void navigate({ to: homeFor(p), replace: true });
+        setByChoice(!p.must_change_password);
+        setHome(p.role === "super_admin" ? "/admin" : "/app");
+        setOrgId(p.org_id ?? null);
         setReady(true);
       })
       .catch(() => !cancelled && void navigate({ to: "/login", replace: true }));
@@ -46,6 +54,7 @@ function ChangePasswordPage() {
 
   const onSubmit = async (e: FormEvent) => {
     e.preventDefault();
+    if (byChoice && !current) return setError(t("auth.wrongCurrent"));
     if (password.length < 8) return setError(t("auth.passwordTooShort"));
     if (password !== confirm) return setError(t("auth.passwordMismatch"));
     const supabase = getSupabase();
@@ -55,20 +64,45 @@ function ChangePasswordPage() {
     try {
       const { data: auth } = await supabase.auth.getUser();
       if (!auth.user) return void navigate({ to: "/login", replace: true });
+      if (byChoice) {
+        // Check the current password first, so a phone left signed in can't be taken over.
+        const { error: curError } = await supabase.auth.signInWithPassword({
+          email: auth.user.email ?? "",
+          password: current,
+        });
+        if (curError) {
+          return setError(
+            curError.status === 400 ? t("auth.wrongCurrent") : t("auth.networkError"),
+          );
+        }
+      }
       const { error: pwError } = await supabase.auth.updateUser({ password });
       if (pwError) {
         return setError(
           pwError.code === "same_password" ? t("auth.samePassword") : t("auth.passwordRejected"),
         );
       }
-      const { error: flagError } = await supabase
-        .from("profiles")
-        .update({ must_change_password: false })
-        .eq("user_id", auth.user.id);
-      if (flagError) return setError(t("auth.networkError"));
-      // They picked their own password now: forget the one the admin/owner gave.
+      if (!byChoice) {
+        const { error: flagError } = await supabase
+          .from("profiles")
+          .update({ must_change_password: false })
+          .eq("user_id", auth.user.id);
+        if (flagError) return setError(t("auth.networkError"));
+      }
+      // They picked their own password now: forget the one the admin/owner gave,
+      // and note only the time (Super Admin → Logins shows "Changed by them").
       await supabase.from("login_passwords").delete().eq("user_id", auth.user.id);
+      if (orgId) {
+        await supabase.from("audit_log").insert({
+          org_id: orgId,
+          user_id: auth.user.id,
+          action: "password_self_changed",
+          entity: "profiles",
+          entity_id: auth.user.id,
+        });
+      }
       toast(t("auth.passwordChanged"));
+      if (byChoice) return void navigate({ to: home, replace: true });
       const p = await fetchMyProfile();
       void navigate({ to: p ? homeFor(p) : "/login", replace: true });
     } catch {
@@ -103,9 +137,26 @@ function ChangePasswordPage() {
       </div>
       <main className="mx-auto flex w-full max-w-sm flex-1 flex-col justify-center py-8">
         <div className="bg-card shadow-soft rounded-lg p-6">
-          <h1 className="text-2xl font-bold tracking-tight">{t("auth.changeTitle")}</h1>
-          <p className="text-muted-foreground mt-1 text-sm">{t("auth.changeSubtitle")}</p>
+          <h1 className="text-2xl font-bold tracking-tight">
+            {t(byChoice ? "auth.changeMineTitle" : "auth.changeTitle")}
+          </h1>
+          <p className="text-muted-foreground mt-1 text-sm">
+            {t(byChoice ? "auth.changeMineSubtitle" : "auth.changeSubtitle")}
+          </p>
           <form onSubmit={onSubmit} noValidate className="mt-6 grid gap-4">
+            {byChoice ? (
+              <div className="grid gap-2">
+                <Label htmlFor="current-password">{t("auth.currentPassword")}</Label>
+                <Input
+                  id="current-password"
+                  type={show ? "text" : "password"}
+                  autoComplete="current-password"
+                  value={current}
+                  onChange={(e) => setCurrent(e.target.value)}
+                  className={fieldClass}
+                />
+              </div>
+            ) : null}
             <div className="grid gap-2">
               <Label htmlFor="new-password">{t("auth.newPassword")}</Label>
               <div className="relative">
@@ -149,10 +200,14 @@ function ChangePasswordPage() {
           </form>
           <button
             type="button"
-            onClick={() => void signOut().then(() => navigate({ to: "/login", replace: true }))}
+            onClick={() =>
+              byChoice
+                ? void navigate({ to: home, replace: true })
+                : void signOut().then(() => navigate({ to: "/login", replace: true }))
+            }
             className="text-muted-foreground mt-3 flex min-h-11 w-full items-center justify-center rounded-full text-sm font-medium"
           >
-            {t("menu.logout")}
+            {byChoice ? t("auth.back") : t("menu.logout")}
           </button>
         </div>
       </main>

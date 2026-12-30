@@ -44,6 +44,50 @@ export const HIGHLIGHT_TEXT_MAX = 200;
 
 export const RELEASES: Release[] = [
   {
+    id: "2026-12-30-faster-app",
+    date: "2026-12-30",
+    title: "LibraryPro update: faster app, Refresh & offline label",
+    summary: "Lists open faster, use less internet, and you always know how fresh your data is.",
+    highlights: [
+      {
+        type: "improved",
+        emoji: "⚡",
+        title: "Faster lists",
+        text: "Students, fees and other lists are kept on your phone and only download again when something changed.",
+      },
+      {
+        type: "new",
+        emoji: "🔄",
+        title: "Refresh button",
+        text: "Tap the round Refresh button in the header, or pull down at the top of any screen, to get the newest data.",
+      },
+      {
+        type: "new",
+        emoji: "📴",
+        title: "Offline label",
+        text: 'No internet? A bar shows "Offline" with the time your data was last updated.',
+      },
+      {
+        type: "improved",
+        emoji: "📇",
+        title: "Cleaner student cards",
+        text: "Each student card has Call and a ⋮ menu for View, Edit and Move to bin.",
+      },
+      {
+        type: "improved",
+        emoji: "🏷️",
+        title: "Library name in header",
+        text: "Your library name now fits in the header on small phones.",
+      },
+      {
+        type: "improved",
+        emoji: "📦",
+        title: "Plan details",
+        text: "Subscription → Choose a plan shows what each plan includes: seats, branches, shifts and features.",
+      },
+    ],
+  },
+  {
     id: "2026-12-27-owner-tools",
     date: "2026-12-27",
     title: "LibraryPro update: daily dues, waiting list & offline fees",

@@ -3,6 +3,7 @@ import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
 import { generateTempPassword } from "@/lib/owner-credentials";
 import { rememberPassword } from "@/lib/login-passwords";
+import { lastPasswordChange, newestSelfChange, type ChangedBy } from "@/lib/login-history";
 import { serverEnv } from "@/lib/server-env";
 
 export type LoginRow = {
@@ -16,6 +17,9 @@ export type LoginRow = {
   /** Last password the Super Admin / owner gave; null after they set their own. */
   password: string | null;
   passwordSetAt: string | null;
+  /** Last time this login's password changed (given or picked by themselves), and by whom. */
+  lastChangeAt: string | null;
+  lastChangeBy: ChangedBy | null;
   lastSeenAt: string | null;
 };
 
@@ -46,21 +50,40 @@ export const listLogins = createServerFn({ method: "POST" })
   .validator((input: unknown) => z.object({ accessToken: z.string().min(1) }).parse(input))
   .handler(async ({ data }): Promise<{ rows: LoginRow[]; passwordsReady: boolean }> => {
     const { admin } = await superAdmin(data.accessToken);
-    const [profiles, orgs, pw] = await Promise.all([
+    const [profiles, orgs, pw, selfLog] = await Promise.all([
       admin
         .from("profiles")
         .select("user_id, role, org_id, must_change_password, last_seen_at")
         .in("role", ["owner", "staff"]),
       admin.from("organizations").select("id, name, owner_name"),
-      admin.from("login_passwords").select("user_id, password, set_at"),
+      admin.from("login_passwords").select("user_id, password, set_by, set_at"),
+      admin
+        .from("audit_log")
+        .select("entity_id, created_at")
+        .eq("action", "password_self_changed")
+        .order("created_at", { ascending: false })
+        .limit(5000),
     ]);
     if (profiles.error) throw new Error("LP_FAILED");
     const orgName = new Map<string, { name: string; owner: string | null }>();
     for (const o of (orgs.data ?? []) as { id: string; name: string; owner_name: string | null }[])
       orgName.set(o.id, { name: o.name, owner: o.owner_name });
-    const pwBy = new Map<string, { password: string; set_at: string }>();
-    for (const r of (pw.data ?? []) as { user_id: string; password: string; set_at: string }[])
+    const pwBy = new Map<string, { password: string; set_by: string | null; set_at: string }>();
+    for (const r of (pw.data ?? []) as {
+      user_id: string;
+      password: string;
+      set_by: string | null;
+      set_at: string;
+    }[])
       pwBy.set(r.user_id, r);
+    const selfAt = newestSelfChange(
+      (selfLog.data ?? []) as { entity_id: string | null; created_at: string }[],
+    );
+    const ownerIds = new Set(
+      ((profiles.data ?? []) as { user_id: string; role: string }[])
+        .filter((p) => p.role === "owner")
+        .map((p) => p.user_id),
+    );
 
     // auth.users for mobile (email) + name; paged 1000 at a time.
     const users = new Map<string, { email: string | undefined; name: string | undefined }>();
@@ -87,6 +110,12 @@ export const listLogins = createServerFn({ method: "POST" })
       const u = users.get(p.user_id);
       const o = p.org_id ? orgName.get(p.org_id) : undefined;
       const saved = pwBy.get(p.user_id);
+      const last = lastPasswordChange(
+        saved
+          ? { setAt: saved.set_at, byOwner: !!saved.set_by && ownerIds.has(saved.set_by) }
+          : null,
+        selfAt.get(p.user_id) ?? null,
+      );
       return {
         userId: p.user_id,
         role: p.role,
@@ -97,6 +126,8 @@ export const listLogins = createServerFn({ method: "POST" })
         mustChange: p.must_change_password,
         password: saved?.password ?? null,
         passwordSetAt: saved?.set_at ?? null,
+        lastChangeAt: last?.at ?? null,
+        lastChangeBy: last?.by ?? null,
         lastSeenAt: p.last_seen_at,
       };
     });

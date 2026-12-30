@@ -7,6 +7,7 @@ import {
 } from "@/lib/owner-credentials";
 import { serverEnv } from "@/lib/server-env";
 import { rememberPassword } from "@/lib/login-passwords";
+import { welcomeAnnouncement } from "@/lib/welcome-message";
 import { historyPeriod } from "@/lib/income-helpers";
 
 /** Super admin creates a library (organization), its owner login and first branch. */
@@ -139,5 +140,14 @@ export const createOwner = createServerFn({ method: "POST" })
     }
 
     await rememberPassword(admin, userId, password, caller.user.id);
+    // Best effort: a missing welcome note must never undo a new library.
+    try {
+      const { error: wErr } = await admin
+        .from("announcements")
+        .insert(welcomeAnnouncement(orgId as string, data.ownerName, data.libraryName));
+      if (wErr) console.warn("welcome announcement not saved", wErr.message);
+    } catch (err) {
+      console.warn("welcome announcement not saved", err);
+    }
     return { mobile: data.mobile, password, libraryName: data.libraryName, orgId: orgId as string };
   });

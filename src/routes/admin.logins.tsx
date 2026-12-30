@@ -20,7 +20,7 @@ import {
 import { dialogClass } from "@/components/owner/BranchSettingsDialog";
 import { NeedsDbUpdate } from "@/components/settings/MonthStepper";
 import { listLogins, setLoginPassword, type LoginRow } from "@/lib/admin-logins.functions";
-import { formatDate, todayIST } from "@/lib/admin-data";
+import { formatChangeTime } from "@/lib/login-history";
 import { whatsappUrl } from "@/lib/booking-helpers";
 import { ownerErrorCode } from "@/lib/owner-credentials";
 import { getSupabase } from "@/lib/supabase";
@@ -216,11 +216,23 @@ function Page() {
                 </span>
               )}
             </div>
-            {r.passwordSetAt && r.password && (
-              <p className="text-muted-foreground mt-1 px-1 text-[11px]">
-                {t("logins.setOn", {
-                  date: formatDate(todayIST(new Date(r.passwordSetAt)), i18n.language),
-                })}
+            {r.lastChangeAt && r.lastChangeBy && (
+              <p className="mt-2 flex flex-wrap items-center gap-1.5 px-1 text-xs">
+                <span
+                  className={cn(
+                    "rounded-full px-2 py-0.5 font-bold",
+                    r.lastChangeBy === "self"
+                      ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-400"
+                      : "bg-primary/15 text-primary",
+                  )}
+                >
+                  {t(`logins.changedBy.${r.lastChangeBy}`)}
+                </span>
+                <span className="text-muted-foreground">
+                  {t("logins.lastUpdate", {
+                    when: formatChangeTime(r.lastChangeAt, i18n.language),
+                  })}
+                </span>
               </p>
             )}
           </li>
