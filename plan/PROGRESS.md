@@ -3,10 +3,10 @@
 Rules: see `plan/README.md`. One mini-step per message. Tick ✅, move the pointer, save. Credits are **rough estimates** (Lovable charges by work done); write the real number in the table if the owner tells you (More options → Credits used).
 
 ## Current mini-step
-**7.5** — Super Admin daily usage-alert push: first real cron job in `CRON_JOBS` (`src/lib/cron.ts`, 08:00 IST), reads the Step 2 usage numbers on the Worker and pushes the Super Admin's phones only when a meter is near its free limit; measure live CPU per chunk. Spec: `plan/SPEC-v5.md` → Step 7.
+**PEHLE OWNER SE SAWAAL POOCHHO** (neeche "Owner se poochna hai: 7.4c bache hue phones"). Owner ka jawab aane ke baad hi agla kaam chuno: jawab A/B/C → naya mini-step **7.4d** (us option ko banao), phir **7.5**. Jawab D (abhi kuch nahi) → seedha **7.5** — Super Admin daily usage-alert push: first real cron job in `CRON_JOBS` (`src/lib/cron.ts`, 08:00 IST). Spec: `plan/SPEC-v5.md` → Step 7.
 
-## ▶ Yahan se shuru karo (last update: 31 Dec 2026, 00:45 IST)
-- **Agla kaam:** mini-step **7.5** (upar "Current mini-step" dekho). Pehle `plan/README.md`, phir ye file, phir `plan/SPEC-v5.md` → Step 7.
+## ▶ Yahan se shuru karo (last update: 31 Dec 2026, 00:50 IST)
+- **Agla kaam:** pehle owner se **7.4c bache hue phones** wala sawaal poochho (neeche section), phir mini-step **7.5** (upar "Current mini-step" dekho). Pehle `plan/README.md`, phir ye file, phir `plan/SPEC-v5.md` → Step 7.
 - **Code kahan hai:** GitHub `main`, last commit = Step 7.4c (31 Dec 2026, ~00:45 IST): `/app/announcements` par har suchna ke neeche "Students ko bhejo" button (ek baar push).
 - **7.4 ko 3 hisson mein baanta:** 7.4a table + RLS + version ✅, 7.4b owner screen ✅, 7.4c "Send" par push (4-4 ke chunks) + result save ✅.
 - **Checks (31 Dec 00:45):** app 80 files / 543 tests pass (`npx vitest run --maxWorkers=3`), typecheck, build. SQL unchanged (7.4a: 14 / 14).
@@ -97,6 +97,23 @@ Rules: see `plan/README.md`. One mini-step per message. Tick ✅, move the point
 
 ## Work in progress
 Kuch adhoora nahi. (30 Dec ka "7.4 paused" note band: owner ne 31 Dec ko bola "haath se migration likho", 6.1 / 7.1 jaisa. `AGENTS.md` ka Lovable block Lovable Cloud ke liye hai; yahan database owner ka apna Supabase hai aur SQL owner khud chalata hai.)
+
+## Owner se poochna hai: 7.4c bache hue phones (31 Dec 2026, 00:50 IST)
+**Agla AI: kuch bhi code karne se pehle ye poora section owner ko simple Hinglish mein dikhao (situation → sawaal → options → aapki salah) aur poochho "ab kya karna hai?". Owner ka jawab yahan likho, phir hi kaam shuru karo.**
+
+**Situation:** 7.4c mein "Students ko bhejo" ek tap = ek Worker request. Free Worker mein ek request max 50 outside calls kar sakti hai, isliye ek tap mein max ~39 chunks × 4 = **~156 phones**. Isse zyada phones wali library mein baaki phones ko push **nahi jaata** (sirf "X phones reh gaye" dikhta hai), aur wahi suchna dobara bheji bhi nahi ja sakti (ek suchna = ek push). Note: limit **har library ki apni** hai (har owner sirf apni library ke students ko bhejta hai, ek library ki limit doosri ko nahi khaati). Phir bhi 156 se bade library (ya ek student ke 2-3 phones) ke liye ye kami hai. Owner ka kehna (31 Dec): "jo reh gaye unka bhi solution hona chahiye, owner baar baar thode nahi bhejega."
+
+**Sawaal:** bache hue phones tak push kaise pahunchaye?
+
+**Options:**
+- **A. Chain (agli request khud) — salah yahi hai.** Tap wali request pehle ~156 bhejti hai, phir SELF binding se Worker ke apne protected endpoint ko "agla hissa" (announcement id + kahan tak bheja) deti hai; wo request agle ~156 bhejti hai aur phir agle ko. Har request ki apni 50 calls / 10 ms. Owner ko kuch nahi karna, sab phones ko 5-30 second mein mil jaata hai. Koi nayi table nahi; announcement row par sirf `push_sent` badhta rehta hai (shayad ek chhota column "kahan tak" ke liye = chhota SQL). **Check karna:** Cloudflare free plan mein service-binding chain ki depth limit (≈32 hops ≈ 5,000 phones) aur 100,000 requests/day (1,000 phones ≈ 250 chunk requests). Andaza 1.5–2.5 credits.
+- **B. Cron queue.** Announcement par "baaki hai" mark, aur har 5 min wala naya cron bache hue phones bhejta hai. Seedha, par push minute-dar-minute late pahunchta hai, ek aur cron trigger lagta hai (free = 5 per account) aur SQL chahiye. Andaza 2–3 credits.
+- **C. Cloudflare Queues.** Cloudflare ki apni queue service; sabse saaf, par free plan par limit / availability pehle live check karni hogi (shayad paid). Andaza 2–3 credits.
+- **D. Abhi kuch nahi, Step 8 ke baad.** Aaj students ke push phones 0 hain, to ye problem abhi kisi ko nahi lagti. 7.5 pehle karo, A ko Step 8 (student login) ke saath karo. 0 credits abhi.
+
+**Saath mein (kisi bhi option ke saath):** live par chunk CPU naapne ke baad `CHUNK_SIZE` 4 se badha sakte hain (jaise 8) → ek request mein ~2 guna phones.
+
+**Owner ka jawab:** _(abhi baaki — yahan likho)_
 
 ## Owner to-do (things only the owner can do)
 - **7.4c check (deploy ke baad, 1 min):** `/app/announcements` → kisi suchna par **Students ko bhejo** → OK. Toast "Bhej di: 0 phones tak pahunchi" aana chahiye (students ka login Step 8 mein), aur suchna ke neeche "… ko bheji · 0 phones" dikhe; button chala jaaye. Koi SQL nahi.
