@@ -9,6 +9,10 @@ export const STAFF_PERMS = [
   "can_view_expenses",
   "can_view_analytics",
 ] as const;
+/** Only the staff_permissions columns the Staff screen uses (Step 6.6c: no select("*")). */
+// Literal string (not .join) so Supabase can type the rows; the test keeps it in sync with STAFF_PERMS.
+export const STAFF_PERMS_SELECT =
+  "user_id, branch_ids, can_view_seats, can_add_students, can_collect_fees, can_view_expenses, can_view_analytics" as const;
 export type StaffPermKey = (typeof STAFF_PERMS)[number];
 export type StaffPerms = Record<StaffPermKey, boolean>;
 

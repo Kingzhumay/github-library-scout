@@ -4,6 +4,7 @@ import { AwsClient } from "aws4fetch";
 import { READ_URL_TTL, UPLOAD_URL_TTL, r2ObjectUrl } from "@/lib/photo-helpers";
 import {
   STAFF_PERMS,
+  STAFF_PERMS_SELECT,
   createStaffInput,
   generateStaffPassword,
   listStaffInput,
@@ -246,7 +247,7 @@ export const listStaff = createServerFn({ method: "POST" })
     if (ids.length === 0) return [];
     const { data: perms } = await ctx.admin
       .from("staff_permissions")
-      .select("*")
+      .select(STAFF_PERMS_SELECT)
       .in("user_id", ids);
     const byId = new Map((perms ?? []).map((p) => [p.user_id as string, p]));
     const r2 = await r2Config();
