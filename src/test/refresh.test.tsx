@@ -91,6 +91,7 @@ describe("refreshNow", () => {
         fee_plans: 1,
         expenses: 1,
         waitlist: 1,
+        announcements: 1,
       },
       error: null,
     }));

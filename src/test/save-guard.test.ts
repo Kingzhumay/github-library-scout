@@ -138,6 +138,7 @@ describe("Refresh fixes (30 Dec)", () => {
       fee_plans: 0,
       expenses: 0,
       waitlist: 0,
+      announcements: 0,
     };
     const client = { rpc: vi.fn(async () => ({ data: versions, error: null })) };
     const isData = (d: unknown): d is string[] => Array.isArray(d);

@@ -22,6 +22,7 @@ export const ROOTS_FOR_LIST: Record<VersionList, readonly string[]> = {
   fee_plans: ["fee-plans"],
   expenses: ["expenses", "analytics"],
   waitlist: ["waitlist"],
+  announcements: ["library-announcements"],
 };
 
 /** Lists whose version moved. First check (no previous) or odd input → nothing. */

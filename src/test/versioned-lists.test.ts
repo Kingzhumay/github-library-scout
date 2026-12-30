@@ -43,6 +43,7 @@ const ver = (o: Partial<Record<string, number>> = {}) => ({
   fee_plans: 0,
   expenses: 0,
   waitlist: 0,
+  announcements: 0,
   ...o,
 });
 

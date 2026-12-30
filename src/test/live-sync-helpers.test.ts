@@ -19,6 +19,7 @@ const v = (p: Partial<Versions> = {}): Versions => ({
   fee_plans: 1,
   expenses: 1,
   waitlist: 1,
+  announcements: 1,
   ...p,
 });
 

@@ -22,9 +22,18 @@ export const VERSION_LISTS = [
   "fee_plans",
   "expenses",
   "waitlist",
+  "announcements",
 ] as const;
 export type VersionList = (typeof VERSION_LISTS)[number];
 export type Versions = Record<VersionList, number>;
+
+/**
+ * Lists added by a later migration (7.4a: `announcements`). When the server does not send
+ * them yet (SQL not run), the other lists keep their phone copy; this one reads as -1
+ * ("unknown") = never uses or saves a phone copy, always loads from the server.
+ */
+export const LATER_LISTS: readonly VersionList[] = ["announcements"];
+export const UNKNOWN_VERSION = -1;
 
 /** "ok" = version call worked; "missing" = migration not run; "error" = call failed. */
 export type VersionCheck = "ok" | "missing" | "error";
@@ -45,8 +54,13 @@ export function parseVersions(raw: unknown): Versions | null {
   const r = raw as Record<string, unknown>;
   const out = {} as Versions;
   for (const k of VERSION_LISTS) {
-    if (!isVersion(r[k])) return null;
-    out[k] = r[k];
+    if (r[k] === undefined && LATER_LISTS.includes(k)) {
+      out[k] = UNKNOWN_VERSION;
+      continue;
+    }
+    const n = r[k];
+    if (!isVersion(n)) return null;
+    out[k] = n;
   }
   return out;
 }

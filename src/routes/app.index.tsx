@@ -16,6 +16,7 @@ import {
   type LucideIcon,
   ChevronRight,
   Tags,
+  Megaphone,
 } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -210,6 +211,23 @@ function Page() {
           <span className="block font-semibold">{t("priceList.homeTitle")}</span>
           <span className="text-muted-foreground block text-xs break-words">
             {t("priceList.homeHelp")}
+          </span>
+        </span>
+        <ChevronRight className="text-muted-foreground size-5 shrink-0" aria-hidden />
+      </Link>
+
+      {/* Step 7.4b: notices for this library's students. */}
+      <Link
+        to="/app/announcements"
+        className="bg-card shadow-soft hover:bg-muted/60 flex min-h-16 items-center gap-3 rounded-[20px] px-4 py-3 transition-colors"
+      >
+        <span className="bg-primary/10 text-primary flex size-10 shrink-0 items-center justify-center rounded-full">
+          <Megaphone className="size-5" strokeWidth={1.75} aria-hidden />
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="block font-semibold">{t("libAnn.homeTitle")}</span>
+          <span className="text-muted-foreground block text-xs break-words">
+            {t("libAnn.homeHelp")}
           </span>
         </span>
         <ChevronRight className="text-muted-foreground size-5 shrink-0" aria-hidden />

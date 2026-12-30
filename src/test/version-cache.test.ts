@@ -43,6 +43,7 @@ const v = (students: number) => ({
   fee_plans: 0,
   expenses: 0,
   waitlist: 0,
+  announcements: 0,
 });
 
 const page = (n: number): StudentPage => ({

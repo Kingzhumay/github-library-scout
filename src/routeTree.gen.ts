@@ -30,6 +30,7 @@ import { Route as AdminReferralsRouteImport } from './routes/admin.referrals'
 import { Route as AdminSettingsRouteImport } from './routes/admin.settings'
 import { Route as AppIndexRouteImport } from './routes/app.index'
 import { Route as AppAnalyticsRouteImport } from './routes/app.analytics'
+import { Route as AppAnnouncementsRouteImport } from './routes/app.announcements'
 import { Route as AppBackupRouteImport } from './routes/app.backup'
 import { Route as AppExpensesRouteImport } from './routes/app.expenses'
 import { Route as AppFeesRouteImport } from './routes/app.fees'
@@ -148,6 +149,11 @@ const AppAnalyticsRoute = AppAnalyticsRouteImport.update({
   path: '/analytics',
   getParentRoute: () => AppRoute,
 } as any)
+const AppAnnouncementsRoute = AppAnnouncementsRouteImport.update({
+  id: '/announcements',
+  path: '/announcements',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppBackupRoute = AppBackupRouteImport.update({
   id: '/backup',
   path: '/backup',
@@ -229,6 +235,7 @@ export interface FileRoutesByFullPath {
   '/admin/referrals': typeof AdminReferralsRoute
   '/admin/settings': typeof AdminSettingsRoute
   '/app/analytics': typeof AppAnalyticsRoute
+  '/app/announcements': typeof AppAnnouncementsRoute
   '/app/backup': typeof AppBackupRoute
   '/app/expenses': typeof AppExpensesRoute
   '/app/fees': typeof AppFeesRoute
@@ -262,6 +269,7 @@ export interface FileRoutesByTo {
   '/admin/referrals': typeof AdminReferralsRoute
   '/admin/settings': typeof AdminSettingsRoute
   '/app/analytics': typeof AppAnalyticsRoute
+  '/app/announcements': typeof AppAnnouncementsRoute
   '/app/backup': typeof AppBackupRoute
   '/app/expenses': typeof AppExpensesRoute
   '/app/fees': typeof AppFeesRoute
@@ -298,6 +306,7 @@ export interface FileRoutesById {
   '/admin/referrals': typeof AdminReferralsRoute
   '/admin/settings': typeof AdminSettingsRoute
   '/app/analytics': typeof AppAnalyticsRoute
+  '/app/announcements': typeof AppAnnouncementsRoute
   '/app/backup': typeof AppBackupRoute
   '/app/expenses': typeof AppExpensesRoute
   '/app/fees': typeof AppFeesRoute
@@ -335,6 +344,7 @@ export interface FileRouteTypes {
     | '/admin/referrals'
     | '/admin/settings'
     | '/app/analytics'
+    | '/app/announcements'
     | '/app/backup'
     | '/app/expenses'
     | '/app/fees'
@@ -368,6 +378,7 @@ export interface FileRouteTypes {
     | '/admin/referrals'
     | '/admin/settings'
     | '/app/analytics'
+    | '/app/announcements'
     | '/app/backup'
     | '/app/expenses'
     | '/app/fees'
@@ -403,6 +414,7 @@ export interface FileRouteTypes {
     | '/admin/referrals'
     | '/admin/settings'
     | '/app/analytics'
+    | '/app/announcements'
     | '/app/backup'
     | '/app/expenses'
     | '/app/fees'
@@ -579,6 +591,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppAnalyticsRouteImport
       parentRoute: typeof AppRoute
     }
+    '/app/announcements': {
+      id: '/app/announcements'
+      path: '/announcements'
+      fullPath: '/app/announcements'
+      preLoaderRoute: typeof AppAnnouncementsRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/app/backup': {
       id: '/app/backup'
       path: '/backup'
@@ -698,6 +717,7 @@ const AdminRouteWithChildren = AdminRoute._addFileChildren(AdminRouteChildren)
 
 interface AppRouteChildren {
   AppAnalyticsRoute: typeof AppAnalyticsRoute
+  AppAnnouncementsRoute: typeof AppAnnouncementsRoute
   AppBackupRoute: typeof AppBackupRoute
   AppExpensesRoute: typeof AppExpensesRoute
   AppFeesRoute: typeof AppFeesRoute
@@ -715,6 +735,7 @@ interface AppRouteChildren {
 
 const AppRouteChildren: AppRouteChildren = {
   AppAnalyticsRoute: AppAnalyticsRoute,
+  AppAnnouncementsRoute: AppAnnouncementsRoute,
   AppBackupRoute: AppBackupRoute,
   AppExpensesRoute: AppExpensesRoute,
   AppFeesRoute: AppFeesRoute,
