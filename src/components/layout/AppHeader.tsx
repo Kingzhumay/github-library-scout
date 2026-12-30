@@ -187,7 +187,7 @@ export function AppHeader({ role }: { role: Role }) {
           <ExpiryTimer expiry={limits.plan_expiry} className="max-[360px]:px-2" />
         )}
 
-        <RefreshButton className="hidden sm:flex" />
+        <RefreshButton className="max-[380px]:size-10" />
 
         <button
           type="button"

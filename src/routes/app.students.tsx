@@ -277,32 +277,36 @@ function Page() {
           {rows.map((s) => (
             <li
               key={s.id}
-              className="bg-card shadow-soft flex items-center gap-3 rounded-[20px] px-4 py-3"
+              className="bg-card shadow-soft flex flex-col gap-2 rounded-[20px] px-4 py-3 sm:flex-row sm:items-center sm:gap-3"
             >
-              <ViewableAvatar name={s.name} url={photos.data?.[s.id]} student={s} />
-              <button
-                type="button"
-                className="min-w-0 flex-1 cursor-pointer rounded-xl text-left focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
-                onClick={() => setViewing(s)}
-                aria-label={t("x26.student.open", { name: s.name })}
-              >
-                <p className="truncate font-semibold">{s.name}</p>
-                <p className="text-muted-foreground truncate text-xs">
-                  {[
-                    s.target_exam,
-                    t("students.joinedOn", { date: formatDate(s.joined_on, i18n.language) }),
-                  ]
-                    .filter(Boolean)
-                    .join(" · ")}
-                </p>
-                {money.data?.[s.id] && <MoneyChips m={money.data[s.id]!} />}
-                {s.deleted_at && (
-                  <p className="text-destructive text-xs">
-                    {t("students.purgeIn", { days: purgeDaysLeft(s.deleted_at) })}
+              {/* 30 Dec: on phones the buttons go in their own row, so name + chips use the
+                  full card width even when edit / delete show (owner login). */}
+              <div className="flex min-w-0 flex-1 items-center gap-3">
+                <ViewableAvatar name={s.name} url={photos.data?.[s.id]} student={s} />
+                <button
+                  type="button"
+                  className="min-w-0 flex-1 cursor-pointer rounded-xl text-left focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                  onClick={() => setViewing(s)}
+                  aria-label={t("x26.student.open", { name: s.name })}
+                >
+                  <p className="truncate font-semibold">{s.name}</p>
+                  <p className="text-muted-foreground truncate text-xs">
+                    {[
+                      s.target_exam,
+                      t("students.joinedOn", { date: formatDate(s.joined_on, i18n.language) }),
+                    ]
+                      .filter(Boolean)
+                      .join(" · ")}
                   </p>
-                )}
-              </button>
-              <div className="flex shrink-0 gap-1">
+                  {money.data?.[s.id] && <MoneyChips m={money.data[s.id]!} />}
+                  {s.deleted_at && (
+                    <p className="text-destructive text-xs">
+                      {t("students.purgeIn", { days: purgeDaysLeft(s.deleted_at) })}
+                    </p>
+                  )}
+                </button>
+              </div>
+              <div className="border-border/60 flex shrink-0 justify-end gap-1 border-t pt-1 sm:border-t-0 sm:pt-0">
                 <Button
                   variant="ghost"
                   size="icon"

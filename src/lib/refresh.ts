@@ -6,8 +6,9 @@ import { resetSharedVersions } from "@/lib/version-cache";
  *
  * - Every query counts as fresh for 5 minutes (`STALE_MS`, QueryClient default). Reopening a
  *   screen inside that time makes no server call. Exceptions are listed in NEXT_PROMPT.md.
- * - Refresh button / pull-down always loads at once, ignoring the 5 minutes, but ONLY for
- *   what is on screen right now (active queries). Screens that are not open never fetch.
+ * - Refresh button / pull-down always loads at once, ignoring the 5 minutes: what is on
+ *   screen loads now; every other page is marked old and loads fresh when next opened.
+ *   Screens that are not open never fetch in the background.
  * - Versioned lists (Step 6.2/6.3) first make a NEW version call (the 3 s shared call is
  *   dropped), so they download only when something really changed; otherwise phone copy.
  */
@@ -60,7 +61,9 @@ export function refreshNow(queryClient: QueryClient): Promise<boolean> {
   running = (async () => {
     try {
       resetSharedVersions();
-      await queryClient.invalidateQueries({ type: "active" });
+      // 30 Dec owner ask: one tap refreshes every page. All lists are marked old, but only
+      // what is on screen loads now; other pages load fresh the next time they open.
+      await queryClient.invalidateQueries(undefined, { cancelRefetch: false });
       return !queryClient
         .getQueryCache()
         .findAll({ type: "active" })

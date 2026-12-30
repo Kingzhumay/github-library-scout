@@ -60,7 +60,8 @@ Rules: see `plan/README.md`. One mini-step per message. Tick ✅, move the point
 | 30 Dec 2026 | 15:32 | `8507d9c` | 6.2 Phone copy + version check on owner Students |
 | 30 Dec 2026 | 15:55 | `35be140` | 6.3 Phone copy + version check on all other owner/staff lists |
 | 30 Dec 2026 | 16:02 | `81ea24c` | 6.4 Realtime removed; version check on screen open / app return; lock re-check |
-| 30 Dec 2026 | 16:30 | (ye commit) | 6.5 staleTime 5 min everywhere + Refresh button / menu item / pull-to-refresh |
+| 30 Dec 2026 | 16:30 | `eff8e62` | 6.5 staleTime 5 min everywhere + Refresh button / menu item / pull-to-refresh |
+| 30 Dec 2026 | 16:55 | (ye commit) | Owner fixes (6.5 ke baad, 6.6 nahi): Refresh button har phone par header mein; Refresh = har page old mark, khuli screen turant load; Students card buttons phone par alag line; Super Admin view: "Viewing … read only" bar header ke saath chipka, Open dashboard par purani lists hatao + version check chalu |
 
 ## Work in progress
 None.
@@ -71,6 +72,7 @@ None.
 - 5.2: Super Admin → **Income** kholo → "Har mahine library growth" card: graph dikhe, 6 / 12 / All dabao, **Refresh** dabao aur "Last updated" time badle. Phone + dark mode mein dekho. Freeze idea ke liye haan / na batao (upar "Owner ideas").
 - **6.1 — SQL chalana hai (zaroori, 6.2 se pehle):** Supabase → SQL Editor → `supabase/migrations/20261229230000_library_versions.sql` ka poora text paste karke **Run**. Phir ek naya query: `NOTIFY pgrst, 'reload schema';` → Run. Dobara chalane se kuch nahi bigadta. Check (optional): `select public.lp_library_versions('<kisi library ki id>');` Super Admin login wale SQL Editor se nahi chalega (wahan auth.uid() khaali hai) — isliye check app 6.2 mein karega. Test file `supabase/tests/library_versions.test.sql` sirf throwaway database ke liye hai, live par mat chalao.
 - **6.4 — SQL chalana hai:** Supabase → SQL Editor → `supabase/migrations/20261230120000_remove_realtime.sql` ka poora text paste → **Run**, phir `NOTIFY pgrst, 'reload schema';` → Run. Dobara chalane se kuch nahi bigadta. Test file `supabase/tests/remove_realtime.test.sql` sirf throwaway database ke liye.
+- **30 Dec fixes check (phone, PWA band karke dobara kholo):** header mein bell ke bagal gol Refresh button dikhe aur dabane par list taaza ho. Owner login → Students: naam / chips poori chaudai mein, aankh / phone / edit / delete neeche alag line mein. Super Admin → koi library → Open dashboard → har page par aur scroll karne par bhi upar "Viewing … read only" bar dikhe, aur library ka data aaye.
 - **6.5 check (phone):** koi bhi list screen (Students, Fees, Seats…) kholo, sabse upar se ungli neeche kheecho → "Refresh ke liye chhodo" dikhe, chhodo → ghoomta icon, list taaza. User menu (gol button) → **Refresh karo** bhi wahi kare. Laptop par header mein bell ke bagal Refresh button. Kisi dialog ke andar kheechne par refresh **na** ho. Internet band karke Refresh → laal message + "Dobara try karo".
 - **6.4 check:** (1) Owner phone par Students kholo, doosre phone/laptop se ek student add karo, owner phone par Home khol kar wapas Students → naya student dikhe. (2) Lock: expired test library se payment request bhejo, app chhod do, Super Admin verify kare, owner app par wapas aao → lock turant khule + tone + "verified" message.
 - **6.3 check (SQL ke baad):** Home, Seats, Fees, Expenses, Analytics, Messages, Waitlist ek baar kholo, 6 min baad dobara kholo → turant aani chahiye. Ek fee lo / seat badlo / kharcha daalo → wahi screen turant naya number dikhaye.

@@ -67,14 +67,15 @@ function Shell({ role, children }: { role: Role; children: ReactNode }) {
   usePlatformAccent();
   // 27 Dec: fee entries saved while offline go up as soon as the net is back.
   useOutboxSync();
-  // Step 6.4: fresh screens with the version check (no Realtime, no polling). Not while viewing as.
+  // Step 6.4: fresh screens with the version check (no Realtime, no polling). 30 Dec: also
+  // while Super Admin views a library, so the view never shows an old empty list.
   useLiveSync({
     admin,
     orgId: branch?.org_id,
     pathname,
     locked: !admin && !viewAs && limitsReady && !libraryDeleted ? !limits.writable : null,
     pendingCount: admin ? (pendingPayments.data ?? null) : null,
-    enabled: admin || (!!branch && !viewAs && !libraryDeleted),
+    enabled: admin || (!!branch && !libraryDeleted),
   });
   // Step 14B: 30-day recycle-bin purge + owner reminder 10/5/2 days before.
   useAutoPurge(admin || (!!branch && !libraryDeleted));
@@ -152,24 +153,27 @@ function Shell({ role, children }: { role: Role; children: ReactNode }) {
         ) : null}
 
         <div className={admin ? "lg:pl-64" : undefined}>
-          {viewAs && (
-            <div className="bg-primary text-primary-foreground flex flex-wrap items-center justify-center gap-3 px-4 py-2 text-sm">
-              <Eye className="size-4" strokeWidth={1.75} aria-hidden />
-              <span>{t("viewAs.banner", { name: viewAs.name })}</span>
-              <button
-                type="button"
-                className="rounded-full bg-white/20 px-3 py-1 font-semibold"
-                onClick={() => {
-                  stopViewAs();
-                  queryClient.clear();
-                  void navigate({ to: "/admin" });
-                }}
-              >
-                {t("viewAs.exit")}
-              </button>
-            </div>
-          )}
-          <AppHeader role={role} />
+          {/* 30 Dec: "Viewing … read only" bar sticks with the header on every page and scroll. */}
+          <div className="sticky top-0 z-30">
+            {viewAs && (
+              <div className="bg-primary text-primary-foreground flex flex-wrap items-center justify-center gap-3 px-4 py-2 text-sm">
+                <Eye className="size-4" strokeWidth={1.75} aria-hidden />
+                <span>{t("viewAs.banner", { name: viewAs.name })}</span>
+                <button
+                  type="button"
+                  className="rounded-full bg-white/20 px-3 py-1 font-semibold"
+                  onClick={() => {
+                    stopViewAs();
+                    queryClient.clear();
+                    void navigate({ to: "/admin" });
+                  }}
+                >
+                  {t("viewAs.exit")}
+                </button>
+              </div>
+            )}
+            <AppHeader role={role} />
+          </div>
           {/* Step 6.5: pull down at the top of any screen = refresh what is on screen. */}
           {!libraryDeleted && <PullToRefresh />}
           <main

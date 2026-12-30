@@ -775,8 +775,9 @@ function Page() {
                       className="min-h-10 rounded-full"
                       onClick={() => {
                         startViewAs({ id: org.id, name: org.name });
-                        queryClient.removeQueries({ queryKey: ["branches"] });
-                        queryClient.removeQueries({ queryKey: ["my-org"] });
+                        // 30 Dec: drop every list from an earlier view, so this library
+                        // always opens with its own fresh data (never an old empty list).
+                        queryClient.removeQueries({ predicate: (q) => q.queryKey[0] !== "me" });
                         void navigate({ to: "/app" });
                       }}
                     >

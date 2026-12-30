@@ -64,7 +64,7 @@ describe("pull gesture maths", () => {
 });
 
 describe("refreshNow", () => {
-  it("reloads only what is on screen, ignoring the 5 min", async () => {
+  it("reloads what is on screen now and marks every other page old (no download yet)", async () => {
     const qc = client();
     const onScreen = vi.fn(async () => "a");
     const notOpen = vi.fn(async () => "b");
@@ -75,8 +75,8 @@ describe("refreshNow", () => {
     expect(await refreshNow(qc)).toBe(true);
     expect(onScreen).toHaveBeenCalledTimes(2);
     expect(notOpen).toHaveBeenCalledTimes(1);
-    // Closed screen is not marked old either: no extra download when it opens later.
-    expect(qc.getQueryState(["expenses", "b1"])?.isInvalidated).toBe(false);
+    // Closed page: no download now, but marked old so it loads fresh when it opens next.
+    expect(qc.getQueryState(["expenses", "b1"])?.isInvalidated).toBe(true);
     stop();
   });
 
