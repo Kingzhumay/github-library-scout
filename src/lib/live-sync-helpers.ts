@@ -1,71 +1,68 @@
-import type { Tone } from "@/lib/sounds";
+import { VERSION_LISTS, type VersionList, type Versions } from "@/lib/version-cache";
 
 /**
- * 27 Dec: what to refresh (and which tone to play) when a row changes in the database.
- * Pure so it can be tested; src/lib/live-sync.ts does the listening.
+ * Step 6.4: pure rules for keeping screens fresh WITHOUT Supabase Realtime.
+ * `src/lib/live-sync.ts` does the listening (screen open, app return).
  */
-export type Change = {
-  table: string;
-  eventType: "INSERT" | "UPDATE" | "DELETE";
-  new: Record<string, unknown>;
-  old: Record<string, unknown>;
+
+/** Coming back to the app after this long refreshes what is on screen. */
+export const BACK_AFTER_MS = 2 * 60 * 1000;
+
+/**
+ * React Query key roots to refresh when a version list changed. Generous on purpose:
+ * every list in these roots goes through `versioned()`, so a refresh whose own lists did not
+ * change just reuses the shared version call (3 s) and the phone copy — no download.
+ */
+export const ROOTS_FOR_LIST: Record<VersionList, readonly string[]> = {
+  students: ["students", "dues", "analytics", "bookings", "payments"],
+  bookings: ["bookings", "seats", "dues", "analytics", "students", "payments"],
+  payments: ["payments", "dues", "analytics", "students", "refunds"],
+  seats: ["seats", "bookings", "dues"],
+  shifts: ["shifts", "seats", "bookings", "dues"],
+  fee_plans: ["fee-plans"],
+  expenses: ["expenses", "analytics"],
+  waitlist: ["waitlist"],
 };
 
-/** React Query key prefixes to refresh for a change. */
-export function keysFor(table: string, admin: boolean): string[][] {
-  if (admin) {
-    switch (table) {
-      case "organizations":
-        return [["libraries"], ["income"], ["admin-referrals"]];
-      case "payment_requests":
-        return [["payment-requests"], ["libraries"], ["income"]];
-      case "plan_history":
-        return [["income"], ["libraries"]];
-      default:
-        return [["libraries", "activity"]];
-    }
-  }
-  switch (table) {
-    case "organizations":
-      return [["my-org"], ["subscription-org"], ["pay-dialog-org"], ["home"]];
-    case "payment_requests":
-      return [["subscription-pay"], ["payment-requests"], ["my-org"], ["referral-available"]];
-    case "plan_history":
-      return [["my-org"], ["subscription-org"]];
-    case "students":
-      return [["students"], ["home"], ["analytics"], ["dues"]];
-    case "bookings":
-      return [["bookings"], ["seats"], ["home"], ["dues"], ["analytics"], ["students"]];
-    case "payments":
-      return [["payments"], ["home"], ["dues"], ["analytics"], ["bookings"]];
-    case "expenses":
-      return [["expenses"], ["home"], ["analytics"]];
-    case "announcements":
-      return [["announcements"]];
-    case "waitlist":
-      return [["waitlist"]];
-    default:
-      return [];
-  }
+/** Lists whose version moved. First check (no previous) or odd input → nothing. */
+export function changedLists(prev: Versions | null, next: Versions | null): VersionList[] {
+  if (!prev || !next) return [];
+  return VERSION_LISTS.filter((l) => prev[l] !== next[l]);
 }
 
-/** Which tone (if any) a change should ring on this device. */
-export function toneFor(c: Change, admin: boolean): Tone | null {
-  if (admin) {
-    if (c.table === "payment_requests" && c.eventType === "INSERT") return "payment";
-    if (
-      c.table === "payment_requests" &&
-      c.eventType === "UPDATE" &&
-      c.new["status"] === "verified" &&
-      c.old["status"] !== "verified"
-    )
-      return "accepted";
-    if (c.table === "organizations" && c.eventType === "INSERT" && !!c.new["referred_by"])
-      return "referral";
-    return null;
-  }
-  if (c.table === "payments" && c.eventType === "INSERT") return "payment";
-  if (c.table === "payment_requests" && c.eventType === "UPDATE" && c.new["status"] === "verified")
-    return "accepted";
-  return null;
+/** Key roots (unique, stable order) to refresh for the changed lists. */
+export function rootsFor(lists: readonly VersionList[]): string[] {
+  const out: string[] = [];
+  for (const l of lists) for (const r of ROOTS_FOR_LIST[l]) if (!out.includes(r)) out.push(r);
+  return out;
+}
+
+/** Everything the library lock / subscription screens read (not in the version table). */
+export const LOCK_KEYS: readonly (readonly string[])[] = [
+  ["my-org"],
+  ["subscription-org"],
+  ["subscription-pay"],
+  ["pay-dialog-org"],
+  ["referral-available"],
+];
+
+/**
+ * What to refresh when the app becomes visible again.
+ * - away 2+ min → everything on screen (versioned lists cost 1 tiny call + download if changed)
+ * - locked library → its lock rows at once on every return, so the lock opens as soon as the
+ *   owner comes back after paying / after Super Admin verifies.
+ */
+export function onReturn(awayMs: number, locked: boolean): { all: boolean; lock: boolean } {
+  const all = awayMs >= BACK_AFTER_MS;
+  return { all, lock: locked && !all };
+}
+
+/** Library was locked and is now open (plan extended / verified) → "accepted" tone + toast. */
+export function justUnlocked(prev: boolean | null, now: boolean | null): boolean {
+  return prev === true && now === false;
+}
+
+/** Super Admin: pending payment count went up since we last looked → "payment" tone. */
+export function countRose(prev: number | null | undefined, now: number | null | undefined) {
+  return typeof prev === "number" && typeof now === "number" && now > prev;
 }

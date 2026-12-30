@@ -1,128 +1,120 @@
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { getSupabase } from "@/lib/supabase";
-import { keysFor, toneFor, type Change } from "@/lib/live-sync-helpers";
+import { fetchVersions, type Versions } from "@/lib/version-cache";
+import {
+  changedLists,
+  countRose,
+  justUnlocked,
+  LOCK_KEYS,
+  onReturn,
+  rootsFor,
+} from "@/lib/live-sync-helpers";
 import { playTone, unlockSoundsOnFirstTap } from "@/lib/sounds";
 
-const BACK_AFTER_MS = 2 * 60 * 1000;
-const FALLBACK_MS = 2 * 60 * 1000;
-
 /**
- * 27 Dec: keeps every screen fresh without asking the server again and again.
- * - Data stays cached on the phone (fast, few requests).
- * - Supabase Realtime tells us the moment a row changes (another phone, staff, Super Admin);
- *   only the screens that use that table refresh. RLS decides which rows reach this device.
- * - Coming back to the app after 2 min away refreshes what is on screen (fewer repeat fetches
- *   on quick app switches; live updates cover changes in between).
- * - If live updates are not switched on yet (migration pending), the open screen refreshes
- *   every 2 minutes while the app is visible instead.
+ * Step 6.4 (replaces the 27 Dec Realtime version): keeps screens fresh with NO open
+ * connection and NO polling (Realtime has a 200-connection limit on the free plan).
+ * - Screen opens (route change) → one tiny `lp_library_versions` call (shared 3 s with the
+ *   lists on that screen). A list changed → only the screens that read it refresh; those
+ *   refreshes reuse the same call and the phone copy where nothing changed.
+ * - App comes back after 2+ min → everything on screen refreshes (same cheap check).
+ * - Library locked (plan over / waiting for Super Admin) → lock rows refresh on every return
+ *   and screen change, so the lock opens as soon as payment is verified. Tone + toast then.
+ * - Super Admin: pending payment count rising after a refresh → payment tone.
+ * - Pull-to-refresh / Refresh buttons: Step 6.5.
  */
 export function useLiveSync({
   admin,
   orgId,
-  branchId,
+  pathname,
+  locked,
+  pendingCount,
   enabled = true,
 }: {
   admin: boolean;
   orgId?: string | null | undefined;
-  branchId?: string | null | undefined;
+  pathname: string;
+  /** Owner's library is locked (limits loaded and not writable). null = not known yet. */
+  locked: boolean | null;
+  /** Super Admin pending subscription payments (badge). */
+  pendingCount?: number | null | undefined;
   enabled?: boolean;
 }) {
   const queryClient = useQueryClient();
   const { t } = useTranslation();
+  const lastSeen = useRef(new Map<string, Versions>());
+  const lockedRef = useRef(locked);
+  lockedRef.current = locked;
 
   useEffect(() => {
     unlockSoundsOnFirstTap();
   }, []);
 
-  // Refresh what's on screen when the user comes back to the app.
+  const refreshLock = () => {
+    for (const k of LOCK_KEYS) void queryClient.invalidateQueries({ queryKey: [...k] });
+  };
+
+  // Screen opens → "anything changed?" for this library.
+  useEffect(() => {
+    const supabase = getSupabase();
+    if (!enabled || admin || !orgId || !supabase) return;
+    if (lockedRef.current) refreshLock();
+    let stop = false;
+    void fetchVersions(supabase, orgId).then((r) => {
+      if (stop || r.check !== "ok" || !r.versions) return;
+      const prev = lastSeen.current.get(orgId) ?? null;
+      lastSeen.current.set(orgId, r.versions);
+      for (const root of rootsFor(changedLists(prev, r.versions)))
+        void queryClient.invalidateQueries({ queryKey: [root] });
+    });
+    return () => {
+      stop = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [enabled, admin, orgId, pathname, queryClient]);
+
+  // App comes back → refresh what's on screen (2+ min) or just the lock rows (locked).
   useEffect(() => {
     if (!enabled) return;
     let hiddenAt = 0;
     const onVis = () => {
-      if (document.visibilityState === "hidden") hiddenAt = Date.now();
-      else if (hiddenAt && Date.now() - hiddenAt > BACK_AFTER_MS)
-        void queryClient.invalidateQueries({ refetchType: "active" });
+      if (document.visibilityState === "hidden") {
+        hiddenAt = Date.now();
+        return;
+      }
+      if (!hiddenAt) return;
+      const r = onReturn(Date.now() - hiddenAt, !admin && lockedRef.current === true);
+      hiddenAt = 0;
+      if (r.all) void queryClient.invalidateQueries({ refetchType: "active" });
+      else if (r.lock) refreshLock();
     };
     document.addEventListener("visibilitychange", onVis);
     return () => document.removeEventListener("visibilitychange", onVis);
-  }, [enabled, queryClient]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [enabled, admin, queryClient]);
 
+  // Lock opened (Super Admin verified / plan extended) → same tone + toast as before.
+  const prevLocked = useRef<boolean | null>(null);
   useEffect(() => {
-    const supabase = getSupabase();
-    if (!enabled || !supabase || (!admin && !orgId)) return;
-
-    const pending = new Map<string, string[]>();
-    let timer: ReturnType<typeof setTimeout> | null = null;
-    const flush = () => {
-      timer = null;
-      for (const key of pending.values()) void queryClient.invalidateQueries({ queryKey: key });
-      pending.clear();
-    };
-    const onChange = (c: Change) => {
-      for (const k of keysFor(c.table, admin)) pending.set(k.join("|"), k);
-      timer ??= setTimeout(flush, 400);
-      const tone = toneFor(c, admin);
-      if (!tone) return;
-      const id = `${c.table}:${String(c.new["id"] ?? "")}:${tone}`;
-      playTone(tone, id);
-      if (admin && tone === "payment") toast(t("sa27.live.newPayment"));
-      if (tone === "accepted")
-        toast.success(t(admin ? "sa27.live.verified" : "sa27.live.accepted"));
-      if (tone === "referral")
-        toast(t("sa27.live.newReferral", { name: String(c.new["name"] ?? "") }));
-    };
-
-    const subs: { table: string; filter?: string }[] = admin
-      ? [{ table: "organizations" }, { table: "payment_requests" }, { table: "plan_history" }]
-      : [
-          { table: "organizations", filter: `id=eq.${orgId}` },
-          { table: "payment_requests", filter: `org_id=eq.${orgId}` },
-          { table: "plan_history", filter: `org_id=eq.${orgId}` },
-          { table: "announcements" },
-          ...(branchId
-            ? ["students", "bookings", "payments", "expenses", "waitlist"].map((table) => ({
-                table,
-                filter: `branch_id=eq.${branchId}`,
-              }))
-            : []),
-        ];
-
-    let live = false;
-    const channel = supabase.channel(`lp-live-${admin ? "admin" : `${orgId}-${branchId ?? ""}`}`);
-    for (const s of subs) {
-      channel.on(
-        "postgres_changes" as never,
-        { event: "*", schema: "public", table: s.table, ...(s.filter ? { filter: s.filter } : {}) },
-        (payload: {
-          eventType: Change["eventType"];
-          new: Record<string, unknown>;
-          old: Record<string, unknown>;
-        }) =>
-          onChange({
-            table: s.table,
-            eventType: payload.eventType,
-            new: payload.new ?? {},
-            old: payload.old ?? {},
-          }),
-      );
+    if (admin || locked === null) return;
+    if (justUnlocked(prevLocked.current, locked)) {
+      playTone("accepted", `unlock:${orgId ?? ""}:${Date.now()}`);
+      toast.success(t("sa27.live.accepted"));
     }
-    channel.subscribe((status: string) => {
-      live = status === "SUBSCRIBED";
-    });
+    prevLocked.current = locked;
+  }, [admin, locked, orgId, t]);
 
-    // Fallback while live updates aren't available: refresh the open screen every 2 minutes.
-    const poll = setInterval(() => {
-      if (!live && document.visibilityState === "visible")
-        void queryClient.invalidateQueries({ refetchType: "active" });
-    }, FALLBACK_MS);
-
-    return () => {
-      clearInterval(poll);
-      if (timer) clearTimeout(timer);
-      void supabase.removeChannel(channel);
-    };
-  }, [enabled, admin, orgId, branchId, queryClient, t]);
+  // Super Admin: new subscription payment showed up after a refresh.
+  const prevCount = useRef<number | null>(null);
+  useEffect(() => {
+    if (!admin || typeof pendingCount !== "number") return;
+    if (countRose(prevCount.current, pendingCount)) {
+      playTone("payment", `payreq:${pendingCount}:${Date.now()}`);
+      toast(t("sa27.live.newPayment"));
+    }
+    prevCount.current = pendingCount;
+  }, [admin, pendingCount, t]);
 }

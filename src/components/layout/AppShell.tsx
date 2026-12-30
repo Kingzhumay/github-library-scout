@@ -57,7 +57,7 @@ function Shell({ role, children }: { role: Role; children: ReactNode }) {
   const pathname = useLocation({ select: (l) => l.pathname });
   const navigate = useNavigate();
   const admin = role === "admin";
-  const { branch, perms, isOwner, viewAs, limits } = useBranch();
+  const { branch, perms, isOwner, viewAs, limits, limitsReady } = useBranch();
   const libraryDeleted = !admin && !viewAs && limits.deleted;
   const queryClient = useQueryClient();
   const owner = useOwnerActions();
@@ -66,11 +66,13 @@ function Shell({ role, children }: { role: Role; children: ReactNode }) {
   usePlatformAccent();
   // 27 Dec: fee entries saved while offline go up as soon as the net is back.
   useOutboxSync();
-  // 27 Dec: live updates + tones (payment / accepted / referral). Not while viewing as.
+  // Step 6.4: fresh screens with the version check (no Realtime, no polling). Not while viewing as.
   useLiveSync({
     admin,
     orgId: branch?.org_id,
-    branchId: branch?.id,
+    pathname,
+    locked: !admin && !viewAs && limitsReady && !libraryDeleted ? !limits.writable : null,
+    pendingCount: admin ? (pendingPayments.data ?? null) : null,
     enabled: admin || (!!branch && !viewAs && !libraryDeleted),
   });
   // Step 14B: 30-day recycle-bin purge + owner reminder 10/5/2 days before.
