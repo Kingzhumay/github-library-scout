@@ -206,7 +206,7 @@ export function fetchVersions(
   return p;
 }
 
-/** Test helper: forget shared version calls. */
+/** Forget shared version calls: tests, and Refresh / pull-to-refresh (Step 6.5) so it asks again. */
 export function resetSharedVersions(): void {
   shared.clear();
 }

@@ -1,6 +1,14 @@
 import type { Translation } from "./en";
 
 export const hinglish: Translation = {
+  refresh: {
+    button: "Refresh karo",
+    refreshing: "Refresh ho raha hai…",
+    pull: "Refresh ke liye neeche kheecho",
+    release: "Refresh ke liye chhodo",
+    failed: "Refresh nahi hua. Internet check karke dobara try karo.",
+    retry: "Dobara try karo",
+  },
   settingsPage: {
     manage: "Manage",
     account: "Account",

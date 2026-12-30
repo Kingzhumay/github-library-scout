@@ -28,13 +28,14 @@ import { formatDate, todayIST } from "@/lib/admin-data";
 import { formatINR } from "@/lib/booking-helpers";
 import { offerStatus } from "@/lib/offer-helpers";
 import type { Offer } from "@/lib/subscription-pricing";
+import { STALE_MS } from "@/lib/refresh";
 
 /** Running Super Admin offers (RLS only returns live ones to owners) with plan prices. */
 function useRunningOffers(enabled: boolean) {
   return useQuery({
     queryKey: ["offers", "feed"],
     enabled,
-    staleTime: 60 * 1000,
+    staleTime: STALE_MS,
     queryFn: async (): Promise<{ offers: Offer[]; plans: PricedPlan[] }> => {
       const supabase = getSupabase();
       if (!supabase) return { offers: [], plans: [] };

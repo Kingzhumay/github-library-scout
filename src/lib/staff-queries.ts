@@ -11,6 +11,7 @@ import {
 import { compressStudentPhoto } from "@/lib/student-photos";
 import type { StaffPerms } from "@/lib/staff-helpers";
 import { getSupabase } from "@/lib/supabase";
+import { STALE_MS } from "@/lib/refresh";
 
 async function accessToken(): Promise<string> {
   const supabase = getSupabase();
@@ -33,7 +34,7 @@ export function useStaffList(enabled: boolean) {
   return useQuery({
     queryKey: ["staff"],
     enabled,
-    staleTime: 60 * 1000,
+    staleTime: STALE_MS,
     retry: false,
     queryFn: async () => listStaff({ data: { accessToken: await accessToken() } }),
   });

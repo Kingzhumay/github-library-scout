@@ -59,6 +59,7 @@ import { isMissingColumn, isMissingFunction } from "@/lib/db-errors";
 import { getSupabase } from "@/lib/supabase";
 import { cn } from "@/lib/utils";
 import { ReceivingButton } from "@/components/admin/ReceivingButton";
+import { STALE_MS } from "@/lib/refresh";
 
 export const Route = createFileRoute("/admin/payments")({
   head: () => ({
@@ -99,7 +100,7 @@ function Page() {
 
   const list = useQuery({
     queryKey: ["payment-requests", "list", tab, page],
-    staleTime: 60 * 1000,
+    staleTime: STALE_MS,
     queryFn: async (): Promise<ListResult> => {
       const supabase = getSupabase();
       if (!supabase) return { ready: false, rows: [], total: 0 };

@@ -1,6 +1,14 @@
 import type { Translation } from "./en";
 
 export const hi: Translation = {
+  refresh: {
+    button: "रीफ़्रेश करें",
+    refreshing: "रीफ़्रेश हो रहा है…",
+    pull: "रीफ़्रेश के लिए नीचे खींचें",
+    release: "रीफ़्रेश के लिए छोड़ें",
+    failed: "रीफ़्रेश नहीं हो पाया। इंटरनेट देखें और फिर से कोशिश करें।",
+    retry: "फिर से कोशिश करें",
+  },
   settingsPage: {
     manage: "प्रबंधन",
     account: "खाता",

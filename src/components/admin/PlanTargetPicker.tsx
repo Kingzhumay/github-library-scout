@@ -3,6 +3,7 @@ import { Check } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { cn } from "@/lib/utils";
 import { getSupabase } from "@/lib/supabase";
+import { STALE_MS } from "@/lib/refresh";
 
 type PlanChip = { id: string; name: string; active: boolean };
 
@@ -10,7 +11,7 @@ type PlanChip = { id: string; name: string; active: boolean };
 export function usePlanChips() {
   return useQuery({
     queryKey: ["plans", "target-chips"],
-    staleTime: 60 * 1000,
+    staleTime: STALE_MS,
     queryFn: async (): Promise<PlanChip[]> => {
       const supabase = getSupabase();
       if (!supabase) return [];

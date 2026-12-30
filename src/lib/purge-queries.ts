@@ -14,6 +14,7 @@ import {
 } from "@/lib/purge-helpers";
 import { purgeDueStudents } from "@/lib/purge-students.functions";
 import { getSupabase } from "@/lib/supabase";
+import { STALE_MS } from "@/lib/refresh";
 
 /** Runs the 30-day recycle-bin purge once a day per phone and login (Step 14B). */
 export function useAutoPurge(enabled: boolean) {
@@ -54,7 +55,7 @@ export function usePurgeReminder(orgId: string | undefined, enabled: boolean) {
   const q = useQuery({
     queryKey: ["purge-reminder", orgId],
     enabled: enabled && !!orgId,
-    staleTime: 60 * 1000,
+    staleTime: STALE_MS,
     queryFn: async (): Promise<{ deleted_at: string | null }[]> => {
       const supabase = getSupabase();
       if (!supabase) return [];

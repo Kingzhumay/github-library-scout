@@ -1,4 +1,12 @@
 export const en = {
+  refresh: {
+    button: "Refresh",
+    refreshing: "Refreshing…",
+    pull: "Pull down to refresh",
+    release: "Let go to refresh",
+    failed: "Couldn't refresh. Check the internet and try again.",
+    retry: "Try again",
+  },
   settingsPage: {
     manage: "Manage",
     account: "Account",

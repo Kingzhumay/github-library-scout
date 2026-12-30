@@ -852,6 +852,7 @@ function useBookingBalance(bookingId: string | undefined) {
   return useQuery({
     queryKey: ["dues", "booking", bookingId],
     enabled: !!bookingId,
+    // Step 6.5 exception: money dialog, balance must be exact before Mark as left. 1 booking, only while open.
     staleTime: 0,
     queryFn: async (): Promise<BalanceRow | null> => {
       const supabase = getSupabase();

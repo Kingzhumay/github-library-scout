@@ -4,6 +4,7 @@ import type { PaymentMode } from "@/lib/booking-helpers";
 import { getSupabase } from "@/lib/supabase";
 import { versioned } from "@/lib/versioned-query";
 import { isReadyRows } from "@/lib/version-cache";
+import { STALE_MS } from "@/lib/refresh";
 
 export type RefundRow = {
   id: string;
@@ -21,7 +22,7 @@ export function useRefunds(branchId: string | undefined, from: string, enabled =
   return useQuery({
     queryKey: ["refunds", branchId, from],
     enabled: !!branchId && enabled,
-    staleTime: 60 * 1000,
+    staleTime: STALE_MS,
     queryFn: (): Promise<{ ready: boolean; rows: RefundRow[] }> =>
       versioned({
         branchId: branchId!,

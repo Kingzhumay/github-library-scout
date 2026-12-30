@@ -21,6 +21,7 @@ import {
 import { isMissingReferral } from "@/lib/subscription-pricing";
 import { getSupabase } from "@/lib/supabase";
 import { cn } from "@/lib/utils";
+import { STALE_MS } from "@/lib/refresh";
 
 export const Route = createFileRoute("/app/referrals")({
   head: () => ({
@@ -81,7 +82,7 @@ function Page() {
   const q = useQuery({
     queryKey: ["my-referrals", orgId, !!viewAs],
     enabled: !!orgId && isOwner && role !== "staff",
-    staleTime: 60 * 1000,
+    staleTime: STALE_MS,
     queryFn: async (): Promise<RefData> => {
       const empty: RefData = { ready: false, code: null, rows: [], available: 0 };
       const supabase = getSupabase();

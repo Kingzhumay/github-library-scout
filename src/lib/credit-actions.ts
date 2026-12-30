@@ -19,6 +19,7 @@ export function useStudentBookings(studentId: string | undefined, enabled = true
   return useQuery({
     queryKey: ["dues", "student-all", studentId],
     enabled: !!studentId && enabled,
+    // Step 6.5 exception: money dialog (credit / refund), 1 student, only while open.
     staleTime: 30 * 1000,
     queryFn: async (): Promise<BalanceRow[]> => {
       const supabase = getSupabase();

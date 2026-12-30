@@ -22,6 +22,7 @@ import {
   type RenewalOrg,
 } from "@/lib/library-insights";
 import { getSupabase } from "@/lib/supabase";
+import { STALE_MS } from "@/lib/refresh";
 
 const COLS = "id, name, owner_name, phone, plan_expiry, plan:plans(name, price)";
 
@@ -30,7 +31,7 @@ function useExpected(month: { start: string; end: string }, enabled: boolean) {
   return useQuery({
     queryKey: ["libraries", "expected-renewals", month.start],
     enabled,
-    staleTime: 60 * 1000,
+    staleTime: STALE_MS,
     queryFn: async () => {
       const supabase = getSupabase();
       if (!supabase) return expectedRenewals([], new Map());

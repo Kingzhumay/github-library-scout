@@ -38,6 +38,7 @@ function useRecentBookings(branchId: string | undefined, enabled: boolean) {
   return useQuery({
     queryKey: ["dues", branchId, "recent-entries"],
     enabled: !!branchId && enabled,
+    // Step 6.5 exception: versioned, so reopening costs only the ~0.3 KB version call.
     staleTime: 0,
     queryFn: (): Promise<Entry[]> =>
       versioned({
@@ -102,6 +103,7 @@ function useRecentPayments(branchId: string | undefined, enabled: boolean) {
   return useQuery({
     queryKey: ["payments", branchId, "recent-fix"],
     enabled: !!branchId && enabled,
+    // Step 6.5 exception: versioned, so reopening costs only the ~0.3 KB version call.
     staleTime: 0,
     queryFn: (): Promise<RecentPay[]> =>
       versioned({

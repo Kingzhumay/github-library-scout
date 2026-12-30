@@ -46,6 +46,7 @@ import {
 } from "@/lib/subscription-pricing";
 import { getSupabase } from "@/lib/supabase";
 import { cn } from "@/lib/utils";
+import { STALE_MS } from "@/lib/refresh";
 
 export const Route = createFileRoute("/app/subscription")({
   head: () => ({
@@ -108,7 +109,7 @@ function Page() {
   const org = useQuery({
     queryKey: ["subscription-org", orgId],
     enabled: !!orgId,
-    staleTime: 60 * 1000,
+    staleTime: STALE_MS,
     queryFn: async (): Promise<OrgInfo | null> => {
       const supabase = getSupabase();
       if (!supabase) return null;
@@ -141,7 +142,7 @@ function Page() {
   const pay = useQuery({
     queryKey: ["subscription-pay", orgId],
     enabled: !!orgId && isOwner,
-    staleTime: 60 * 1000,
+    staleTime: STALE_MS,
     queryFn: async (): Promise<PayData> => {
       const supabase = getSupabase();
       if (!supabase) return { ready: false, offers: [], requests: [] };
@@ -178,7 +179,7 @@ function Page() {
   const referral = useQuery({
     queryKey: ["referral-available", orgId],
     enabled: !!orgId && isOwner && !!pay.data?.ready,
-    staleTime: 60 * 1000,
+    staleTime: STALE_MS,
     queryFn: async (): Promise<number> => {
       const supabase = getSupabase();
       if (!supabase) return 0;

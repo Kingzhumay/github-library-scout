@@ -15,6 +15,7 @@ import {
   type VersionCheck,
 } from "@/lib/version-cache";
 import { versioned } from "@/lib/versioned-query";
+import { STALE_MS } from "@/lib/refresh";
 
 export type StudentView = StudentStatus | "bin";
 
@@ -114,7 +115,7 @@ export function useStudentMoney(branchId: string | undefined, ids: string[]) {
   return useQuery({
     queryKey: ["dues", "student-money", branchId, key],
     enabled: !!branchId && key.length > 0,
-    staleTime: 60 * 1000,
+    staleTime: STALE_MS,
     queryFn: (): Promise<Record<string, StudentMoney>> =>
       versioned({
         branchId: branchId!,

@@ -4,13 +4,14 @@ import { getSupabase } from "@/lib/supabase";
 import { versioned } from "@/lib/versioned-query";
 import { isRows } from "@/lib/version-cache";
 import { todayIST } from "@/lib/admin-data";
+import { STALE_MS } from "@/lib/refresh";
 
 /** All active students of the branch with their current booking, for WhatsApp messages. */
 export function useMessageRecipients(branchId: string | undefined) {
   return useQuery({
     queryKey: ["dues", "message-recipients", branchId],
     enabled: !!branchId,
-    staleTime: 60 * 1000,
+    staleTime: STALE_MS,
     queryFn: (): Promise<Recipient[]> =>
       versioned({
         branchId: branchId!,

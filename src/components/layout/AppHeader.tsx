@@ -20,6 +20,7 @@ import {
   Volume2,
   VolumeX,
   Receipt,
+  RefreshCw,
   Settings,
   Sun,
   User,
@@ -52,6 +53,8 @@ import { AnnouncementsSheet, useUnreadAnnouncements } from "./AnnouncementsSheet
 import { HelpDialog } from "@/components/owner/HelpDialog";
 import { useInstallAction } from "./InstallApp";
 import { usePurgeReminder } from "@/lib/purge-queries";
+import { RefreshButton } from "./RefreshControls";
+import { useRefreshNow } from "@/lib/use-refresh-now";
 
 const MENU = [
   { key: "menu.analytics", icon: BarChart3 },
@@ -113,6 +116,8 @@ export function AppHeader({ role }: { role: Role }) {
   const [feedOpen, setFeedOpen] = useState(false);
   const [helpOpen, setHelpOpen] = useState(false);
   const install = useInstallAction();
+  // Step 6.5: load what is on screen again now (phones also have pull-down).
+  const refresh = useRefreshNow();
   const openFeed = () =>
     role === "admin" ? void navigate({ to: "/admin/announce" }) : setFeedOpen(true);
 
@@ -182,6 +187,8 @@ export function AppHeader({ role }: { role: Role }) {
           <ExpiryTimer expiry={limits.plan_expiry} className="max-[360px]:px-2" />
         )}
 
+        <RefreshButton className="hidden sm:flex" />
+
         <button
           type="button"
           aria-label={t("header.notifications", { count: unread })}
@@ -208,6 +215,18 @@ export function AppHeader({ role }: { role: Role }) {
             sideOffset={8}
             className="shadow-pill w-60 rounded-lg border-0 p-2"
           >
+            <DropdownMenuItem
+              className={itemClass}
+              disabled={refresh.busy}
+              onSelect={() => void refresh.run()}
+            >
+              <RefreshCw
+                className={cn("size-5", refresh.busy && "animate-spin")}
+                strokeWidth={1.75}
+                aria-hidden
+              />
+              {refresh.busy ? t("refresh.refreshing") : t("refresh.button")}
+            </DropdownMenuItem>
             {menu.map((m) => (
               <DropdownMenuItem
                 key={m.key}

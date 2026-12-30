@@ -11,7 +11,8 @@ import { getSupabase } from "@/lib/supabase";
 import { versioned } from "@/lib/versioned-query";
 import { isNum, isRows, isRowsPage } from "@/lib/version-cache";
 
-const STALE = 60 * 1000;
+// Step 6.5: 5 min like every list (was 1 min). Refresh / pull-down loads at once.
+const STALE = 5 * 60 * 1000;
 
 export function useActiveStudentCount(branchId: string | undefined) {
   return useQuery({

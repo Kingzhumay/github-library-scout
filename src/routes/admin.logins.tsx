@@ -25,6 +25,7 @@ import { whatsappUrl } from "@/lib/booking-helpers";
 import { ownerErrorCode } from "@/lib/owner-credentials";
 import { getSupabase } from "@/lib/supabase";
 import { cn } from "@/lib/utils";
+import { STALE_MS } from "@/lib/refresh";
 
 export const Route = createFileRoute("/admin/logins")({
   head: () => ({
@@ -60,7 +61,7 @@ function Page() {
   const [editing, setEditing] = useState<LoginRow | null>(null);
   const q = useQuery({
     queryKey: ["admin-logins"],
-    staleTime: 30 * 1000,
+    staleTime: STALE_MS,
     queryFn: async () => callList({ data: { accessToken: await token() } }),
   });
 

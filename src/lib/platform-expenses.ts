@@ -2,6 +2,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { getSupabase } from "@/lib/supabase";
 import { isMissingTable } from "@/lib/backup";
 import type { ExpenseValues } from "@/components/settings/ExpenseFormDialog";
+import { STALE_MS } from "@/lib/refresh";
 
 /** Super Admin's own business costs (table `platform_expenses`). */
 export const PLATFORM_EXPENSE_CATEGORIES = [
@@ -28,7 +29,7 @@ export function usePlatformExpenses(enabled = true) {
   return useQuery({
     queryKey: ["platform-expenses"],
     enabled,
-    staleTime: 60 * 1000,
+    staleTime: STALE_MS,
     retry: (n, err) => !(err instanceof NeedsMigration) && n < 2,
     queryFn: async (): Promise<PlatformExpense[]> => {
       const supabase = getSupabase();

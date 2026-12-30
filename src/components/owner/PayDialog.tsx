@@ -37,6 +37,7 @@ import {
 } from "@/lib/subscription-pricing";
 import { getSupabase } from "@/lib/supabase";
 import { cn } from "@/lib/utils";
+import { STALE_MS } from "@/lib/refresh";
 
 type PlanOption = { id: string; name: string; price: number };
 
@@ -88,7 +89,7 @@ export function AdminPayDialog({
   const current = useQuery({
     queryKey: ["pay-dialog-org", orgId],
     enabled: open && !!orgId,
-    staleTime: 60 * 1000,
+    staleTime: STALE_MS,
     queryFn: async () => {
       const supabase = getSupabase();
       if (!supabase) return null;
@@ -103,7 +104,7 @@ export function AdminPayDialog({
   const offers = useQuery({
     queryKey: ["pay-dialog-offers"],
     enabled: open && canSubmit,
-    staleTime: 60 * 1000,
+    staleTime: STALE_MS,
     queryFn: async (): Promise<{ ready: boolean; offers: Offer[] }> => {
       const supabase = getSupabase();
       if (!supabase) return { ready: false, offers: [] };
@@ -122,7 +123,7 @@ export function AdminPayDialog({
   const referral = useQuery({
     queryKey: ["referral-available", orgId],
     enabled: open && canSubmit && !!orgId && !!offers.data?.ready,
-    staleTime: 60 * 1000,
+    staleTime: STALE_MS,
     queryFn: async (): Promise<number> => {
       const supabase = getSupabase();
       if (!supabase) return 0;

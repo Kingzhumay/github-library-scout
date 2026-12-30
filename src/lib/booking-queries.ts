@@ -224,6 +224,7 @@ export function useStudentBalances(studentId: string | undefined) {
   return useQuery({
     queryKey: ["dues", "student", studentId],
     enabled: !!studentId,
+    // Step 6.5 exception: payment dialog dues must be right before taking money. 1 student, only while open.
     staleTime: 30 * 1000,
     queryFn: async (): Promise<BalanceRow[]> => {
       const supabase = getSupabase();
