@@ -3077,6 +3077,7 @@ export const en = {
       "Notifications are blocked for this app. Allow them in the browser or phone settings (Site settings → Notifications), then come back.",
     err: {
       notSetUp: "Notifications are not set up yet. The Super Admin must add the keys first.",
+      tooMany: "Too many tries. Wait a minute and try again.",
       dbMissing:
         "Database update needed: run supabase/migrations/20261230230000_push_subscriptions.sql in Supabase, then: NOTIFY pgrst, 'reload schema';",
       failed: "Could not do that. Check the internet and try again.",

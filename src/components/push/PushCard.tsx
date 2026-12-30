@@ -103,7 +103,8 @@ export function PushCard() {
       if (m.includes("LP_NO_SUBSCRIPTION")) {
         setState("off");
         toast.error(t("push.err.gone"));
-      } else if (m.includes("LP_PUSH_NOT_SET_UP")) toast.error(t("push.err.notSetUp"));
+      } else if (m.includes("LP_RATE_LIMITED")) toast.error(t("push.err.tooMany"));
+      else if (m.includes("LP_PUSH_NOT_SET_UP")) toast.error(t("push.err.notSetUp"));
       else if (m.includes("LP_PUSH_DB_MISSING")) toast.error(t("push.err.dbMissing"));
       else toast.error(t("push.err.failed"));
     } finally {

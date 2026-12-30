@@ -5,6 +5,7 @@ import { tokenUserId } from "@/lib/daily-report";
 import { serverEnv } from "@/lib/server-env";
 import { readVapidKeys } from "@/lib/push-keys";
 import { deliverPush, type PushResult, type VapidKeys } from "@/lib/web-push";
+import { assertAllowed, checkRateLimit } from "@/lib/rate-limit";
 
 /**
  * Step 7.1 — push from the Worker. VAPID keys are Worker secrets:
@@ -56,6 +57,8 @@ export const sendTestPush = createServerFn({ method: "POST" })
     if (!keys) throw new Error("LP_PUSH_NOT_SET_UP");
     const uid = tokenUserId(data.accessToken);
     if (!uid) throw new Error("LP_UNAUTHORIZED");
+    // Step 7.3: max ~10 test pushes per minute per login (each one is an outside call).
+    assertAllowed(await checkRateLimit("RL_USER", "test-push", uid));
     const db = createClient(url, anon, {
       auth: { persistSession: false, autoRefreshToken: false },
       global: { headers: { Authorization: `Bearer ${data.accessToken}` } },

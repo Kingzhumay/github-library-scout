@@ -3049,6 +3049,7 @@ export const hi: Translation = {
       "इस ऐप के लिए सूचनाएँ बंद (ब्लॉक) हैं। ब्राउज़र या फ़ोन की सेटिंग में (Site settings → Notifications) इजाज़त दें, फिर वापस आएँ।",
     err: {
       notSetUp: "सूचनाएँ अभी सेट नहीं हैं। पहले Super Admin को keys डालनी होंगी।",
+      tooMany: "बहुत बार कोशिश हो गई। एक मिनट रुकें, फिर कोशिश करें।",
       dbMissing:
         "डेटाबेस अपडेट चाहिए: Supabase में supabase/migrations/20261230230000_push_subscriptions.sql चलाएँ, फिर: NOTIFY pgrst, 'reload schema';",
       failed: "नहीं हो पाया। इंटरनेट देखें और फिर कोशिश करें।",

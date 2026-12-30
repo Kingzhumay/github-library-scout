@@ -3085,6 +3085,7 @@ export const hinglish: Translation = {
       "Is app ke notifications block hain. Browser ya phone settings mein (Site settings → Notifications) allow karo, phir wapas aao.",
     err: {
       notSetUp: "Notifications abhi set nahi hain. Pehle Super Admin ko keys daalni hongi.",
+      tooMany: "Bahut baar try ho gaya. Ek minute ruko, phir try karo.",
       dbMissing:
         "Database update chahiye: Supabase mein supabase/migrations/20261230230000_push_subscriptions.sql chalao, phir: NOTIFY pgrst, 'reload schema';",
       failed: "Nahi ho paaya. Internet check karo aur dobara try karo.",

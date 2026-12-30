@@ -7,5 +7,14 @@
   // Free plan allows 5 cron triggers per account.
   "triggers": { "crons": ["30 2 * * *"] },
   // Step 7.2: the cron sends push chunks to this same Worker (each chunk = its own request, own 10 ms CPU).
-  "services": [{ "binding": "SELF", "service": "librarypro-foundation" }]
+  "services": [{ "binding": "SELF", "service": "librarypro-foundation" }],
+  // Step 7.3: rate-limit counters (Workers Rate Limiting binding: free, approximate, per location,
+  // window 10 or 60 s). Must match RATE_LIMITS in src/lib/rate-limit.ts. namespace_id = unique per account.
+  "ratelimits": [
+    { "name": "RL_IP", "namespace_id": "7301", "simple": { "limit": 30, "period": 60 } },
+    { "name": "RL_PHONE", "namespace_id": "7302", "simple": { "limit": 5, "period": 60 } },
+    { "name": "RL_USER", "namespace_id": "7303", "simple": { "limit": 10, "period": 60 } }
+  ],
+  // Step 7.3: keep Workers Logs on (else every deploy turns the dashboard toggle off) — needed to see [lp-cron] lines.
+  "observability": { "logs": { "enabled": true } }
 }
