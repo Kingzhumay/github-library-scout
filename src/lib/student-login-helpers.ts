@@ -9,9 +9,26 @@ import { normalizePhone } from "@/lib/student-helpers";
 export const PIN_RE = /^\d{6}$/;
 export const isValidPin = (pin: string) => PIN_RE.test(pin);
 
-/** Basic lock until 8.3 adds the 5 → 15 → 30 → 60 min steps. */
+/**
+ * Step 8.3 — PIN lock gets longer each time (like a phone lock).
+ * 5th wrong PIN → 5 min, 6th → 15 min, 7th → 30 min, 8th and later → 1 hour each.
+ * The count is kept server-side (`student_logins.pin_fail_count`) and only goes back
+ * to 0 on a right PIN or an owner PIN reset, so waiting out a lock never resets it.
+ */
 export const PIN_MAX_TRIES = 5;
-export const PIN_LOCK_MS = 5 * 60 * 1000;
+const MIN = 60 * 1000;
+export const PIN_LOCK_STEPS_MS = [5 * MIN, 15 * MIN, 30 * MIN, 60 * MIN] as const;
+/** First lock length (kept for older imports). */
+export const PIN_LOCK_MS = PIN_LOCK_STEPS_MS[0];
+/** Database check allows 0–1000; stop counting there (the lock stays 1 hour). */
+export const PIN_FAIL_COUNT_MAX = 1000;
+
+/** Lock length after the given total wrong-PIN count (0 = no lock yet). */
+export function pinLockMs(failCount: number): number {
+  if (failCount < PIN_MAX_TRIES) return 0;
+  const step = Math.min(failCount - PIN_MAX_TRIES, PIN_LOCK_STEPS_MS.length - 1);
+  return PIN_LOCK_STEPS_MS[step]!;
+}
 
 /** Each student login is its own Supabase user; the email is never shown or typed. */
 export const studentAuthEmail = (studentId: string) => `st-${studentId}@students.librarypro.app`;
@@ -103,11 +120,7 @@ export type LoginDecision =
  * Who is logging in. Names are only revealed for students whose PIN matched,
  * so typing someone's phone number alone never shows a name.
  */
-export function decideLogin(
-  cands: LoginCandidate[],
-  now: number,
-  chosen?: string,
-): LoginDecision {
+export function decideLogin(cands: LoginCandidate[], now: number, chosen?: string): LoginDecision {
   const isLocked = (c: LoginCandidate) => !!c.lockedUntil && Date.parse(c.lockedUntil) > now;
   const open = cands.filter((c) => !isLocked(c));
   const ok = open.filter((c) => c.pinOk);
@@ -127,11 +140,26 @@ export function decideLogin(
   };
 }
 
-/** New fail count + lock end after a wrong PIN (basic 5-try / 5-min lock; 8.3 escalates). */
-export function afterWrongPin(failCount: number, now: number): { failCount: number; lockedUntil: string | null } {
-  const next = failCount + 1;
-  return {
-    failCount: next,
-    lockedUntil: next >= PIN_MAX_TRIES ? new Date(now + PIN_LOCK_MS).toISOString() : null,
-  };
+/** New fail count + lock end after a wrong PIN (8.3: 5 → 15 → 30 → 60 min). */
+export function afterWrongPin(
+  failCount: number,
+  now: number,
+): { failCount: number; lockedUntil: string | null } {
+  const safe = Number.isFinite(failCount) && failCount > 0 ? Math.floor(failCount) : 0;
+  const next = Math.min(safe + 1, PIN_FAIL_COUNT_MAX);
+  const ms = pinLockMs(next);
+  return { failCount: next, lockedUntil: ms > 0 ? new Date(now + ms).toISOString() : null };
+}
+
+/**
+ * After a wrong PIN: if every login of this phone is now locked, the earliest lock end
+ * (so the screen starts the countdown at once instead of after one more try).
+ */
+export function lockAfterWrong(
+  cands: { lockedUntil: string | null }[],
+  now: number,
+): string | null {
+  const locks = cands.map((c) => c.lockedUntil);
+  if (locks.length === 0 || locks.some((l) => !l || Date.parse(l) <= now)) return null;
+  return (locks as string[]).sort()[0]!;
 }

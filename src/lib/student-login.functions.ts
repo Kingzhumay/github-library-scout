@@ -4,6 +4,7 @@ import { serverEnv } from "@/lib/server-env";
 import {
   afterWrongPin,
   decideLogin,
+  lockAfterWrong,
   generatePin,
   sameHex,
   setStudentPinInput,
@@ -62,7 +63,8 @@ async function assertCanManage(admin: SupabaseClient, accessToken: string, stude
     deleted_at: string | null;
     branch: { org_id: string } | null;
   } | null;
-  if (!row || row.deleted_at || row.branch?.org_id !== profile.org_id) throw new Error("LP_NOT_FOUND");
+  if (!row || row.deleted_at || row.branch?.org_id !== profile.org_id)
+    throw new Error("LP_NOT_FOUND");
 
   if (profile.role === "staff") {
     const { data: perm } = await admin
@@ -139,7 +141,9 @@ export const setStudentPin = createServerFn({ method: "POST" })
       pin_fail_count: 0,
       pin_locked_until: null,
     };
-    const { error: lErr } = await e.admin.from("student_logins").upsert(row, { onConflict: "student_id" });
+    const { error: lErr } = await e.admin
+      .from("student_logins")
+      .upsert(row, { onConflict: "student_id" });
     if (lErr) {
       if (created) await e.admin.auth.admin.deleteUser(userId);
       throw new Error("LP_FAILED");
@@ -188,7 +192,10 @@ export const studentLogin = createServerFn({ method: "POST" })
     const { data: logins } = await e.admin
       .from("student_logins")
       .select("student_id, user_id, pin_check, pin_fail_count, pin_locked_until")
-      .in("student_id", live.map((s) => s.id))
+      .in(
+        "student_id",
+        live.map((s) => s.id),
+      )
       .not("user_id", "is", null)
       .not("pin_check", "is", null);
     const byId = new Map((logins ?? []).map((l) => [l.student_id as string, l]));
@@ -214,21 +221,34 @@ export const studentLogin = createServerFn({ method: "POST" })
     const open = cands.filter((c) => !c.lockedUntil || Date.parse(c.lockedUntil) <= now);
 
     // Right PIN → its count back to 0. Only when NO open login matched is it a wrong PIN:
-    // then +1 (lock after 5) on each open login of this phone. A sibling's daily login
+    // then +1 (lock 5 → 15 → 30 → 60 min, 8.3) on each open login of this phone. A sibling's daily login
     // never counts against the other sibling.
     const anyOk = open.some((c) => c.pinOk);
+    const after = new Map<string, string | null>();
     for (const c of open) {
       if (anyOk && !c.pinOk) continue;
-      const patch = c.pinOk
-        ? { pin_fail_count: 0, pin_locked_until: null }
-        : (({ failCount, lockedUntil }) => ({ pin_fail_count: failCount, pin_locked_until: lockedUntil }))(
-            afterWrongPin(c.failCount, now),
-          );
+      const wrong = c.pinOk ? null : afterWrongPin(c.failCount, now);
+      if (wrong) after.set(c.studentId, wrong.lockedUntil);
+      const patch = wrong
+        ? { pin_fail_count: wrong.failCount, pin_locked_until: wrong.lockedUntil }
+        : { pin_fail_count: 0, pin_locked_until: null };
       if (c.pinOk && c.failCount === 0 && !c.lockedUntil) continue;
       await e.admin.from("student_logins").update(patch).eq("student_id", c.studentId);
     }
 
-    if (decision.kind === "none") throw new Error("LP_BAD_LOGIN");
+    if (decision.kind === "none") {
+      // 8.3: this wrong PIN started a lock on every login of this phone → countdown now.
+      if (!anyOk && after.size > 0) {
+        const until = lockAfterWrong(
+          cands.map((c) => ({
+            lockedUntil: after.has(c.studentId) ? after.get(c.studentId)! : c.lockedUntil,
+          })),
+          now,
+        );
+        if (until) return { kind: "locked", until };
+      }
+      throw new Error("LP_BAD_LOGIN");
+    }
     if (decision.kind !== "ok") return decision;
 
     const anon = createClient(e.url, e.anonKey, {
