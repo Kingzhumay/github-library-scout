@@ -3205,6 +3205,16 @@ export const en = {
       "LP_FAILED": "Something went wrong. Try again."
     }
   },
+  sa74f: {
+    "none": "Saved. No library owner has notifications on yet, so no phone push went out.",
+    "sent": "Push sent to owners: {{sent}} / {{total}} phones ({{failed}} failed).",
+    "err": {
+      "notSetUp": "Saved, but phone push is not set up yet (notification keys).",
+      "tooMany": "Saved. Push not sent: too many sends in a minute, try again shortly.",
+      "expired": "Saved. Push not sent: this announcement is expired or not published.",
+      "failed": "Saved, but the push to owners failed."
+    }
+  },
 };
 
 export type Translation = typeof en;

@@ -4,6 +4,7 @@ import { Eye, Loader2, Megaphone, Pencil, Pin, Plus, Rocket, Trash2 } from "luci
 import { cn } from "@/lib/utils";
 import { useEffect, useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
+import { usePushToOwners } from "@/lib/use-push-to-owners";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -398,6 +399,7 @@ function NewAnnouncementDialog({
   const [preview, setPreview] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const pushToOwners = usePushToOwners();
 
   useEffect(() => {
     if (!open) return;
@@ -438,7 +440,11 @@ function NewAnnouncementDialog({
         ...(banner ? { banner } : {}),
         ...(planIds.length ? { plan_ids: planIds } : {}),
       };
-      let { error: err } = await supabase.from("announcements").insert(full);
+      let { data: saved, error: err } = await supabase
+        .from("announcements")
+        .insert(full)
+        .select("id")
+        .maybeSingle();
       if (planIds.length > 0 && noUpdateColumns(err)) {
         setBusy(false);
         return setError(t("upd.needsDb"));
@@ -447,13 +453,19 @@ function NewAnnouncementDialog({
       if (banner && noBannerColumn(err)) {
         // 23514 = the 18:00 migration that allows new designs is not run yet.
         const oldCheck = err?.code === "23514";
-        ({ error: err } = await supabase.from("announcements").insert(row));
+        ({ data: saved, error: err } = await supabase
+          .from("announcements")
+          .insert(row)
+          .select("id")
+          .maybeSingle());
         if (!err) toast(t(oldCheck ? "bnr.needsDb" : "sa27.banner.noColumn"));
       }
       setBusy(false);
       if (err) return setError(t("announce.saveFailed"));
       await queryClient.invalidateQueries({ queryKey: ["announcements"] });
       toast.success(t("announce.sentToast"));
+      // Owners ke phones par push (background; fail ho to sirf ek toast, suchna save ho chuki).
+      if (saved?.id) void pushToOwners(saved.id as string);
       onOpenChange(false);
     } catch (err) {
       showSaveError(err, () => void save(e));

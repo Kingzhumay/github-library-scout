@@ -3213,4 +3213,14 @@ export const hinglish: Translation = {
       "LP_FAILED": "Kuch gadbad hui. Dobara try karo."
     }
   },
+  sa74f: {
+    "none": "Save ho gaya. Abhi kisi library owner ne notifications on nahi kiye, isliye phone par push nahi gaya.",
+    "sent": "Owners ko push gaya: {{sent}} / {{total}} phones ({{failed}} fail).",
+    "err": {
+      "notSetUp": "Save ho gaya, par phone push abhi set nahi hai (notification keys).",
+      "tooMany": "Save ho gaya. Push nahi gaya: ek minute mein bahut baar bheja, thodi der baad.",
+      "expired": "Save ho gaya. Push nahi gaya: suchna khatam ho chuki hai ya publish nahi hai.",
+      "failed": "Save ho gaya, par owners ko push fail hua."
+    }
+  },
 };

@@ -40,6 +40,7 @@ import {
   type Release,
 } from "@/lib/release-notes";
 import { getSupabase } from "@/lib/supabase";
+import { usePushToOwners } from "@/lib/use-push-to-owners";
 import { cn } from "@/lib/utils";
 
 /** What the dialog works on: a release from code (no row yet), a saved row, or a blank update. */
@@ -115,6 +116,7 @@ export function UpdateDialog({
   updatesReady: boolean;
 }) {
   const { t } = useTranslation();
+  const pushToOwners = usePushToOwners();
   const queryClient = useQueryClient();
   const open = !!source;
   const [title, setTitle] = useState("");
@@ -205,7 +207,11 @@ export function UpdateDialog({
               : fields,
           )
           .eq("id", row.id)
-      : await supabase.from("announcements").insert({ ...fields, release_id: release?.id ?? null });
+      : await supabase
+          .from("announcements")
+          .insert({ ...fields, release_id: release?.id ?? null })
+          .select("id")
+          .maybeSingle();
     setBusy(null);
     if (res.error) {
       if (res.error.code === "23505") {
@@ -213,6 +219,11 @@ export function UpdateDialog({
         return setError(t("upd.alreadyHandled"));
       }
       return setError(t("announce.saveFailed"));
+    }
+    // Pehli baar publish (naya ya draft → published) = owners ke phones par push. Edit par nahi.
+    if (status === "published" && !isPublished) {
+      const id = row?.id ?? (res.data as { id?: string } | null)?.id ?? null;
+      if (id) void pushToOwners(id);
     }
     await done(
       status === "draft"
