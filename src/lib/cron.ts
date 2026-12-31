@@ -75,7 +75,10 @@ export type CronJob = {
   cleanup?: (goneIds: string[]) => Promise<void>;
 };
 
-/** Registered jobs. Empty in 7.2 on purpose: 7.4 (announcements) and 7.5 (usage alert) add here. */
+/**
+ * Pure-job registry (stays empty). Jobs that need the Worker / Supabase (7.5 usage alert) are
+ * registered in cron-worker.ts → WORKER_JOBS so this file stays free of server imports.
+ */
 export const CRON_JOBS: CronJob[] = [];
 
 export function splitChunks<T>(items: readonly T[], size = CHUNK_SIZE): T[][] {

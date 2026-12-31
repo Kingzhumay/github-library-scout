@@ -9,6 +9,10 @@ import {
   type RunSummary,
 } from "@/lib/cron";
 import { readVapidKeys } from "@/lib/push-keys";
+import { usageAlertJob } from "@/lib/usage-alert-job.server";
+
+/** Jobs the real Worker cron runs (7.5: Super Admin usage alert). Tests pass their own. */
+export const WORKER_JOBS: CronJob[] = [usageAlertJob];
 
 /** Step 7.2 — Worker glue for the cron (`scheduled`) event. Server-only. */
 
@@ -54,7 +58,7 @@ export async function scheduledHandler(
   const summary = await runCron({
     cron: controller.cron,
     scheduledTime: controller.scheduledTime,
-    jobs,
+    jobs: jobs ?? WORKER_JOBS,
     send: selfSender(env.SELF, await cronKey(keys.privateKey)),
   });
   console.log(`[lp-cron] ${controller.cron}: ${JSON.stringify(summary)}`);

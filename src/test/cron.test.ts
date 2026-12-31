@@ -50,7 +50,7 @@ describe("cron chunks (Step 7.2)", () => {
     expect(splitChunks([1, 2], 0)).toEqual([[1], [2]]);
   });
 
-  it("cron string matches wrangler.jsonc, SELF binding present, no jobs yet", () => {
+  it("cron string matches wrangler.jsonc, SELF binding present, pure registry empty (Worker jobs in cron-worker)", () => {
     const w = readFileSync("wrangler.jsonc", "utf8");
     expect(w).toContain(`"${DAILY_CRON}"`);
     expect(w).toMatch(/"binding":\s*"SELF",\s*"service":\s*"librarypro-foundation"/);
