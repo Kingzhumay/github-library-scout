@@ -112,8 +112,9 @@ set local role authenticated;
 select pg_temp.act_as('00000000-0000-0000-0000-000000000084');
 select pg_temp.check(not public.can_access_branch('20000000-0000-0000-0000-000000000081'), 'student has no branch access');
 select pg_temp.check(not public.has_flag('can_add_students'), 'student has no staff flag');
-select pg_temp.check((select count(*) from public.students) = 0, 'student reads no students rows yet (8.1b adds own row)');
-select pg_temp.check((select count(*) from public.payments) = 0 and (select count(*) from public.bookings) = 0, 'student reads no bookings / payments');
+-- 8.1b (student_rls) adds the student's own row; here: only their own, never the sibling's
+select pg_temp.check((select count(*) from public.students) = (select count(*) from public.students where id = '30000000-0000-0000-0000-000000000081'), 'student reads only own students row (8.1b)');
+select pg_temp.check((select count(*) from public.payments) = 0 and (select count(*) from public.bookings) = 0, 'student reads no bookings / payments (none of their own here)');
 select pg_temp.check(pg_temp.err($q$update public.profiles set role = 'owner' where user_id = '00000000-0000-0000-0000-000000000084'$q$) like 'LP_PROFILE_LOCKED%', 'student cannot make self owner');
 reset role;
 
