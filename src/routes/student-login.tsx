@@ -10,6 +10,8 @@ import { Label } from "@/components/ui/label";
 import { fetchMyProfile, signOut } from "@/lib/auth";
 import { getSupabase, isSupabaseConfigured } from "@/lib/supabase";
 import { studentLogin, type StudentLoginResult } from "@/lib/student-login.functions";
+import { getDeviceKey } from "@/lib/student-device";
+import { formatDateTimeIST } from "@/lib/income-helpers";
 import { digitsOnly, studentErrorCode, timeLeft } from "@/lib/student-pin-share";
 
 export const Route = createFileRoute("/student-login")({
@@ -18,7 +20,10 @@ export const Route = createFileRoute("/student-login")({
       { title: "Student login | LibraryPro" },
       { name: "description", content: "Students sign in with phone number and 6-digit PIN." },
       { property: "og:title", content: "Student login | LibraryPro" },
-      { property: "og:description", content: "Students sign in with phone number and 6-digit PIN." },
+      {
+        property: "og:description",
+        content: "Students sign in with phone number and 6-digit PIN.",
+      },
     ],
   }),
   component: StudentLoginPage,
@@ -33,7 +38,7 @@ type Choice = Extract<StudentLoginResult, { kind: "choose" }>["options"];
 
 /** Step 8.2b — phone + PIN → Worker (`studentLogin`) → session saved in this browser. */
 function StudentLoginPage() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const login = useServerFn(studentLogin);
   const [phone, setPhone] = useState("");
   const [pin, setPin] = useState("");
@@ -42,6 +47,7 @@ function StudentLoginPage() {
   const [lockedUntil, setLockedUntil] = useState<string | null>(null);
   const [choices, setChoices] = useState<Choice | null>(null);
   const [signedIn, setSignedIn] = useState(false);
+  const [moved, setMoved] = useState(false);
   const [, tick] = useState(0);
 
   useEffect(() => {
@@ -65,9 +71,18 @@ function StudentLoginPage() {
     if (pin.length !== 6) return setError(t("x82.login.badPin"));
     setBusy(true);
     try {
-      const res = await login({ data: { phone, pin, studentId } });
+      const deviceKey = await getDeviceKey();
+      const res = await login({ data: { phone, pin, studentId, deviceKey } });
       if (res.kind === "choose") return setChoices(res.options);
       if (res.kind === "locked") return setLockedUntil(res.until);
+      if (res.kind === "phoneFull") {
+        setChoices(null);
+        return setError(t("x84.phoneFull", { count: res.count }));
+      }
+      if (res.kind === "needOwner") {
+        setChoices(null);
+        return setError(t("x84.needOwner", { date: formatDateTimeIST(res.nextAt, i18n.language) }));
+      }
       const sb = getSupabase();
       if (!sb) throw new Error("LP_NOT_CONFIGURED");
       const { error: sErr } = await sb.auth.setSession({
@@ -77,6 +92,7 @@ function StudentLoginPage() {
       if (sErr) throw new Error("LP_FAILED");
       setChoices(null);
       setPin("");
+      setMoved(res.moved);
       setSignedIn(true);
     } catch (err) {
       setError(t(`x82.err.${studentErrorCode(err)}`));
@@ -102,6 +118,7 @@ function StudentLoginPage() {
             <div className="grid gap-4 text-center">
               <h1 className="text-2xl font-bold tracking-tight">{t("x82.login.doneTitle")}</h1>
               <p className="text-muted-foreground text-sm">{t("x82.login.doneBody")}</p>
+              {moved && <p className="text-sm font-medium">{t("x84.moved")}</p>}
               <button
                 type="button"
                 className="bg-muted min-h-12 rounded-full font-medium"
@@ -128,7 +145,11 @@ function StudentLoginPage() {
                   <span className="text-muted-foreground block text-xs">{c.library}</span>
                 </button>
               ))}
-              <button type="button" className="text-muted-foreground text-sm" onClick={() => setChoices(null)}>
+              <button
+                type="button"
+                className="text-muted-foreground text-sm"
+                onClick={() => setChoices(null)}
+              >
                 {t("x82.login.back")}
               </button>
             </div>
@@ -172,8 +193,14 @@ function StudentLoginPage() {
                     {error}
                   </p>
                 ) : null}
-                <button type="submit" disabled={busy || !!lockedUntil || !isSupabaseConfigured} className={btnClass}>
-                  {busy ? <Loader2 className="size-5 animate-spin" strokeWidth={1.75} aria-hidden /> : null}
+                <button
+                  type="submit"
+                  disabled={busy || !!lockedUntil || !isSupabaseConfigured}
+                  className={btnClass}
+                >
+                  {busy ? (
+                    <Loader2 className="size-5 animate-spin" strokeWidth={1.75} aria-hidden />
+                  ) : null}
                   {t("x82.login.submit")}
                 </button>
                 <p className="text-muted-foreground text-center text-xs">{t("x82.login.help")}</p>

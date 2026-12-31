@@ -38,10 +38,14 @@ const phoneField = z
   .transform((v) => normalizePhone(v))
   .refine((v): v is string => typeof v === "string" && v.length === 10, "phone");
 
+/** 8.4b — the phone's random device key (32 random bytes, base64url). Never stored on the server. */
+export const DEVICE_KEY_RE = /^[A-Za-z0-9_-]{43}$/;
+
 export const studentLoginInput = z.object({
   phone: phoneField,
   pin: z.string().regex(PIN_RE),
   studentId: z.string().uuid().optional(),
+  deviceKey: z.string().regex(DEVICE_KEY_RE),
 });
 
 export const setStudentPinInput = z.object({
@@ -162,4 +166,46 @@ export function lockAfterWrong(
   const locks = cands.map((c) => c.lockedUntil);
   if (locks.length === 0 || locks.some((l) => !l || Date.parse(l) <= now)) return null;
   return (locks as string[]).sort()[0]!;
+}
+
+/* ------------------------------------------------------------------ */
+/* Step 8.4b — one student, one phone (family phone allowed).          */
+/* ------------------------------------------------------------------ */
+
+/** Self move to a new phone: once per 30 days. A second move inside 30 days → owner "Reset phone". */
+export const PHONE_MOVE_GAP_MS = 30 * 24 * 60 * 60 * 1000;
+
+/** Worker saves only this: SHA-256 hex of the device key (64 chars, matches the 8.4a check). */
+export async function deviceHash(deviceKey: string): Promise<string> {
+  const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(deviceKey));
+  return hex(buf);
+}
+
+export type PhoneStep =
+  /** Already this phone. */
+  | { kind: "same" }
+  /** No phone yet (first login, or after the owner's Reset phone) → bind, no move counted. */
+  | { kind: "bind" }
+  /** Another phone was bound → move here, old phone logged out. */
+  | { kind: "move" }
+  /** Moved already within 30 days → only the owner can reset. `nextAt` = when a self move works again. */
+  | { kind: "needOwner"; nextAt: string };
+
+export function decidePhone(
+  o: { storedHash: string | null; newHash: string; movedAt: string | null },
+  now: number,
+): PhoneStep {
+  if (!o.storedHash) return { kind: "bind" };
+  if (sameHex(o.storedHash, o.newHash)) return { kind: "same" };
+  const last = o.movedAt ? Date.parse(o.movedAt) : NaN;
+  if (Number.isFinite(last) && now - last < PHONE_MOVE_GAP_MS)
+    return { kind: "needOwner", nextAt: new Date(last + PHONE_MOVE_GAP_MS).toISOString() };
+  return { kind: "move" };
+}
+
+/** `LP_PHONE_FULL: this phone already has 2 student(s) …` (8.4a trigger) → 2; not that error → null. */
+export function phoneFullCount(message: string | null | undefined): number | null {
+  const m = /LP_PHONE_FULL\D*(\d+)/.exec(message ?? "");
+  if (m) return Number(m[1]);
+  return (message ?? "").includes("LP_PHONE_FULL") ? 0 : null;
 }

@@ -3215,6 +3215,11 @@ export const en = {
       "failed": "Saved, but the push to owners failed."
     }
   },
+  x84: {
+    "phoneFull": "This phone already has {{count}} students of this library. Log in from your own phone, or ask the library owner.",
+    "needOwner": "You already moved to a new phone in the last 30 days. Ask the library owner to tap \"Reset phone\", or try again after {{date}}.",
+    "moved": "This is now your login phone. Your old phone has been logged out."
+  },
 };
 
 export type Translation = typeof en;

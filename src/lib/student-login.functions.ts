@@ -4,6 +4,9 @@ import { serverEnv } from "@/lib/server-env";
 import {
   afterWrongPin,
   decideLogin,
+  decidePhone,
+  deviceHash,
+  phoneFullCount,
   lockAfterWrong,
   generatePin,
   sameHex,
@@ -163,9 +166,15 @@ export type StudentLoginResult =
       kind: "ok";
       studentId: string;
       session: { access_token: string; refresh_token: string; expires_at: number | null };
+      /** 8.4b: moved to this phone just now (old phone logged out). */
+      moved: boolean;
     }
   | { kind: "choose"; options: { studentId: string; name: string; library: string }[] }
-  | { kind: "locked"; until: string };
+  | { kind: "locked"; until: string }
+  /** 8.4b: this phone already has `count` students of the library (owner setting 1–3). */
+  | { kind: "phoneFull"; count: number }
+  /** 8.4b: moved phone within 30 days → owner "Reset phone". `nextAt` = self move works again. */
+  | { kind: "needOwner"; nextAt: string };
 
 /**
  * Phone + PIN → Supabase session. Wrong phone and wrong PIN give the same error
@@ -251,6 +260,46 @@ export const studentLogin = createServerFn({ method: "POST" })
     }
     if (decision.kind !== "ok") return decision;
 
+    // 8.4b — phone check (only after a right PIN; a wrong PIN never touches the phone).
+    const { data: lr } = await e.admin
+      .from("student_logins")
+      .select("device_hash, phone_moved_at, session_version")
+      .eq("student_id", decision.studentId)
+      .maybeSingle();
+    if (!lr) throw new Error("LP_FAILED");
+    const hash = await deviceHash(data.deviceKey);
+    const step = decidePhone(
+      {
+        storedHash: (lr.device_hash as string | null) ?? null,
+        newHash: hash,
+        movedAt: (lr.phone_moved_at as string | null) ?? null,
+      },
+      now,
+    );
+    if (step.kind === "needOwner") return step;
+    if (step.kind !== "same") {
+      const at = new Date(now).toISOString();
+      const patch =
+        step.kind === "bind"
+          ? { device_hash: hash }
+          : {
+              device_hash: hash,
+              phone_moved_at: at,
+              phone_changed_at: at,
+              // Old phone's login stops working at once (every Worker action checks this).
+              session_version: Number(lr.session_version ?? 0) + 1,
+            };
+      const { error: bErr } = await e.admin
+        .from("student_logins")
+        .update(patch)
+        .eq("student_id", decision.studentId);
+      if (bErr) {
+        const full = phoneFullCount(bErr.message);
+        if (full !== null) return { kind: "phoneFull", count: full };
+        throw new Error("LP_FAILED");
+      }
+    }
+
     const anon = createClient(e.url, e.anonKey, {
       auth: { persistSession: false, autoRefreshToken: false },
     });
@@ -259,8 +308,13 @@ export const studentLogin = createServerFn({ method: "POST" })
       password: await studentAuthPassword(e.pepper, decision.studentId, data.pin),
     });
     if (error || !signed.session) throw new Error("LP_FAILED");
+    if (step.kind === "move") {
+      // Sign out every other session of this student (the old phone), keep this one.
+      await e.admin.auth.admin.signOut(signed.session.access_token, "others").catch(() => {});
+    }
     return {
       kind: "ok",
+      moved: step.kind === "move",
       studentId: decision.studentId,
       session: {
         access_token: signed.session.access_token,

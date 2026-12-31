@@ -3223,4 +3223,9 @@ export const hinglish: Translation = {
       "failed": "Save ho gaya, par owners ko push fail hua."
     }
   },
+  x84: {
+    "phoneFull": "Is phone par is library ke pehle se {{count}} students hain. Apne phone se login karo, ya library owner se poocho.",
+    "needOwner": "Aap pichhle 30 din mein pehle hi naye phone par ja chuke ho. Library owner se \"Reset phone\" karwao, ya {{date}} ke baad dobara try karo.",
+    "moved": "Ab yahi aapka login phone hai. Purana phone logout ho gaya."
+  },
 };
