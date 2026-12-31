@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { APP_VERSION, MAKER } from "@/lib/app-info";
+import { setIconBadge } from "@/lib/app-badge";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import {
@@ -110,9 +111,16 @@ export function AppHeader({ role }: { role: Role }) {
   const soon = (label: string) => toast(label, { description: t("common.comingSoon") });
   const branchName = branch?.name ?? t("auth.loading");
   const orgId = role === "owner" ? branch?.org_id : undefined;
-  const { unread: unreadNews } = useUnreadAnnouncements(orgId);
+  const { unread: unreadNews, query: newsQuery } = useUnreadAnnouncements(orgId);
   const purge = usePurgeReminder(orgId, role === "owner" && isOwner);
   const unread = unreadNews + (purge.reminder && !purge.dismissed ? 1 : 0);
+  // Unread badge (31 Dec 2026): the app icon shows the same number as the bell. Only once the
+  // list is loaded (never a false 0 while loading); no extra call, it reuses the bell's data.
+  // Super Admin / no library: opening the app counts as seen, so the icon clears.
+  const badgeReady = !orgId || newsQuery.isSuccess;
+  useEffect(() => {
+    if (badgeReady) void setIconBadge(unread);
+  }, [badgeReady, unread]);
   const [feedOpen, setFeedOpen] = useState(false);
   const [helpOpen, setHelpOpen] = useState(false);
   const install = useInstallAction();

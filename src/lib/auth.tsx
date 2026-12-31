@@ -6,6 +6,7 @@ import { getSupabase } from "@/lib/supabase";
 import { clearVersionCache } from "@/lib/version-cache";
 import { forgetPushOnLogout } from "@/lib/push-client";
 import { forgetBranchOrgs } from "@/lib/versioned-query";
+import { clearIconBadge } from "@/lib/app-badge";
 
 export type AppRole = "super_admin" | "owner" | "staff";
 export type Profile = { role: AppRole; org_id: string | null; must_change_password: boolean };
@@ -37,6 +38,8 @@ export async function signOut() {
   // Step 6.2: phone copies of lists never outlive the login.
   clearVersionCache();
   forgetBranchOrgs();
+  // Unread badge: the next login on this phone starts with a clean app icon.
+  await clearIconBadge();
   await getSupabase()?.auth.signOut();
 }
 
