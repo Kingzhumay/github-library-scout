@@ -1,0 +1,251 @@
+import { createServerFn } from "@tanstack/react-start";
+import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+import { serverEnv } from "@/lib/server-env";
+import {
+  afterWrongPin,
+  decideLogin,
+  generatePin,
+  sameHex,
+  setStudentPinInput,
+  studentAuthEmail,
+  studentAuthPassword,
+  studentLoginInput,
+  studentPinCheck,
+  type LoginCandidate,
+} from "@/lib/student-login-helpers";
+
+/**
+ * Step 8.2a — student login on the Worker. Secrets (Worker only, never in the browser):
+ * STUDENT_PIN_PEPPER (Supabase password HMAC), STUDENT_PIN_CHECK_KEY (pin_check HMAC).
+ */
+
+const todayIST = () => new Date(Date.now() + 330 * 60 * 1000).toISOString().slice(0, 10);
+
+async function env() {
+  const url =
+    (import.meta.env["VITE_SUPABASE_URL"] as string | undefined) ??
+    (await serverEnv("VITE_SUPABASE_URL"));
+  const anonKey =
+    (import.meta.env["VITE_SUPABASE_PUBLISHABLE_KEY"] as string | undefined) ??
+    (await serverEnv("VITE_SUPABASE_PUBLISHABLE_KEY"));
+  const [serviceKey, pepper, checkKey] = await Promise.all([
+    serverEnv("SUPABASE_SERVICE_ROLE_KEY"),
+    serverEnv("STUDENT_PIN_PEPPER"),
+    serverEnv("STUDENT_PIN_CHECK_KEY"),
+  ]);
+  if (!url || !anonKey || !serviceKey || !pepper || !checkKey) throw new Error("LP_NOT_CONFIGURED");
+  const admin = createClient(url, serviceKey, {
+    auth: { persistSession: false, autoRefreshToken: false },
+  });
+  return { url, anonKey, admin, pepper, checkKey };
+}
+
+/** Owner (or staff with "add students") of the student's library; library writable. */
+async function assertCanManage(admin: SupabaseClient, accessToken: string, studentId: string) {
+  const { data: caller, error } = await admin.auth.getUser(accessToken);
+  if (error || !caller.user) throw new Error("LP_UNAUTHORIZED");
+  const { data: profile } = await admin
+    .from("profiles")
+    .select("role, org_id")
+    .eq("user_id", caller.user.id)
+    .maybeSingle();
+  if (!profile?.org_id || (profile.role !== "owner" && profile.role !== "staff"))
+    throw new Error("LP_FORBIDDEN");
+
+  const { data: st } = await admin
+    .from("students")
+    .select("id, branch_id, deleted_at, branch:branches(org_id)")
+    .eq("id", studentId)
+    .maybeSingle();
+  const row = st as unknown as {
+    branch_id: string;
+    deleted_at: string | null;
+    branch: { org_id: string } | null;
+  } | null;
+  if (!row || row.deleted_at || row.branch?.org_id !== profile.org_id) throw new Error("LP_NOT_FOUND");
+
+  if (profile.role === "staff") {
+    const { data: perm } = await admin
+      .from("staff_permissions")
+      .select("branch_ids, can_add_students")
+      .eq("user_id", caller.user.id)
+      .maybeSingle();
+    if (!perm?.can_add_students || !(perm.branch_ids as string[]).includes(row.branch_id))
+      throw new Error("LP_FORBIDDEN");
+  }
+  const { data: org } = await admin
+    .from("organizations")
+    .select("suspended, plan_expiry, deleted_at")
+    .eq("id", profile.org_id)
+    .maybeSingle();
+  if (!org || org.deleted_at || org.suspended || !org.plan_expiry || org.plan_expiry < todayIST())
+    throw new Error("LP_LOCKED");
+  return { userId: caller.user.id, orgId: profile.org_id as string };
+}
+
+/**
+ * Owner / staff sets or resets a student's PIN. Creates the student's login the first
+ * time. Returns the PIN once so the owner can share it on WhatsApp; it is never stored.
+ * A reset raises session_version and clears the PIN lock.
+ */
+export const setStudentPin = createServerFn({ method: "POST" })
+  .validator((input: unknown) => setStudentPinInput.parse(input))
+  .handler(async ({ data }): Promise<{ success: true; pin: string; created: boolean }> => {
+    const e = await env();
+    const who = await assertCanManage(e.admin, data.accessToken, data.studentId);
+    const pin = data.pin ?? generatePin();
+    const password = await studentAuthPassword(e.pepper, data.studentId, pin);
+    const pinCheck = await studentPinCheck(e.checkKey, data.studentId, pin);
+
+    const { data: existing } = await e.admin
+      .from("student_logins")
+      .select("user_id, session_version")
+      .eq("student_id", data.studentId)
+      .maybeSingle();
+
+    let userId = (existing?.user_id as string | null) ?? null;
+    let created = false;
+    if (userId) {
+      const { error } = await e.admin.auth.admin.updateUserById(userId, { password });
+      if (error) throw new Error("LP_FAILED");
+    } else {
+      const { data: u, error } = await e.admin.auth.admin.createUser({
+        email: studentAuthEmail(data.studentId),
+        password,
+        email_confirm: true,
+        app_metadata: { role: "student" },
+      });
+      if (error || !u.user) throw new Error("LP_FAILED");
+      userId = u.user.id;
+      created = true;
+      const { error: pErr } = await e.admin.from("profiles").insert({
+        user_id: userId,
+        role: "student",
+        org_id: who.orgId,
+        must_change_password: false,
+      });
+      if (pErr) {
+        await e.admin.auth.admin.deleteUser(userId);
+        throw new Error("LP_FAILED");
+      }
+    }
+
+    const row = {
+      student_id: data.studentId,
+      user_id: userId,
+      pin_check: pinCheck,
+      pin_set_at: new Date().toISOString(),
+      session_version: existing ? Number(existing.session_version) + 1 : 1,
+      pin_fail_count: 0,
+      pin_locked_until: null,
+    };
+    const { error: lErr } = await e.admin.from("student_logins").upsert(row, { onConflict: "student_id" });
+    if (lErr) {
+      if (created) await e.admin.auth.admin.deleteUser(userId);
+      throw new Error("LP_FAILED");
+    }
+    await e.admin.from("audit_log").insert({
+      org_id: who.orgId,
+      user_id: who.userId,
+      action: created ? "student_pin_set" : "student_pin_reset",
+      entity: "students",
+      entity_id: data.studentId,
+    });
+    return { success: true, pin, created };
+  });
+
+export type StudentLoginResult =
+  | {
+      kind: "ok";
+      studentId: string;
+      session: { access_token: string; refresh_token: string; expires_at: number | null };
+    }
+  | { kind: "choose"; options: { studentId: string; name: string; library: string }[] }
+  | { kind: "locked"; until: string };
+
+/**
+ * Phone + PIN → Supabase session. Wrong phone and wrong PIN give the same error
+ * (LP_BAD_LOGIN). Several matching students (shared phone, same PIN) → chooser.
+ */
+export const studentLogin = createServerFn({ method: "POST" })
+  .validator((input: unknown) => studentLoginInput.parse(input))
+  .handler(async ({ data }): Promise<StudentLoginResult> => {
+    const e = await env();
+    const { data: studs } = await e.admin
+      .from("students")
+      .select("id, name, branch:branches(org:organizations(name, deleted_at))")
+      .eq("phone", data.phone)
+      .is("deleted_at", null)
+      .limit(10);
+    const list = (studs ?? []) as unknown as {
+      id: string;
+      name: string;
+      branch: { org: { name: string; deleted_at: string | null } | null } | null;
+    }[];
+    const live = list.filter((s) => s.branch?.org && !s.branch.org.deleted_at);
+    if (live.length === 0) throw new Error("LP_BAD_LOGIN");
+
+    const { data: logins } = await e.admin
+      .from("student_logins")
+      .select("student_id, user_id, pin_check, pin_fail_count, pin_locked_until")
+      .in("student_id", live.map((s) => s.id))
+      .not("user_id", "is", null)
+      .not("pin_check", "is", null);
+    const byId = new Map((logins ?? []).map((l) => [l.student_id as string, l]));
+
+    const cands: LoginCandidate[] = [];
+    for (const s of live) {
+      const l = byId.get(s.id);
+      if (!l) continue;
+      const check = await studentPinCheck(e.checkKey, s.id, data.pin);
+      cands.push({
+        studentId: s.id,
+        name: s.name,
+        library: s.branch!.org!.name,
+        pinOk: sameHex(check, String(l.pin_check)),
+        failCount: Number(l.pin_fail_count ?? 0),
+        lockedUntil: (l.pin_locked_until as string | null) ?? null,
+      });
+    }
+    if (cands.length === 0) throw new Error("LP_BAD_LOGIN");
+
+    const now = Date.now();
+    const decision = decideLogin(cands, now, data.studentId);
+    const open = cands.filter((c) => !c.lockedUntil || Date.parse(c.lockedUntil) <= now);
+
+    // Right PIN → its count back to 0. Only when NO open login matched is it a wrong PIN:
+    // then +1 (lock after 5) on each open login of this phone. A sibling's daily login
+    // never counts against the other sibling.
+    const anyOk = open.some((c) => c.pinOk);
+    for (const c of open) {
+      if (anyOk && !c.pinOk) continue;
+      const patch = c.pinOk
+        ? { pin_fail_count: 0, pin_locked_until: null }
+        : (({ failCount, lockedUntil }) => ({ pin_fail_count: failCount, pin_locked_until: lockedUntil }))(
+            afterWrongPin(c.failCount, now),
+          );
+      if (c.pinOk && c.failCount === 0 && !c.lockedUntil) continue;
+      await e.admin.from("student_logins").update(patch).eq("student_id", c.studentId);
+    }
+
+    if (decision.kind === "none") throw new Error("LP_BAD_LOGIN");
+    if (decision.kind !== "ok") return decision;
+
+    const anon = createClient(e.url, e.anonKey, {
+      auth: { persistSession: false, autoRefreshToken: false },
+    });
+    const { data: signed, error } = await anon.auth.signInWithPassword({
+      email: studentAuthEmail(decision.studentId),
+      password: await studentAuthPassword(e.pepper, decision.studentId, data.pin),
+    });
+    if (error || !signed.session) throw new Error("LP_FAILED");
+    return {
+      kind: "ok",
+      studentId: decision.studentId,
+      session: {
+        access_token: signed.session.access_token,
+        refresh_token: signed.session.refresh_token,
+        expires_at: signed.session.expires_at ?? null,
+      },
+    };
+  });
