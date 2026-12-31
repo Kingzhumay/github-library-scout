@@ -12,6 +12,7 @@ import {
 import { dialogClass } from "@/components/owner/BranchSettingsDialog";
 import { ViewableAvatar } from "@/components/owner/StudentAvatar";
 import { StudentTimer } from "@/components/owner/StudentTimer";
+import { StudentPinButton } from "@/components/owner/StudentPinButton";
 import { formatDate } from "@/lib/admin-data";
 import { formatINR, whatsappUrl } from "@/lib/booking-helpers";
 import { useMessages } from "@/lib/use-messages";
@@ -26,6 +27,7 @@ export function StudentDetailsDialog({
   money,
   soonDays,
   canEdit,
+  library,
   onOpenChange,
   onEdit,
 }: {
@@ -34,6 +36,8 @@ export function StudentDetailsDialog({
   money: StudentMoney | undefined;
   soonDays: number;
   canEdit: boolean;
+  /** Library / branch name for the PIN WhatsApp text. */
+  library?: string;
   onOpenChange: (open: boolean) => void;
   onEdit: (s: StudentRow) => void;
 }) {
@@ -136,6 +140,15 @@ export function StudentDetailsDialog({
                     </div>
                   </div>
                 </>
+              )}
+              {canEdit && !s.deleted_at && s.phone && (
+                <StudentPinButton
+                  key={s.id}
+                  studentId={s.id}
+                  name={s.name}
+                  phone={s.phone}
+                  library={library ?? ""}
+                />
               )}
               {canEdit && !s.deleted_at && (
                 <Button

@@ -3179,4 +3179,38 @@ export const hinglish: Translation = {
       warn: "Private key secret rakho: WhatsApp ya kahin bhi mat bhejo. Baad mein nayi keys banane par sabko notifications dobara on karne honge.",
     },
   },
+  x82: {
+    "pin": {
+      "button": "Student PIN Set / Reset",
+      "once": "Naya PIN (sirf abhi dikhega). WhatsApp par bhejo:",
+      "share": "WhatsApp par PIN bhejo",
+      "confirmAgain": "Phir se naya PIN banana hai? Abhi wala PIN kaam nahi karega."
+    },
+    "login": {
+      "title": "Student login",
+      "subtitle": "Phone number aur library se mila 6-digit PIN.",
+      "phone": "Phone number",
+      "pin": "6-digit PIN",
+      "submit": "Login",
+      "help": "PIN bhool gaye? Library owner se reset karwao.",
+      "badPhone": "10 digit ka phone number daalo.",
+      "badPin": "6 digit ka PIN daalo.",
+      "locked": "Bahut baar galat PIN. {{time}} baad try karo.",
+      "whoTitle": "Kaun ho?",
+      "back": "Wapas",
+      "doneTitle": "Login ho gaya ✅",
+      "doneBody": "Aapka student app jaldi aa raha hai. Login is phone par save hai.",
+      "logout": "Logout",
+      "linkFromOwner": "Student ho? Phone + PIN se login karo"
+    },
+    "err": {
+      "LP_BAD_LOGIN": "Phone number ya PIN galat hai.",
+      "LP_NOT_CONFIGURED": "Student login abhi set nahi hai. Library owner ko batao.",
+      "LP_UNAUTHORIZED": "Dobara login karo.",
+      "LP_FORBIDDEN": "Aapko iski permission nahi hai.",
+      "LP_NOT_FOUND": "Student nahi mila.",
+      "LP_LOCKED": "Library lock ya expire hai.",
+      "LP_FAILED": "Kuch gadbad hui. Dobara try karo."
+    }
+  },
 };

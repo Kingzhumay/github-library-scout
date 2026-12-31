@@ -453,6 +453,7 @@ function Page() {
         money={viewing ? money.data?.[viewing.id] : undefined}
         soonDays={branch.reminder_days ?? 5}
         canEdit={canEdit}
+        library={branch.name}
         onOpenChange={(o) => !o && setViewing(null)}
         onEdit={(st) => {
           setEditing(st);

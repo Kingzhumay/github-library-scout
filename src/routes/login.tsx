@@ -183,6 +183,12 @@ function LoginPage() {
             <MessageCircle className="size-5 shrink-0" strokeWidth={1.75} aria-hidden />
             {t("login.forgot")}
           </a>
+          <a
+            href="/student-login"
+            className="text-primary mt-3 block text-center text-sm font-medium underline-offset-4 hover:underline"
+          >
+            {t("x82.login.linkFromOwner")}
+          </a>
           <InstallAppButton className="mt-3" />
         </div>
       </main>

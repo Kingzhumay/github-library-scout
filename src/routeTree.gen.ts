@@ -16,6 +16,7 @@ import { Route as ChangePasswordRouteImport } from './routes/change-password'
 import { Route as JoinRouteImport } from './routes/join'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as PrivacyRouteImport } from './routes/privacy'
+import { Route as StudentLoginRouteImport } from './routes/student-login'
 import { Route as TermsRouteImport } from './routes/terms'
 import { Route as AdminIndexRouteImport } from './routes/admin.index'
 import { Route as AdminAnnounceRouteImport } from './routes/admin.announce'
@@ -77,6 +78,11 @@ const LoginRoute = LoginRouteImport.update({
 const PrivacyRoute = PrivacyRouteImport.update({
   id: '/privacy',
   path: '/privacy',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const StudentLoginRoute = StudentLoginRouteImport.update({
+  id: '/student-login',
+  path: '/student-login',
   getParentRoute: () => rootRouteImport,
 } as any)
 const TermsRoute = TermsRouteImport.update({
@@ -223,6 +229,7 @@ export interface FileRoutesByFullPath {
   '/join': typeof JoinRoute
   '/login': typeof LoginRoute
   '/privacy': typeof PrivacyRoute
+  '/student-login': typeof StudentLoginRoute
   '/terms': typeof TermsRoute
   '/admin/announce': typeof AdminAnnounceRoute
   '/admin/backup': typeof AdminBackupRoute
@@ -257,6 +264,7 @@ export interface FileRoutesByTo {
   '/join': typeof JoinRoute
   '/login': typeof LoginRoute
   '/privacy': typeof PrivacyRoute
+  '/student-login': typeof StudentLoginRoute
   '/terms': typeof TermsRoute
   '/admin/announce': typeof AdminAnnounceRoute
   '/admin/backup': typeof AdminBackupRoute
@@ -294,6 +302,7 @@ export interface FileRoutesById {
   '/join': typeof JoinRoute
   '/login': typeof LoginRoute
   '/privacy': typeof PrivacyRoute
+  '/student-login': typeof StudentLoginRoute
   '/terms': typeof TermsRoute
   '/admin/announce': typeof AdminAnnounceRoute
   '/admin/backup': typeof AdminBackupRoute
@@ -332,6 +341,7 @@ export interface FileRouteTypes {
     | '/join'
     | '/login'
     | '/privacy'
+    | '/student-login'
     | '/terms'
     | '/admin/announce'
     | '/admin/backup'
@@ -366,6 +376,7 @@ export interface FileRouteTypes {
     | '/join'
     | '/login'
     | '/privacy'
+    | '/student-login'
     | '/terms'
     | '/admin/announce'
     | '/admin/backup'
@@ -402,6 +413,7 @@ export interface FileRouteTypes {
     | '/join'
     | '/login'
     | '/privacy'
+    | '/student-login'
     | '/terms'
     | '/admin/announce'
     | '/admin/backup'
@@ -439,6 +451,7 @@ export interface RootRouteChildren {
   JoinRoute: typeof JoinRoute
   LoginRoute: typeof LoginRoute
   PrivacyRoute: typeof PrivacyRoute
+  StudentLoginRoute: typeof StudentLoginRoute
   TermsRoute: typeof TermsRoute
 }
 
@@ -491,6 +504,13 @@ declare module '@tanstack/react-router' {
       path: '/privacy'
       fullPath: '/privacy'
       preLoaderRoute: typeof PrivacyRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/student-login': {
+      id: '/student-login'
+      path: '/student-login'
+      fullPath: '/student-login'
+      preLoaderRoute: typeof StudentLoginRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/terms': {
@@ -761,6 +781,7 @@ const rootRouteChildren: RootRouteChildren = {
   JoinRoute: JoinRoute,
   LoginRoute: LoginRoute,
   PrivacyRoute: PrivacyRoute,
+  StudentLoginRoute: StudentLoginRoute,
   TermsRoute: TermsRoute,
 }
 export const routeTree = rootRouteImport

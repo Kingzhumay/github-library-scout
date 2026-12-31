@@ -8,7 +8,7 @@ import { forgetPushOnLogout } from "@/lib/push-client";
 import { forgetBranchOrgs } from "@/lib/versioned-query";
 import { clearIconBadge } from "@/lib/app-badge";
 
-export type AppRole = "super_admin" | "owner" | "staff";
+export type AppRole = "super_admin" | "owner" | "staff" | "student";
 export type Profile = { role: AppRole; org_id: string | null; must_change_password: boolean };
 
 /** Reads the signed-in user's profile. Returns null when signed out or no profile row exists. */
@@ -27,7 +27,11 @@ export async function fetchMyProfile(): Promise<Profile | null> {
 }
 
 /** Where a signed-in user belongs. */
-export function homeFor(profile: Profile): "/admin" | "/app" | "/change-password" {
+export function homeFor(
+  profile: Profile,
+): "/admin" | "/app" | "/change-password" | "/student-login" {
+  // Step 8.2b: students have no owner screens; their page is the student login (8.7 shell later).
+  if (profile.role === "student") return "/student-login";
   if (profile.must_change_password) return "/change-password";
   return profile.role === "super_admin" ? "/admin" : "/app";
 }

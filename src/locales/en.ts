@@ -3171,6 +3171,40 @@ export const en = {
       warn: "Keep the private key secret: never share it on WhatsApp or anywhere. Making new keys later means everyone must turn notifications on again.",
     },
   },
+  x82: {
+    "pin": {
+      "button": "Set / Reset student PIN",
+      "once": "New PIN (shown only now). Send it on WhatsApp:",
+      "share": "Send PIN on WhatsApp",
+      "confirmAgain": "Make another new PIN? The PIN shown now will stop working."
+    },
+    "login": {
+      "title": "Student login",
+      "subtitle": "Phone number and the 6-digit PIN from your library.",
+      "phone": "Phone number",
+      "pin": "6-digit PIN",
+      "submit": "Log in",
+      "help": "Forgot PIN? Ask your library owner to reset it.",
+      "badPhone": "Enter a 10-digit phone number.",
+      "badPin": "Enter the 6-digit PIN.",
+      "locked": "Too many wrong PINs. Try again in {{time}}.",
+      "whoTitle": "Who are you?",
+      "back": "Back",
+      "doneTitle": "Logged in ✅",
+      "doneBody": "Your student app is coming soon. Your login is saved on this phone.",
+      "logout": "Log out",
+      "linkFromOwner": "Student? Log in with phone + PIN"
+    },
+    "err": {
+      "LP_BAD_LOGIN": "Wrong phone number or PIN.",
+      "LP_NOT_CONFIGURED": "Student login is not set up yet. Tell the library owner.",
+      "LP_UNAUTHORIZED": "Please log in again.",
+      "LP_FORBIDDEN": "You don't have permission for this.",
+      "LP_NOT_FOUND": "Student not found.",
+      "LP_LOCKED": "Library is locked or expired.",
+      "LP_FAILED": "Something went wrong. Try again."
+    }
+  },
 };
 
 export type Translation = typeof en;
