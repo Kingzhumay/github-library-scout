@@ -11,7 +11,7 @@ import {
   Send,
   Trash2,
 } from "lucide-react";
-import { useEffect, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -28,7 +28,10 @@ import {
 } from "@/components/ui/dialog";
 import { dialogClass } from "@/components/owner/BranchSettingsDialog";
 import { useBranch } from "@/lib/branch-context";
-import { sendLibraryAnnouncement } from "@/lib/library-announcement.functions";
+import {
+  continueLibraryAnnouncement,
+  sendLibraryAnnouncement,
+} from "@/lib/library-announcement.functions";
 import { annSendErrorKey } from "@/lib/library-announcement-helpers";
 import { formatDateTimeIST } from "@/lib/income-helpers";
 import {
@@ -37,6 +40,7 @@ import {
   LIB_ANN_TITLE_MAX,
   expiryFor,
   isLibAnnExpired,
+  isLibAnnPushPending,
   validateLibAnn,
   type LibAnnExpiry,
   type LibraryAnnouncement,
@@ -65,6 +69,9 @@ export const Route = createFileRoute("/app/announcements")({
 /**
  * Step 7.4b — owner writes / edits / deletes notices for their own students.
  * Staff can read them. "Send" (7.4c) pushes it once to the library's students' phones.
+ * 7.4d3: one request reaches max ~120 phones; while phones are waiting, this open screen asks
+ * for the next part (a fresh request), one at a time, until done. Screen closed midway → the
+ * rest go the next time the owner opens it.
  */
 function Page() {
   const { t, i18n } = useTranslation();
@@ -76,7 +83,58 @@ function Page() {
   const [deleting, setDeleting] = useState<string | null>(null);
   const [sending, setSending] = useState<string | null>(null);
   const sendFn = useServerFn(sendLibraryAnnouncement);
+  const nextFn = useServerFn(continueLibraryAnnouncement);
   const canEdit = isOwner && limits.writable && !viewAs;
+  /** Announcement whose remaining phones are going out now (one request at a time). */
+  const [pumping, setPumping] = useState<string | null>(null);
+  const [live, setLive] = useState<{ id: string; sent: number; total: number } | null>(null);
+  const busy = useRef(false);
+  /** Tried in this visit (done or failed): never asked again until the screen opens again. */
+  const tried = useRef(new Set<string>());
+
+  const pump = useCallback(
+    async (id: string, sent: number, total: number) => {
+      if (busy.current) return;
+      busy.current = true;
+      tried.current.add(id);
+      setPumping(id);
+      setLive({ id, sent, total });
+      try {
+        const session = (await getSupabase()?.auth.getSession())?.data.session;
+        if (!session) throw new Error("LP_UNAUTHORIZED");
+        // Max 200 parts ≈ 24,000 phones per visit (a guard, far above any library).
+        for (let i = 0; i < 200; i++) {
+          const r = await nextFn({ data: { accessToken: session.access_token, id } });
+          sent += r.sent;
+          total = r.total || total;
+          setLive({ id, sent, total });
+          if (!r.more) {
+            toast.success(t("libAnn.restDone", { sent, total }));
+            break;
+          }
+        }
+      } catch (e) {
+        const key = annSendErrorKey(e instanceof Error ? e.message : "");
+        toast.error(t(`libAnn.sendErr.${key}`));
+      } finally {
+        busy.current = false;
+        setPumping(null);
+        await qc.invalidateQueries({ queryKey: libAnnKey(orgId) });
+        setLive(null);
+      }
+    },
+    [nextFn, orgId, qc, t],
+  );
+
+  // Screen opened with phones still waiting (closed midway last time) → send the rest.
+  const rowsNow = list.data?.rows;
+  useEffect(() => {
+    if (!canEdit || busy.current || !rowsNow) return;
+    const a = rowsNow.find(
+      (r) => isLibAnnPushPending(r) && !isLibAnnExpired(r) && !tried.current.has(r.id),
+    );
+    if (a) void pump(a.id, a.push_sent, a.push_total ?? 0);
+  }, [canEdit, rowsNow, pump]);
 
   if (isLoading || (orgId && list.isLoading)) {
     return (
@@ -124,9 +182,20 @@ function Page() {
       const session = (await getSupabase()?.auth.getSession())?.data.session;
       if (!session) throw new Error("LP_UNAUTHORIZED");
       const r = await sendFn({ data: { accessToken: session.access_token, id: a.id } });
+      if (r.more) {
+        // Big library: part 1 went, the rest go in fresh requests from this screen.
+        tried.current.add(a.id);
+        toast(t("libAnn.sendingRest"));
+        setSending(null);
+        void pump(a.id, r.sent, r.total);
+        return;
+      }
       await qc.invalidateQueries({ queryKey: libAnnKey(orgId) });
       toast.success(t("libAnn.sentResult", { count: r.sent }));
-      if (r.skipped) toast(t("libAnn.sentSkipped", { count: r.skipped }));
+      if (r.skipped) {
+        toast(t("libAnn.sentSkipped", { count: r.skipped }));
+        if (r.needsSql) toast(t("libAnn.needsSqlPush"));
+      }
     } catch (e) {
       const key = annSendErrorKey(e instanceof Error ? e.message : "");
       toast.error(t(`libAnn.sendErr.${key}`));
@@ -222,13 +291,12 @@ function Page() {
                     </div>
                     <p className="mt-2 text-sm whitespace-pre-wrap break-words">{a.message}</p>
                     {a.pushed_at ? (
-                      <p className="text-muted-foreground mt-2 flex items-center gap-1 text-xs">
-                        <BellRing className="size-3.5" aria-hidden />
-                        {t("libAnn.sentInfo", {
-                          when: formatDateTimeIST(a.pushed_at, i18n.language),
-                          count: a.push_sent,
-                        })}
-                      </p>
+                      <SentLine
+                        a={a}
+                        live={live?.id === a.id ? live : null}
+                        active={pumping === a.id}
+                        lang={i18n.language}
+                      />
                     ) : (
                       canEdit &&
                       !expired && (
@@ -279,6 +347,45 @@ function Page() {
         />
       )}
     </div>
+  );
+}
+
+/** "Sent … · X / Y phones", or live progress while the rest are going out (7.4d3). */
+function SentLine({
+  a,
+  live,
+  active,
+  lang,
+}: {
+  a: LibraryAnnouncement;
+  live: { sent: number; total: number } | null;
+  active: boolean;
+  lang: string;
+}) {
+  const { t } = useTranslation();
+  const sent = live?.sent ?? a.push_sent;
+  const total = live?.total ?? a.push_total ?? 0;
+  const pending = active || (isLibAnnPushPending(a) && !isLibAnnExpired(a));
+  const text = active
+    ? t("libAnn.progress", { sent, total })
+    : pending
+      ? t("libAnn.pendingWaiting", { sent, total })
+      : total > 0
+        ? t("libAnn.sentInfoOf", { when: formatDateTimeIST(a.pushed_at!, lang), sent, total })
+        : t("libAnn.sentInfo", { when: formatDateTimeIST(a.pushed_at!, lang), count: sent });
+  return (
+    <p
+      className="text-muted-foreground mt-2 flex items-center gap-1 text-xs"
+      role={active ? "status" : undefined}
+      aria-live={active ? "polite" : undefined}
+    >
+      {active ? (
+        <Loader2 className="size-3.5 animate-spin" aria-hidden />
+      ) : (
+        <BellRing className="size-3.5" aria-hidden />
+      )}
+      {text}
+    </p>
   );
 }
 

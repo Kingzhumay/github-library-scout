@@ -165,3 +165,30 @@ describe("text in 3 languages", () => {
     expect(keys(hinglish.libAnn)).toEqual(keys(en.libAnn));
   });
 });
+
+describe("7.4d3 progress helpers", () => {
+  it("pending = sent but cursor still set", async () => {
+    const { isLibAnnPushPending } = await import("@/lib/library-announcement-helpers");
+    expect(isLibAnnPushPending({ pushed_at: null, push_cursor: null })).toBe(false);
+    expect(isLibAnnPushPending({ pushed_at: "2027-01-01T00:00:00Z", push_cursor: null })).toBe(
+      false,
+    );
+    expect(isLibAnnPushPending({ pushed_at: "2027-01-01T00:00:00Z" })).toBe(false);
+    expect(isLibAnnPushPending({ pushed_at: "2027-01-01T00:00:00Z", push_cursor: "abc" })).toBe(
+      true,
+    );
+  });
+
+  it("missing 7.4d2 columns are spotted (old columns read instead)", async () => {
+    const { isColumnMissing, LIB_ANN_FIELDS, LIB_ANN_FIELDS_PROGRESS } =
+      await import("@/lib/library-announcement-helpers");
+    expect(isColumnMissing({ code: "42703", message: "column push_total does not exist" })).toBe(
+      true,
+    );
+    expect(isColumnMissing({ code: "PGRST204" })).toBe(true);
+    expect(isColumnMissing({ code: "42501" })).toBe(false);
+    expect(isColumnMissing(null)).toBe(false);
+    expect(LIB_ANN_FIELDS_PROGRESS.startsWith(LIB_ANN_FIELDS)).toBe(true);
+    expect(LIB_ANN_FIELDS_PROGRESS).toContain("push_total");
+  });
+});

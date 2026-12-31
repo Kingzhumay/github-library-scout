@@ -14,10 +14,32 @@ export type LibraryAnnouncement = {
   pushed_at: string | null;
   push_sent: number;
   created_at: string;
+  /** 7.4d2 columns (absent until that SQL runs): all phones / last phone handed out. */
+  push_total?: number;
+  push_cursor?: string | null;
 };
 
 export const LIB_ANN_FIELDS =
   "id, org_id, title, message, source, expires_at, pushed_at, push_sent, created_at";
+/** With the 7.4d2 progress columns; falls back to LIB_ANN_FIELDS until that SQL runs. */
+export const LIB_ANN_FIELDS_PROGRESS = `${LIB_ANN_FIELDS}, push_total, push_cursor`;
+
+/** Column not there yet (7.4d2 SQL not run): Postgres 42703 / PostgREST PGRST204. */
+export function isColumnMissing(err: { code?: string; message?: string } | null): boolean {
+  if (!err) return false;
+  return (
+    err.code === "42703" ||
+    err.code === "PGRST204" ||
+    /push_total|push_cursor/.test(err.message ?? "")
+  );
+}
+
+/** Push started but phones still waiting (7.4d3: the owner's open screen sends the rest). */
+export function isLibAnnPushPending(
+  a: Pick<LibraryAnnouncement, "pushed_at" | "push_cursor">,
+): boolean {
+  return !!a.pushed_at && !!a.push_cursor;
+}
 
 /** Same limits as the table checks in the 7.4a migration. */
 export const LIB_ANN_TITLE_MAX = 80;
@@ -101,5 +123,6 @@ export function annSendErrorKey(message: string): AnnSendErrorKey {
   if (message.includes("LP_PUSH_NOT_SET_UP")) return "notSetUp";
   if (message.includes("LP_RATE_LIMITED")) return "tooMany";
   if (message.includes("LP_ANN_DB_MISSING")) return "dbMissing";
+  if (message.includes("LP_ANN_NOT_STARTED")) return "failed";
   return "failed";
 }

@@ -3066,6 +3066,14 @@ export const hi: Translation = {
     sentSkipped_other: "{{count}} फ़ोन छूट गए (एक बार की सीमा)।",
     sentInfo_one: "{{when}} को भेजी · {{count}} फ़ोन",
     sentInfo_other: "{{when}} को भेजी · {{count}} फ़ोन",
+    sentInfoOf: "{{when}} को भेजी · {{sent}} / {{total}} फ़ोन",
+    progress: "भेज रहे हैं: {{sent}} / {{total}} फ़ोन…",
+    pendingWaiting:
+      "अभी तक {{sent}} / {{total}} फ़ोन। बाकी तब जाएँगे जब मालिक यह स्क्रीन खोलेंगे।",
+    sendingRest: "बाकी फ़ोन को अभी भेज रहे हैं। \"हो गया\" आने तक यह स्क्रीन खुली रखें।",
+    restDone: "हो गया: {{sent}} / {{total}} फ़ोन तक पहुँची।",
+    needsSqlPush:
+      "बड़ी लाइब्रेरी के लिए डेटाबेस अपडेट चाहिए: Supabase में supabase/migrations/20261231013000_announcement_push_cursor.sql चलाएँ।",
     sendErr: {
       alreadySent: "यह सूचना पहले ही भेजी जा चुकी है।",
       expired: "यह सूचना ख़त्म हो चुकी है। पहले अंतिम तारीख़ बदलें।",

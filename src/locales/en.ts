@@ -3094,6 +3094,14 @@ export const en = {
     sentSkipped_other: "{{count}} phones were left out (limit for one send).",
     sentInfo_one: "Sent {{when}} · {{count}} phone",
     sentInfo_other: "Sent {{when}} · {{count}} phones",
+    sentInfoOf: "Sent {{when}} · {{sent}} / {{total}} phones",
+    progress: "Sending: {{sent}} / {{total}} phones…",
+    pendingWaiting:
+      "{{sent}} / {{total}} phones so far. The rest go out when the owner opens this screen.",
+    sendingRest: "The rest are going out now. Keep this screen open until it says done.",
+    restDone: "Done: reached {{sent}} / {{total}} phones.",
+    needsSqlPush:
+      "Database update needed for big libraries: run supabase/migrations/20261231013000_announcement_push_cursor.sql in Supabase.",
     sendErr: {
       alreadySent: "This one was already sent.",
       expired: "This one has ended. Change its end date first.",

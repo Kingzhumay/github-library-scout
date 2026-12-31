@@ -3102,6 +3102,14 @@ export const hinglish: Translation = {
     sentSkipped_other: "{{count}} phones reh gaye (ek baar ki limit).",
     sentInfo_one: "{{when}} ko bheji · {{count}} phone",
     sentInfo_other: "{{when}} ko bheji · {{count}} phones",
+    sentInfoOf: "{{when}} ko bheji · {{sent}} / {{total}} phones",
+    progress: "Bhej rahe hain: {{sent}} / {{total}} phones…",
+    pendingWaiting:
+      "Abhi tak {{sent}} / {{total}} phones. Baaki tab jaayenge jab owner ye screen kholega.",
+    sendingRest: "Baaki phones ko abhi bhej rahe hain. \"Ho gaya\" aane tak ye screen khuli rakho.",
+    restDone: "Ho gaya: {{sent}} / {{total}} phones tak pahunchi.",
+    needsSqlPush:
+      "Badi library ke liye database update chahiye: Supabase mein supabase/migrations/20261231013000_announcement_push_cursor.sql chalao.",
     sendErr: {
       alreadySent: "Ye suchna pehle hi bheji ja chuki hai.",
       expired: "Ye suchna khatam ho chuki hai. Pehle end date badlo.",
