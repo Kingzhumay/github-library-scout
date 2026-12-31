@@ -5,7 +5,7 @@
 - Small approved steps only. Original step cap 4 credits, later 1-credit ask, latest available budget 5 credits. Agent exact per-step credit stop guarantee nahi kar sakta; broad full build start na karein.
 - Dates/time: Asia/Kolkata. Recycle bin purge after 30 days including photos. Audit logs after 90 days (original spec).
 - Seat explicit End booking/Mark as left tak booked. Invoice sequence branch-wise LIB1-0001, no duplicate. Student Excel/CSV import. First super_admin seed script.
-- No online gateway; cash/UPI recorded only. Students no login; staff future role/screens.
+- No online gateway; cash/UPI recorded only. ~~Students no login~~ → **29 Dec 2026 (spec v5, owner approved): students get a login** (phone + 6-digit PIN via the Worker, created on first booking approval; Step 8, `plan/SPEC-v5.md`). Database base: `student_logins` (8.1a, 31 Dec 2026). Staff future role/screens.
 - Owner wanted Cloudflare Pages from GitHub, no domain yet.
 
 ## Hosting decision — owner ne 24 Dec 2026 ko final kiya
