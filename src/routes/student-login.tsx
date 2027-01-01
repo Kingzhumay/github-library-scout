@@ -9,7 +9,12 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { fetchMyProfile, signOut } from "@/lib/auth";
 import { getSupabase, isSupabaseConfigured } from "@/lib/supabase";
-import { studentLogin, type StudentLoginResult } from "@/lib/student-login.functions";
+import {
+  studentLogin,
+  studentSession,
+  type StudentLoginResult,
+} from "@/lib/student-login.functions";
+import { clearSessionTag, getSessionTag, saveSessionTag } from "@/lib/student-session";
 import { getDeviceKey } from "@/lib/student-device";
 import { formatDateTimeIST } from "@/lib/income-helpers";
 import { digitsOnly, studentErrorCode, timeLeft } from "@/lib/student-pin-share";
@@ -50,11 +55,52 @@ function StudentLoginPage() {
   const [moved, setMoved] = useState(false);
   const [, tick] = useState(0);
 
+  const checkSession = useServerFn(studentSession);
+  const [who, setWho] = useState<{ name: string; library: string } | null>(null);
+
+  // 8.5a: on open and whenever the app comes back, ask the Worker if this login is still
+  // valid (PIN reset / Reset phone / moved to another phone → ended → log out at once).
+  // No internet = keep the login; the next Worker action checks again anyway.
   useEffect(() => {
-    fetchMyProfile()
-      .then((p) => p?.role === "student" && setSignedIn(true))
-      .catch(() => {});
-  }, []);
+    let alive = true;
+    const verify = async () => {
+      const p = await fetchMyProfile().catch(() => null);
+      if (!alive || p?.role !== "student") return;
+      setSignedIn(true);
+      const sb = getSupabase();
+      const token = (await sb?.auth.getSession())?.data.session?.access_token;
+      const tag = getSessionTag();
+      let ended = !token || !tag;
+      if (!ended) {
+        try {
+          const deviceKey = await getDeviceKey();
+          const res = await checkSession({
+            data: { accessToken: token!, sessionTag: tag!, deviceKey },
+          });
+          if (res.kind === "ok") {
+            if (alive) setWho({ name: res.name, library: res.library });
+            return;
+          }
+          ended = true;
+        } catch {
+          return;
+        }
+      }
+      if (!ended || !alive) return;
+      await signOut();
+      if (!alive) return;
+      setSignedIn(false);
+      setWho(null);
+      setError(t("x85.ended"));
+    };
+    void verify();
+    const onVisible = () => document.visibilityState === "visible" && void verify();
+    document.addEventListener("visibilitychange", onVisible);
+    return () => {
+      alive = false;
+      document.removeEventListener("visibilitychange", onVisible);
+    };
+  }, [checkSession, t]);
 
   useEffect(() => {
     if (!lockedUntil) return;
@@ -90,6 +136,7 @@ function StudentLoginPage() {
         refresh_token: res.session.refresh_token,
       });
       if (sErr) throw new Error("LP_FAILED");
+      saveSessionTag(res.sessionTag);
       setChoices(null);
       setPin("");
       setMoved(res.moved);
@@ -117,6 +164,11 @@ function StudentLoginPage() {
           {signedIn ? (
             <div className="grid gap-4 text-center">
               <h1 className="text-2xl font-bold tracking-tight">{t("x82.login.doneTitle")}</h1>
+              {who && (
+                <p className="font-semibold">
+                  {who.name} · <span className="text-muted-foreground">{who.library}</span>
+                </p>
+              )}
               <p className="text-muted-foreground text-sm">{t("x82.login.doneBody")}</p>
               {moved && <p className="text-sm font-medium">{t("x84.moved")}</p>}
               <button
@@ -124,6 +176,8 @@ function StudentLoginPage() {
                 className="bg-muted min-h-12 rounded-full font-medium"
                 onClick={async () => {
                   await signOut();
+                  clearSessionTag();
+                  setWho(null);
                   setSignedIn(false);
                 }}
               >

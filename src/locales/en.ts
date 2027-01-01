@@ -3197,6 +3197,7 @@ export const en = {
     },
     err: {
       LP_BAD_LOGIN: "Wrong phone number or PIN.",
+      LP_SESSION_ENDED: "Your login has ended. Please log in again.",
       LP_NOT_CONFIGURED: "Student login is not set up yet. Tell the library owner.",
       LP_UNAUTHORIZED: "Please log in again.",
       LP_FORBIDDEN: "You don't have permission for this.",
@@ -3234,6 +3235,10 @@ export const en = {
     perPhoneHelp:
       "How many students of this library can log in on one phone (brothers / sisters). Lowering it does not log out phones already set.",
     needsSql: "Database update needed: run the Step 8.4a SQL to use this setting.",
+  },
+  x85: {
+    ended:
+      "This login has ended (PIN or phone was reset, or you logged in on another phone). Please log in again.",
   },
 };
 

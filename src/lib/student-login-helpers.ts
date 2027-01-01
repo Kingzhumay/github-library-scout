@@ -232,3 +232,42 @@ export function resetPhonePatch(sessionVersion: unknown, now: number) {
     session_version: (Number.isFinite(v) && v >= 0 ? Math.floor(v) : 0) + 1,
   };
 }
+
+// ---------------------------------------------------------------------------
+// Step 8.5a — instant logout (session_version check on every student Worker action)
+
+/**
+ * Proof of "this login was made at session_version N", given to the phone at login and
+ * sent back with every student action. HMAC with the Worker secret, so it cannot be
+ * guessed or moved up by hand: after a PIN reset / Reset phone / phone move the version
+ * goes up and the old tag stops matching at once, even if the Supabase token still works.
+ */
+export const studentSessionTag = (checkKey: string, studentId: string, version: unknown) => {
+  const v = Number(version);
+  return hmacHex(checkKey, `sv:${studentId}:${Number.isFinite(v) && v >= 0 ? Math.floor(v) : 0}`);
+};
+
+export const SESSION_TAG_RE = /^[0-9a-f]{64}$/;
+
+/** Base input of every student action: the login token, its session tag, this phone's key. */
+export const studentActionInput = z.object({
+  accessToken: z.string().min(1),
+  sessionTag: z.string().regex(SESSION_TAG_RE),
+  deviceKey: z.string().regex(DEVICE_KEY_RE),
+});
+
+export type SessionRow = {
+  /** student deleted (recycle bin) or library gone */
+  gone: boolean;
+  tagOk: boolean;
+  storedHash: string | null;
+  hash: string;
+};
+
+/**
+ * Login still valid? Only when the tag matches the current session_version AND this is
+ * still the student's bound phone (Reset phone → no phone → ended; moved → other phone).
+ */
+export function sessionStillValid(r: SessionRow): boolean {
+  return !r.gone && r.tagOk && !!r.storedHash && sameHex(r.storedHash, r.hash);
+}

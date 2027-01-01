@@ -7,6 +7,7 @@ import { clearVersionCache } from "@/lib/version-cache";
 import { forgetPushOnLogout } from "@/lib/push-client";
 import { forgetBranchOrgs } from "@/lib/versioned-query";
 import { clearIconBadge } from "@/lib/app-badge";
+import { clearSessionTag } from "@/lib/student-session";
 
 export type AppRole = "super_admin" | "owner" | "staff" | "student";
 export type Profile = { role: AppRole; org_id: string | null; must_change_password: boolean };
@@ -44,6 +45,8 @@ export async function signOut() {
   forgetBranchOrgs();
   // Unread badge: the next login on this phone starts with a clean app icon.
   await clearIconBadge();
+  // Step 8.5a: a student's session tag never outlives the login.
+  clearSessionTag();
   await getSupabase()?.auth.signOut();
 }
 

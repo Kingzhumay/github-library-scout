@@ -3205,6 +3205,7 @@ export const hinglish: Translation = {
     },
     err: {
       LP_BAD_LOGIN: "Phone number ya PIN galat hai.",
+      LP_SESSION_ENDED: "Aapka login band ho gaya hai. Dobara login karein.",
       LP_NOT_CONFIGURED: "Student login abhi set nahi hai. Library owner ko batao.",
       LP_UNAUTHORIZED: "Dobara login karo.",
       LP_FORBIDDEN: "Aapko iski permission nahi hai.",
@@ -3242,5 +3243,9 @@ export const hinglish: Translation = {
     perPhoneHelp:
       "Is library ke kitne students ek phone par login kar sakte hain (bhai / behen). Kam karne se pehle se jude phones logout nahi hote.",
     needsSql: "Database update needed: ye setting use karne ke liye Step 8.4a ka SQL chalao.",
+  },
+  x85: {
+    ended:
+      "Ye login band ho gaya hai (PIN ya phone reset hua, ya doosre phone par login hua). Dobara login karein.",
   },
 };

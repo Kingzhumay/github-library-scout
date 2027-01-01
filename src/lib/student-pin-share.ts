@@ -8,6 +8,7 @@ export const STUDENT_LOGIN_ERRORS = [
   "LP_NOT_FOUND",
   "LP_LOCKED",
   "LP_FAILED",
+  "LP_SESSION_ENDED",
 ] as const;
 export type StudentLoginError = (typeof STUDENT_LOGIN_ERRORS)[number];
 

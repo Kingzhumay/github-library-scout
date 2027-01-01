@@ -17,6 +17,9 @@ import {
   studentPinCheck,
   resetPhonePatch,
   resetStudentPhoneInput,
+  sessionStillValid,
+  studentActionInput,
+  studentSessionTag,
   type LoginCandidate,
 } from "@/lib/student-login-helpers";
 
@@ -170,6 +173,8 @@ export type StudentLoginResult =
       session: { access_token: string; refresh_token: string; expires_at: number | null };
       /** 8.4b: moved to this phone just now (old phone logged out). */
       moved: boolean;
+      /** 8.5a: send back with every student action (proves this login's session_version). */
+      sessionTag: string;
     }
   | { kind: "choose"; options: { studentId: string; name: string; library: string }[] }
   | { kind: "locked"; until: string }
@@ -279,6 +284,7 @@ export const studentLogin = createServerFn({ method: "POST" })
       now,
     );
     if (step.kind === "needOwner") return step;
+    const version = Number(lr.session_version ?? 0) + (step.kind === "move" ? 1 : 0);
     if (step.kind !== "same") {
       const at = new Date(now).toISOString();
       const patch =
@@ -318,6 +324,7 @@ export const studentLogin = createServerFn({ method: "POST" })
       kind: "ok",
       moved: step.kind === "move",
       studentId: decision.studentId,
+      sessionTag: await studentSessionTag(e.checkKey, decision.studentId, version),
       session: {
         access_token: signed.session.access_token,
         refresh_token: signed.session.refresh_token,
@@ -381,3 +388,67 @@ async function signOutEverywhere(e: Awaited<ReturnType<typeof env>>, studentId: 
     /* best effort */
   }
 }
+
+/**
+ * Step 8.5a — every student Worker action starts here (check-in, check-out, booking, leave,
+ * "I was present" in later steps). Valid token + student login + tag matches the current
+ * session_version + still the bound phone + student / library not deleted; else
+ * LP_SESSION_ENDED (the phone then logs out and shows "log in again").
+ */
+export async function assertStudentSession(
+  e: Awaited<ReturnType<typeof env>>,
+  input: { accessToken: string; sessionTag: string; deviceKey: string },
+) {
+  const { data: caller, error } = await e.admin.auth.getUser(input.accessToken);
+  if (error || !caller.user) throw new Error("LP_SESSION_ENDED");
+  const { data: lr } = await e.admin
+    .from("student_logins")
+    .select("student_id, session_version, device_hash")
+    .eq("user_id", caller.user.id)
+    .maybeSingle();
+  if (!lr) throw new Error("LP_SESSION_ENDED");
+  const studentId = lr.student_id as string;
+  const { data: st } = await e.admin
+    .from("students")
+    .select("id, name, branch_id, deleted_at, branch:branches(org:organizations(name, deleted_at))")
+    .eq("id", studentId)
+    .maybeSingle();
+  const row = st as unknown as {
+    name: string;
+    branch_id: string;
+    deleted_at: string | null;
+    branch: { org: { name: string; deleted_at: string | null } | null } | null;
+  } | null;
+  const tag = await studentSessionTag(e.checkKey, studentId, lr.session_version);
+  const ok = sessionStillValid({
+    gone: !row || !!row.deleted_at || !row.branch?.org || !!row.branch.org.deleted_at,
+    tagOk: sameHex(tag, input.sessionTag),
+    storedHash: (lr.device_hash as string | null) ?? null,
+    hash: await deviceHash(input.deviceKey),
+  });
+  if (!ok || !row) throw new Error("LP_SESSION_ENDED");
+  return {
+    userId: caller.user.id,
+    studentId,
+    branchId: row.branch_id,
+    name: row.name,
+    library: row.branch!.org!.name,
+  };
+}
+
+export type StudentSessionResult =
+  { kind: "ok"; name: string; library: string } | { kind: "ended" };
+
+/** 8.5a — the student screen asks on open / when it comes back: is my login still valid? */
+export const studentSession = createServerFn({ method: "POST" })
+  .validator((input: unknown) => studentActionInput.parse(input))
+  .handler(async ({ data }): Promise<StudentSessionResult> => {
+    const e = await env();
+    try {
+      const s = await assertStudentSession(e, data);
+      return { kind: "ok", name: s.name, library: s.library };
+    } catch (err) {
+      if (err instanceof Error && err.message === "LP_SESSION_ENDED") return { kind: "ended" };
+      throw err;
+    }
+  });
