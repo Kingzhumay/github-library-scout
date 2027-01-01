@@ -15,6 +15,8 @@ import {
   studentAuthPassword,
   studentLoginInput,
   studentPinCheck,
+  resetPhonePatch,
+  resetStudentPhoneInput,
   type LoginCandidate,
 } from "@/lib/student-login-helpers";
 
@@ -323,3 +325,59 @@ export const studentLogin = createServerFn({ method: "POST" })
       },
     };
   });
+
+/**
+ * Step 8.4c — owner / staff (same rights as Set / Reset PIN) taps "Reset phone".
+ * Phone unbound, "Phone changed on" = now, session_version +1 (old logins stop at once,
+ * 8.5 checks it on every Worker action), and every open session of the student is signed
+ * out (best effort). The student's next login binds the phone afresh (not a self move).
+ */
+export const resetStudentPhone = createServerFn({ method: "POST" })
+  .validator((input: unknown) => resetStudentPhoneInput.parse(input))
+  .handler(async ({ data }): Promise<{ success: true }> => {
+    const e = await env();
+    const who = await assertCanManage(e.admin, data.accessToken, data.studentId);
+    const { data: lr } = await e.admin
+      .from("student_logins")
+      .select("user_id, session_version")
+      .eq("student_id", data.studentId)
+      .maybeSingle();
+    if (!lr) throw new Error("LP_NOT_FOUND");
+    const { error } = await e.admin
+      .from("student_logins")
+      .update(resetPhonePatch(lr.session_version, Date.now()))
+      .eq("student_id", data.studentId);
+    if (error) throw new Error("LP_FAILED");
+    if (lr.user_id) await signOutEverywhere(e, data.studentId);
+    await e.admin.from("audit_log").insert({
+      org_id: who.orgId,
+      user_id: who.userId,
+      action: "student_phone_reset",
+      entity: "students",
+      entity_id: data.studentId,
+    });
+    return { success: true };
+  });
+
+/**
+ * Sign out all sessions of a student without knowing the PIN: a one-time admin link gives
+ * a short session, and a "global" sign-out with it ends every refresh token of that user.
+ * Never throws; session_version (+1 above) is what really blocks the old phone.
+ */
+async function signOutEverywhere(e: Awaited<ReturnType<typeof env>>, studentId: string) {
+  try {
+    const { data: link, error } = await e.admin.auth.admin.generateLink({
+      type: "magiclink",
+      email: studentAuthEmail(studentId),
+    });
+    const tokenHash = link?.properties?.hashed_token;
+    if (error || !tokenHash) return;
+    const anon = createClient(e.url, e.anonKey, {
+      auth: { persistSession: false, autoRefreshToken: false },
+    });
+    const { data: v } = await anon.auth.verifyOtp({ type: "magiclink", token_hash: tokenHash });
+    if (v.session) await e.admin.auth.admin.signOut(v.session.access_token, "global");
+  } catch {
+    /* best effort */
+  }
+}

@@ -3172,53 +3172,68 @@ export const en = {
     },
   },
   x82: {
-    "pin": {
-      "button": "Set / Reset student PIN",
-      "once": "New PIN (shown only now). Send it on WhatsApp:",
-      "share": "Send PIN on WhatsApp",
-      "confirmAgain": "Make another new PIN? The PIN shown now will stop working."
+    pin: {
+      button: "Set / Reset student PIN",
+      once: "New PIN (shown only now). Send it on WhatsApp:",
+      share: "Send PIN on WhatsApp",
+      confirmAgain: "Make another new PIN? The PIN shown now will stop working.",
     },
-    "login": {
-      "title": "Student login",
-      "subtitle": "Phone number and the 6-digit PIN from your library.",
-      "phone": "Phone number",
-      "pin": "6-digit PIN",
-      "submit": "Log in",
-      "help": "Forgot PIN? Ask your library owner to reset it.",
-      "badPhone": "Enter a 10-digit phone number.",
-      "badPin": "Enter the 6-digit PIN.",
-      "locked": "Too many wrong PINs. Try again in {{time}}.",
-      "whoTitle": "Who are you?",
-      "back": "Back",
-      "doneTitle": "Logged in ✅",
-      "doneBody": "Your student app is coming soon. Your login is saved on this phone.",
-      "logout": "Log out",
-      "linkFromOwner": "Student? Log in with phone + PIN"
+    login: {
+      title: "Student login",
+      subtitle: "Phone number and the 6-digit PIN from your library.",
+      phone: "Phone number",
+      pin: "6-digit PIN",
+      submit: "Log in",
+      help: "Forgot PIN? Ask your library owner to reset it.",
+      badPhone: "Enter a 10-digit phone number.",
+      badPin: "Enter the 6-digit PIN.",
+      locked: "Too many wrong PINs. Try again in {{time}}.",
+      whoTitle: "Who are you?",
+      back: "Back",
+      doneTitle: "Logged in ✅",
+      doneBody: "Your student app is coming soon. Your login is saved on this phone.",
+      logout: "Log out",
+      linkFromOwner: "Student? Log in with phone + PIN",
     },
-    "err": {
-      "LP_BAD_LOGIN": "Wrong phone number or PIN.",
-      "LP_NOT_CONFIGURED": "Student login is not set up yet. Tell the library owner.",
-      "LP_UNAUTHORIZED": "Please log in again.",
-      "LP_FORBIDDEN": "You don't have permission for this.",
-      "LP_NOT_FOUND": "Student not found.",
-      "LP_LOCKED": "Library is locked or expired.",
-      "LP_FAILED": "Something went wrong. Try again."
-    }
+    err: {
+      LP_BAD_LOGIN: "Wrong phone number or PIN.",
+      LP_NOT_CONFIGURED: "Student login is not set up yet. Tell the library owner.",
+      LP_UNAUTHORIZED: "Please log in again.",
+      LP_FORBIDDEN: "You don't have permission for this.",
+      LP_NOT_FOUND: "Student not found.",
+      LP_LOCKED: "Library is locked or expired.",
+      LP_FAILED: "Something went wrong. Try again.",
+    },
   },
   sa74f: {
-    "none": "Saved. No library owner has notifications on yet, so no phone push went out.",
-    "sent": "Push sent to owners: {{sent}} / {{total}} phones ({{failed}} failed).",
-    "err": {
-      "notSetUp": "Saved, but phone push is not set up yet (notification keys).",
-      "tooMany": "Saved. Push not sent: too many sends in a minute, try again shortly.",
-      "expired": "Saved. Push not sent: this announcement is expired or not published.",
-      "failed": "Saved, but the push to owners failed."
-    }
+    none: "Saved. No library owner has notifications on yet, so no phone push went out.",
+    sent: "Push sent to owners: {{sent}} / {{total}} phones ({{failed}} failed).",
+    err: {
+      notSetUp: "Saved, but phone push is not set up yet (notification keys).",
+      tooMany: "Saved. Push not sent: too many sends in a minute, try again shortly.",
+      expired: "Saved. Push not sent: this announcement is expired or not published.",
+      failed: "Saved, but the push to owners failed.",
+    },
   },
   x84: {
-    "phoneFull": "This phone already has {{count}} students of this library. Log in from your own phone, or ask the library owner.",
-    "needOwner": "You already moved to a new phone in the last 30 days. Ask the library owner to tap \"Reset phone\", or try again after {{date}}.",
-    "moved": "This is now your login phone. Your old phone has been logged out."
+    phoneFull:
+      "This phone already has {{count}} students of this library. Log in from your own phone, or ask the library owner.",
+    needOwner:
+      'You already moved to a new phone in the last 30 days. Ask the library owner to tap "Reset phone", or try again after {{date}}.',
+    moved: "This is now your login phone. Your old phone has been logged out.",
+  },
+  x84c: {
+    shared: "Shared phone",
+    changedOn: "Phone changed on {{date}}",
+    reset: "Reset phone",
+    resetHelp: "Logs the student out. Their next login binds the phone they use.",
+    confirm:
+      "Reset phone for {{name}}? They will be logged out and can log in again on any phone with their PIN.",
+    done: "Phone reset. The student is logged out.",
+    perPhone: "Students per phone",
+    perPhoneHelp:
+      "How many students of this library can log in on one phone (brothers / sisters). Lowering it does not log out phones already set.",
+    needsSql: "Database update needed: run the Step 8.4a SQL to use this setting.",
   },
 };
 

@@ -34,6 +34,8 @@ import {
 import { dialogClass } from "@/components/owner/BranchSettingsDialog";
 import { StudentFormDialog } from "@/components/owner/StudentFormDialog";
 import { StudentDetailsDialog } from "@/components/owner/StudentDetailsDialog";
+import { StudentPhoneChips } from "@/components/owner/StudentPhoneInfo";
+import { useStudentPhones } from "@/lib/student-phones";
 import { formatDate } from "@/lib/admin-data";
 import { useBranch } from "@/lib/branch-context";
 import { setupErrorCode } from "@/lib/seat-helpers";
@@ -94,6 +96,8 @@ function Page() {
   const canEdit = limits.writable && perms.can_add_students;
   const photos = useStudentPhotoUrls(students.data?.rows ?? [], "thumb");
   const owner = useOwnerActions();
+  // 8.4c: one small read per branch (5 min cache), not in the recycle bin.
+  const phones = useStudentPhones(branch?.id, view !== "bin");
   const money = useStudentMoney(
     branch?.id,
     view === "bin" ? [] : (students.data?.rows ?? []).map((s) => s.id),
@@ -325,6 +329,12 @@ function Page() {
                       .join(" · ")}
                   </p>
                   {money.data?.[s.id] && <MoneyChips m={money.data[s.id]!} />}
+                  {view !== "bin" &&
+                    (phones.data?.map[s.id]?.shared || phones.data?.map[s.id]?.changedOn) && (
+                      <div className="mt-1 flex flex-wrap gap-1">
+                        <StudentPhoneChips info={phones.data.map[s.id]} />
+                      </div>
+                    )}
                   {s.deleted_at && (
                     <p className="text-destructive text-xs">
                       {t("students.purgeIn", { days: purgeDaysLeft(s.deleted_at) })}
@@ -454,6 +464,8 @@ function Page() {
         soonDays={branch.reminder_days ?? 5}
         canEdit={canEdit}
         library={branch.name}
+        phoneInfo={viewing ? phones.data?.map[viewing.id] : undefined}
+        branchId={branch.id}
         onOpenChange={(o) => !o && setViewing(null)}
         onEdit={(st) => {
           setEditing(st);

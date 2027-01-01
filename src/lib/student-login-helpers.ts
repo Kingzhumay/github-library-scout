@@ -209,3 +209,26 @@ export function phoneFullCount(message: string | null | undefined): number | nul
   if (m) return Number(m[1]);
   return (message ?? "").includes("LP_PHONE_FULL") ? 0 : null;
 }
+
+// ---------------------------------------------------------------------------
+// Step 8.4c — owner "Reset phone"
+
+export const resetStudentPhoneInput = z.object({
+  accessToken: z.string().min(1),
+  studentId: z.string().uuid(),
+});
+
+/**
+ * Owner / staff taps "Reset phone": the phone is unbound (next login = fresh bind, not
+ * counted as the student's own 30-day move), "Phone changed on" = now, and
+ * session_version +1 so every old login of this student stops at once.
+ * `phone_moved_at` is kept: a reset is not the student's own move.
+ */
+export function resetPhonePatch(sessionVersion: unknown, now: number) {
+  const v = Number(sessionVersion);
+  return {
+    device_hash: null,
+    phone_changed_at: new Date(now).toISOString(),
+    session_version: (Number.isFinite(v) && v >= 0 ? Math.floor(v) : 0) + 1,
+  };
+}

@@ -13,6 +13,8 @@ import { dialogClass } from "@/components/owner/BranchSettingsDialog";
 import { ViewableAvatar } from "@/components/owner/StudentAvatar";
 import { StudentTimer } from "@/components/owner/StudentTimer";
 import { StudentPinButton } from "@/components/owner/StudentPinButton";
+import { StudentPhoneChips, StudentPhoneReset } from "@/components/owner/StudentPhoneInfo";
+import type { StudentPhoneInfo } from "@/lib/student-phones";
 import { formatDate } from "@/lib/admin-data";
 import { formatINR, whatsappUrl } from "@/lib/booking-helpers";
 import { useMessages } from "@/lib/use-messages";
@@ -28,6 +30,8 @@ export function StudentDetailsDialog({
   soonDays,
   canEdit,
   library,
+  phoneInfo,
+  branchId,
   onOpenChange,
   onEdit,
 }: {
@@ -38,6 +42,10 @@ export function StudentDetailsDialog({
   canEdit: boolean;
   /** Library / branch name for the PIN WhatsApp text. */
   library?: string;
+  /** 8.4c: shared phone / phone changed (undefined = never had a phone). */
+  phoneInfo?: StudentPhoneInfo | undefined;
+  /** 8.4c: branch of the student, for Reset phone. */
+  branchId?: string;
   onOpenChange: (open: boolean) => void;
   onEdit: (s: StudentRow) => void;
 }) {
@@ -92,6 +100,7 @@ export function StudentDetailsDialog({
                       {t("students.money.due", { amount: formatINR(money!.due) })}
                     </span>
                   )}
+                  <StudentPhoneChips info={phoneInfo} />
                 </div>
               </div>
             </div>
@@ -148,6 +157,14 @@ export function StudentDetailsDialog({
                   name={s.name}
                   phone={s.phone}
                   library={library ?? ""}
+                />
+              )}
+              {canEdit && !s.deleted_at && phoneInfo && branchId && (
+                <StudentPhoneReset
+                  key={`ph-${s.id}`}
+                  studentId={s.id}
+                  branchId={branchId}
+                  name={s.name}
                 />
               )}
               {canEdit && !s.deleted_at && (
