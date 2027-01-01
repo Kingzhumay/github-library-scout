@@ -3226,6 +3226,19 @@ export const en = {
       'You already moved to a new phone in the last 30 days. Ask the library owner to tap "Reset phone", or try again after {{date}}.',
     moved: "This is now your login phone. Your old phone has been logged out.",
   },
+  x86b: {
+    title: "Booking requests per day",
+    help: "Most new seat booking requests this library takes in one day (1–200). Stops fake / spam requests. One phone can have only 1 pending request.",
+    save: "Save",
+    invalid: "Enter a number from 1 to 200.",
+    needsSql: "Database update needed: run the Step 8.6b SQL to use this setting.",
+    err: {
+      LP_BOOKING_PENDING:
+        "You already have a booking request waiting. Wait for the library owner to approve or reject it.",
+      LP_BOOKING_DAY_FULL:
+        "This library is not taking more booking requests today. Try again tomorrow.",
+    },
+  },
   x85b: {
     title: "PIN at every check-in",
     help: "Students enter their 6-digit PIN at every check-in and check-out, so nobody else can check in with their phone. Their login stays saved.",

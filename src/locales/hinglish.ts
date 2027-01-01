@@ -3234,6 +3234,18 @@ export const hinglish: Translation = {
       'Aap pichhle 30 din mein pehle hi naye phone par ja chuke ho. Library owner se "Reset phone" karwao, ya {{date}} ke baad dobara try karo.',
     moved: "Ab yahi aapka login phone hai. Purana phone logout ho gaya.",
   },
+  x86b: {
+    title: "Roz kitni booking requests",
+    help: "Ye library ek din mein zyada se zyada kitni nayi seat booking requests le (1–200). Fake / spam requests rukti hain. Ek phone se ek time par sirf 1 request pending reh sakti hai.",
+    save: "Save",
+    invalid: "1 se 200 tak number daalo.",
+    needsSql: "Database update needed: ye setting use karne ke liye Step 8.6b ka SQL chalao.",
+    err: {
+      LP_BOOKING_PENDING:
+        "Aapki ek booking request pehle se pending hai. Library owner ke approve ya reject karne ka wait karo.",
+      LP_BOOKING_DAY_FULL: "Ye library aaj aur booking requests nahi le rahi. Kal dobara try karo.",
+    },
+  },
   x85b: {
     title: "Har check-in par PIN",
     help: "Student har check-in aur check-out par apna 6 digit PIN daalega, taaki uske phone se koi aur check-in na kar sake. Login save rehta hai.",

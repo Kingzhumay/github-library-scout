@@ -33,6 +33,7 @@ import { overlappingShift } from "@/lib/fee-plan-helpers";
 import { QuickShiftSetup } from "./QuickShiftSetup";
 import { StudentsPerPhoneSetting } from "./StudentsPerPhoneSetting";
 import { PinEveryCheckinSetting } from "./PinEveryCheckinSetting";
+import { BookingRequestsPerDaySetting } from "./BookingRequestsPerDaySetting";
 import { showSaveError } from "@/lib/save-guard";
 
 export const dialogClass =
@@ -221,6 +222,9 @@ export function BranchSettingsDialog() {
         )}
         {branch && isOwner && <StudentsPerPhoneSetting branchId={branch.id} canEdit={canEdit} />}
         {branch && isOwner && <PinEveryCheckinSetting branchId={branch.id} canEdit={canEdit} />}
+        {branch && isOwner && (
+          <BookingRequestsPerDaySetting branchId={branch.id} canEdit={canEdit} />
+        )}
         {branch && <MessagesSection branch={branch} canEdit={canEdit} />}
         {branch && (
           <ShiftsSection branchId={branch.id} canEdit={canEdit} maxShifts={limits.max_shifts} />

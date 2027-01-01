@@ -2,6 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { serverEnv } from "@/lib/server-env";
 import { isMissingColumn } from "@/lib/db-errors";
+import { bumpStudentAttempt } from "@/lib/booking-guard";
 import { assertAllowed, checkRateLimits, requestIp, studentLoginChecks } from "@/lib/rate-limit";
 import {
   afterWrongPin,
@@ -250,16 +251,20 @@ export const studentLogin = createServerFn({ method: "POST" })
     // never counts against the other sibling.
     const anyOk = open.some((c) => c.pinOk);
     const after = new Map<string, string | null>();
+    const bumps: Promise<unknown>[] = [];
     for (const c of open) {
       if (anyOk && !c.pinOk) continue;
       const wrong = c.pinOk ? null : afterWrongPin(c.failCount, now);
       if (wrong) after.set(c.studentId, wrong.lockedUntil);
+      // 8.6b: wrong PIN → +1 on this student's daily fake-attempt count (best effort, in parallel).
+      if (wrong) bumps.push(bumpStudentAttempt(e.admin, c.studentId));
       const patch = wrong
         ? { pin_fail_count: wrong.failCount, pin_locked_until: wrong.lockedUntil }
         : { pin_fail_count: 0, pin_locked_until: null };
       if (c.pinOk && c.failCount === 0 && !c.lockedUntil) continue;
       await e.admin.from("student_logins").update(patch).eq("student_id", c.studentId);
     }
+    await Promise.all(bumps);
 
     if (decision.kind === "none") {
       // 8.3: this wrong PIN started a lock on every login of this phone → countdown now.
@@ -526,10 +531,13 @@ export async function assertStudentPin(
     case "needPin":
       throw new Error("LP_PIN_NEEDED");
     case "wrong":
-      await e.admin
-        .from("student_logins")
-        .update({ pin_fail_count: d.failCount, pin_locked_until: d.lockedUntil })
-        .eq("student_id", studentId);
+      await Promise.all([
+        e.admin
+          .from("student_logins")
+          .update({ pin_fail_count: d.failCount, pin_locked_until: d.lockedUntil })
+          .eq("student_id", studentId),
+        bumpStudentAttempt(e.admin, studentId), // 8.6b daily fake-attempt count (best effort)
+      ]);
       if (d.lockedUntil) return { kind: "locked", until: d.lockedUntil };
       throw new Error("LP_BAD_PIN");
   }
