@@ -220,7 +220,7 @@ function Page() {
         <h1 className="text-2xl font-bold tracking-tight">{t("nav.fees")}</h1>
         <div className="flex gap-2">
           {isOwner && branch && <ExportCsvButton kind="payments" branchId={branch.id} />}
-          {limits.writable && perms.can_collect_fees && (
+          {limits.on.fees && perms.can_collect_fees && (
             <Button className="min-h-11 rounded-full" onClick={() => owner.openPayment()}>
               <Plus strokeWidth={2} aria-hidden />
               {t("actions.collectFee")}
@@ -364,7 +364,7 @@ function Page() {
                   <Button
                     size="sm"
                     className="min-h-11 rounded-full"
-                    disabled={!limits.writable}
+                    disabled={!limits.on.fees}
                     onClick={() =>
                       owner.openPayment({
                         student: r.student ? { id: r.student_id, ...r.student } : undefined,
@@ -477,7 +477,7 @@ function Page() {
                   className="text-destructive size-11 rounded-full"
                   aria-label={t("fees.fix.button")}
                   title={t("fees.fix.button")}
-                  disabled={!limits.writable}
+                  disabled={!limits.on.fees}
                   onClick={() =>
                     setFix({
                       id: p.id,

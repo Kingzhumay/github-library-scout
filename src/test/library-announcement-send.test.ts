@@ -32,6 +32,8 @@ const sub = (i: number) => ({
 function fakeAdmin(o: {
   role?: string;
   writable?: boolean;
+  /** 8.8a org_service_on() not created yet → falls back to org_writable(). */
+  noServiceFn?: boolean;
   ann?: Record<string, unknown> | null;
   annError?: { code?: string } | null;
   claimed?: boolean;
@@ -85,6 +87,14 @@ function fakeAdmin(o: {
     }),
     rpc: (name: string, args: Record<string, unknown>) => {
       calls.push({ table: "rpc", op: name, args: [args] });
+      if (name === "org_service_on") {
+        if (o.noServiceFn)
+          return Promise.resolve({
+            data: null,
+            error: { code: "PGRST202", message: "Could not find the function org_service_on" },
+          });
+        return Promise.resolve({ data: o.writable ?? true, error: null });
+      }
       if (name === "org_writable")
         return Promise.resolve({ data: o.writable ?? true, error: null });
       if (name === "lp_ann_push_next") {
@@ -230,6 +240,9 @@ describe("7.4c send announcement (old path, 7.4d2 SQL not run)", () => {
       });
     await expect(go({ role: "staff", ann: open })).rejects.toThrow("LP_FORBIDDEN");
     await expect(go({ writable: false, ann: open })).rejects.toThrow("LP_LOCKED");
+    await expect(go({ writable: false, noServiceFn: true, ann: open })).rejects.toThrow(
+      "LP_LOCKED",
+    );
     await expect(go({ ann: null })).rejects.toThrow("LP_NOT_FOUND");
     await expect(go({ annError: { code: "PGRST205" } })).rejects.toThrow("LP_ANN_DB_MISSING");
     await expect(go({ ann: { ...open, pushed_at: "2027-01-01T00:00:00Z" } })).rejects.toThrow(

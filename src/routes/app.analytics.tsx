@@ -454,7 +454,7 @@ function Page() {
 
           <RefundsCard branchId={branch.id} windowFrom={windowStart(today)} from={from} to={to} />
 
-          {isOwner && limits.writable && <FixEntriesCard branchId={branch.id} />}
+          {isOwner && limits.on.fees && <FixEntriesCard branchId={branch.id} />}
 
           <p className="text-muted-foreground px-1 text-xs">{t("analytics.note")}</p>
         </>

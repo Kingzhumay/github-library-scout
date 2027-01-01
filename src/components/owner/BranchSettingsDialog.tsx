@@ -73,7 +73,7 @@ export function BranchSettingsDialog() {
   const [form, setForm] = useState<Form | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const canEdit = isOwner && limits.writable;
+  const canEdit = isOwner && limits.on.setup;
 
   useEffect(() => {
     if (!settingsOpen || !branch) return;
@@ -160,7 +160,7 @@ export function BranchSettingsDialog() {
         {!isOwner && (
           <p className="bg-muted rounded-xl px-4 py-3 text-sm">{t("setup.ownerOnly")}</p>
         )}
-        {isOwner && !limits.writable && (
+        {isOwner && !limits.on.setup && (
           <p className="bg-muted rounded-xl px-4 py-3 text-sm">
             {viewAs ? t("setup.viewOnly") : t("setup.locked")}
           </p>

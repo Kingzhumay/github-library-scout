@@ -1,4 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { isMissingFunction } from "@/lib/db-errors";
 import {
   CHUNK_SIZE,
   MAX_SELF_CALLS_PER_REQUEST,
@@ -96,7 +97,9 @@ async function loadOwnAnnouncement(opts: Opts, now: number): Promise<AnnRow> {
   if (profile?.role !== "owner" || !profile.org_id) throw new Error("LP_FORBIDDEN");
   const orgId = profile.org_id as string;
 
-  const w = await admin.rpc("org_writable", { o: orgId });
+  // 8.8a: suspended library with "Notices" kept on may still send; before that SQL → org_writable.
+  let w = await admin.rpc("org_service_on", { o: orgId, svc: "announcements" });
+  if (w.error && isMissingFunction(w.error)) w = await admin.rpc("org_writable", { o: orgId });
   if (w.error || w.data !== true) throw new Error("LP_LOCKED");
 
   const r = await admin

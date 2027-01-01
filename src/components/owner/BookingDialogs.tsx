@@ -505,7 +505,7 @@ export function PaymentDialog({
 
   const onSubmit = async (e: FormEvent) => {
     e.preventDefault();
-    if (!limits.writable) return setError(t("fees.err.LOCKED"));
+    if (!limits.on.fees) return setError(t("fees.err.LOCKED"));
     if (!student) return setError(t("fees.invalid.student"));
     const value = toAmount(amount);
     if (value <= 0) return setError(t("fees.invalid.amount"));
@@ -627,7 +627,7 @@ export function PaymentDialog({
                   type="button"
                   variant="outline"
                   className="bg-background min-h-11 w-full rounded-full"
-                  disabled={moving || !limits.writable}
+                  disabled={moving || !limits.on.fees}
                   onClick={useOldMoney}
                 >
                   {moving && <Loader2 className="animate-spin" aria-hidden />}
@@ -1029,7 +1029,10 @@ export function LeaveDialog({
 
   const onConfirm = async () => {
     if (!target || !b) return;
-    if (!limits.writable) return setError(t("fees.err.LOCKED"));
+    // 8.8b: ending a booking = students; removing / refunding money also needs fees.
+    if (!limits.on.students) return setError(t("fees.err.LOCKED"));
+    if ((reason === "wrong" || choice === "refund") && !limits.on.fees)
+      return setError(t("fees.err.LOCKED"));
     if (reason === "wrong") return removeWrongEntry();
     const amount = choice === "refund" && unused > 0 ? toAmount(refund) : 0;
     if (choice === "refund" && unused > 0 && (amount <= 0 || amount > paid))

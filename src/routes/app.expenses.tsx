@@ -154,7 +154,7 @@ function Page() {
   const monthTotal = sumAmounts(monthRows);
   const isThisMonth = ym === today.slice(0, 7);
   const todayTotal = sumAmounts(monthRows.filter((r) => r.spent_on === today));
-  const canEdit = isOwner && limits.writable;
+  const canEdit = isOwner && limits.on.expenses;
   const saveEdit = async (v: ExpenseValues): Promise<string | null> => {
     const supabase = getSupabase();
     if (!supabase || !editing) return t("fees.err.FAILED");
@@ -167,7 +167,7 @@ function Page() {
   const breakdown = byCategory(monthRows);
   const count = list.data?.count ?? 0;
   const pages = Math.max(1, Math.ceil(count / EXPENSES_PAGE_SIZE));
-  const canDelete = isOwner && limits.writable;
+  const canDelete = isOwner && limits.on.expenses;
 
   const onDelete = async () => {
     if (!toDelete) return;
@@ -197,7 +197,7 @@ function Page() {
         <h1 className="text-2xl font-bold tracking-tight">{t("menu.expenses")}</h1>
         <div className="flex gap-2">
           {isOwner && branch && <ExportCsvButton kind="expenses" branchId={branch.id} />}
-          {limits.writable && (
+          {limits.on.expenses && (
             <Button className="min-h-11 rounded-full" onClick={() => setAddOpen(true)}>
               <Plus strokeWidth={2} aria-hidden />
               {t("expenses.add")}

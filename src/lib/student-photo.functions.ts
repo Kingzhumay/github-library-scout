@@ -10,6 +10,7 @@ import {
   r2ObjectUrl,
 } from "@/lib/photo-helpers";
 import { serverEnv } from "@/lib/server-env";
+import { isMissingFunction } from "@/lib/db-errors";
 
 /**
  * Student photos in a PRIVATE Cloudflare R2 bucket.
@@ -77,9 +78,15 @@ async function readStudents(db: SupabaseClient, ids: string[]): Promise<StudentA
   });
 }
 
-/** Plan active and not suspended for this branch (same function RLS uses). */
+/**
+ * Students service usable for this branch (same function RLS uses): plan active and not
+ * suspended, or suspended with "Students" kept on by Super Admin (8.8a). Before the 8.8a SQL
+ * runs → the old branch_writable().
+ */
 async function branchWritable(db: SupabaseClient, branchId: string): Promise<boolean> {
-  const { data, error } = await db.rpc("branch_writable", { b: branchId });
+  let { data, error } = await db.rpc("branch_service_on", { b: branchId, svc: "students" });
+  if (error && isMissingFunction(error))
+    ({ data, error } = await db.rpc("branch_writable", { b: branchId }));
   if (error) throw new Error("LP_FAILED");
   return data === true;
 }

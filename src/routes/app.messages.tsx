@@ -111,7 +111,7 @@ function Page() {
   const saveData = useSaveMessageData();
   const today = todayIST();
   const soon = Math.max(branch?.reminder_days ?? 3, 3);
-  const canEdit = isOwner && limits.writable && !viewAs;
+  const canEdit = isOwner && limits.on.setup && !viewAs;
   const dateLang = lang === "hinglish" ? "en" : lang;
 
   const [category, setCategory] = useState<CategoryId>("fee");

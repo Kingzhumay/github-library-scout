@@ -170,7 +170,7 @@ function Page() {
           <Printer strokeWidth={1.75} aria-hidden />
           {t("priceList.print")}
         </Button>
-        {isOwner && limits.writable && (
+        {isOwner && limits.on.setup && (
           <Button asChild variant="ghost" className="min-h-11 rounded-full">
             <Link to="/app/plans">
               <Pencil strokeWidth={1.75} aria-hidden />

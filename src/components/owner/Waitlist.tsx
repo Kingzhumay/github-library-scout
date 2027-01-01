@@ -131,7 +131,7 @@ export function WaitlistHost() {
   }, []);
 
   if (!branch || !limits.waitlist) return null;
-  const canEdit = limits.writable && perms.can_add_students;
+  const canEdit = limits.on.students && perms.can_add_students;
   const rows = w.list.data ?? [];
   const libName = library.data || branch.name;
   const shiftNames = (mask: number | null) =>

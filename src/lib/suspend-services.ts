@@ -45,6 +45,19 @@ export function serviceOn(
   return normalizeKeepOn(org.suspend_keep_on).includes(service);
 }
 
+export type ServiceMap = Record<SuspendService, boolean>;
+
+/** Every service on / off for this library today (one call per screen render). */
+export function serviceMap(org: ServiceOrg | null | undefined, todayIST: string): ServiceMap {
+  return Object.fromEntries(
+    SUSPEND_SERVICES.map((s) => [s, serviceOn(org, s, todayIST)]),
+  ) as ServiceMap;
+}
+
+export const ALL_OFF: ServiceMap = Object.fromEntries(
+  SUSPEND_SERVICES.map((s) => [s, false]),
+) as ServiceMap;
+
 /** Same sets (order ignored)? Used to disable Save when nothing changed. */
 export function sameServices(a: readonly SuspendService[], b: readonly SuspendService[]): boolean {
   if (a.length !== b.length) return false;

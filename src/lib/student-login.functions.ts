@@ -2,6 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { serverEnv } from "@/lib/server-env";
 import { isMissingColumn } from "@/lib/db-errors";
+import { serviceOn, type ServiceOrg } from "@/lib/suspend-services";
 import { bumpStudentAttempt } from "@/lib/booking-guard";
 import { assertAllowed, checkRateLimits, requestIp, studentLoginChecks } from "@/lib/rate-limit";
 import {
@@ -56,7 +57,22 @@ async function env() {
   return { url, anonKey, admin, pepper, checkKey };
 }
 
-/** Owner (or staff with "add students") of the student's library; library writable. */
+/** Library columns the student Worker reads (8.8b adds the "kept on during suspend" list). */
+const ORG_COLS = "name, deleted_at, suspended, plan_expiry";
+
+/**
+ * 8.8b: read with `suspend_keep_on`; before the 8.8a SQL runs that column is missing, so the
+ * same read runs again without it (suspend then closes the student app, as before).
+ */
+async function withKeepOnFallback<T extends { error: { code?: string; message?: string } | null }>(
+  run: (orgCols: string) => PromiseLike<T>,
+): Promise<T> {
+  const first = await run(`${ORG_COLS}, suspend_keep_on`);
+  if (first.error && isMissingColumn(first.error, "suspend_keep_on")) return run(ORG_COLS);
+  return first;
+}
+
+/** Owner (or staff with "add students") of the student's library; Students service on (8.8b). */
 async function assertCanManage(admin: SupabaseClient, accessToken: string, studentId: string) {
   const { data: caller, error } = await admin.auth.getUser(accessToken);
   if (error || !caller.user) throw new Error("LP_UNAUTHORIZED");
@@ -90,12 +106,19 @@ async function assertCanManage(admin: SupabaseClient, accessToken: string, stude
     if (!perm?.can_add_students || !(perm.branch_ids as string[]).includes(row.branch_id))
       throw new Error("LP_FORBIDDEN");
   }
-  const { data: org } = await admin
+  // 8.8b: PIN set / reset is the "Students" service (kept on during suspend = allowed).
+  let orgRes = await admin
     .from("organizations")
-    .select("suspended, plan_expiry, deleted_at")
+    .select("suspended, plan_expiry, deleted_at, suspend_keep_on")
     .eq("id", profile.org_id)
     .maybeSingle();
-  if (!org || org.deleted_at || org.suspended || !org.plan_expiry || org.plan_expiry < todayIST())
+  if (orgRes.error && isMissingColumn(orgRes.error, "suspend_keep_on"))
+    orgRes = await admin
+      .from("organizations")
+      .select("suspended, plan_expiry, deleted_at")
+      .eq("id", profile.org_id)
+      .maybeSingle();
+  if (!serviceOn(orgRes.data as ServiceOrg | null, "students", todayIST()))
     throw new Error("LP_LOCKED");
   return { userId: caller.user.id, orgId: profile.org_id as string };
 }
@@ -205,14 +228,14 @@ export const studentLogin = createServerFn({ method: "POST" })
     // 8.6a: per-IP + per-phone counters first (Cloudflare, free) — a spammer never reaches Supabase.
     assertAllowed(await checkRateLimits(studentLoginChecks(await requestIp(), data.phone)));
     const e = await env();
-    const { data: studs } = await e.admin
-      .from("students")
-      .select(
-        "id, name, branch:branches(org:organizations(name, deleted_at, suspended, plan_expiry))",
-      )
-      .eq("phone", data.phone)
-      .is("deleted_at", null)
-      .limit(10);
+    const { data: studs } = await withKeepOnFallback((org) =>
+      e.admin
+        .from("students")
+        .select(`id, name, branch:branches(org:organizations(${org}))`)
+        .eq("phone", data.phone)
+        .is("deleted_at", null)
+        .limit(10),
+    );
     const list = (studs ?? []) as unknown as {
       id: string;
       name: string;
@@ -222,6 +245,7 @@ export const studentLogin = createServerFn({ method: "POST" })
           deleted_at: string | null;
           suspended?: boolean | null;
           plan_expiry?: string | null;
+          suspend_keep_on?: unknown;
         } | null;
       } | null;
     }[];
@@ -442,13 +466,13 @@ export async function assertStudentSession(
     .maybeSingle();
   if (!lr) throw new Error("LP_SESSION_ENDED");
   const studentId = lr.student_id as string;
-  const { data: st } = await e.admin
-    .from("students")
-    .select(
-      "id, name, branch_id, deleted_at, branch:branches(org:organizations(name, deleted_at, suspended, plan_expiry))",
-    )
-    .eq("id", studentId)
-    .maybeSingle();
+  const { data: st } = await withKeepOnFallback((org) =>
+    e.admin
+      .from("students")
+      .select(`id, name, branch_id, deleted_at, branch:branches(org:organizations(${org}))`)
+      .eq("id", studentId)
+      .maybeSingle(),
+  );
   const row = st as unknown as {
     name: string;
     branch_id: string;
@@ -459,6 +483,7 @@ export async function assertStudentSession(
         deleted_at: string | null;
         suspended?: boolean | null;
         plan_expiry?: string | null;
+        suspend_keep_on?: unknown;
       } | null;
     } | null;
   } | null;

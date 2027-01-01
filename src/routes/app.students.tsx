@@ -93,7 +93,7 @@ function Page() {
   const [confirm, setConfirm] = useState<Confirm>(null);
   const [busy, setBusy] = useState(false);
   const students = useStudents(branch?.id, view, search, page, branch?.org_id);
-  const canEdit = limits.writable && perms.can_add_students;
+  const canEdit = limits.on.students && perms.can_add_students;
   const photos = useStudentPhotoUrls(students.data?.rows ?? [], "thumb");
   const owner = useOwnerActions();
   // 8.4c: one small read per branch (5 min cache), not in the recycle bin.
@@ -221,7 +221,7 @@ function Page() {
         </div>
       </div>
 
-      {!limits.writable && (
+      {!limits.on.students && (
         <p className="bg-muted rounded-xl px-4 py-3 text-sm">
           {viewAs ? t("setup.viewOnly") : t("setup.locked")}
         </p>

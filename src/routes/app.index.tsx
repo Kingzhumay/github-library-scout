@@ -164,16 +164,19 @@ function Page() {
   const loading = (q: { isLoading: boolean }) => q.isLoading;
 
   const actions: { key: string; icon: LucideIcon; onClick: () => void }[] = [
-    ...(perms.can_add_students
+    ...(perms.can_add_students && limits.on.students
       ? [{ key: "actions.newBooking", icon: CalendarPlus, onClick: () => owner.openBooking() }]
       : []),
-    ...(perms.can_collect_fees
+    ...(perms.can_collect_fees && limits.on.fees
       ? [{ key: "actions.collectFee", icon: Wallet, onClick: () => owner.openPayment() }]
       : []),
-    ...(limits.expenses && perms.can_view_expenses
+    ...(limits.expenses && perms.can_view_expenses && limits.on.expenses
       ? [{ key: "expenses.add", icon: Receipt, onClick: () => setExpenseOpen(true) }]
       : []),
   ];
+
+  // 8.8b: suspended, but Super Admin kept some services on.
+  const partlyOpen = !limits.writable && Object.values(limits.on).some(Boolean);
 
   return (
     <div className="space-y-4">
@@ -187,12 +190,20 @@ function Page() {
             "shrink-0 rounded-full px-3 py-1 text-xs font-semibold",
             limits.writable
               ? "bg-primary/10 text-primary"
-              : viewAs
-                ? "bg-muted text-muted-foreground"
-                : "bg-destructive/15 text-destructive",
+              : partlyOpen
+                ? "bg-amber-500/15 text-amber-700 dark:text-amber-400"
+                : viewAs
+                  ? "bg-muted text-muted-foreground"
+                  : "bg-destructive/15 text-destructive",
           )}
         >
-          {limits.writable ? t("home.open") : viewAs ? t("home.viewOnly") : t("home.locked")}
+          {limits.writable
+            ? t("home.open")
+            : partlyOpen
+              ? t("x88b.partlyOpen")
+              : viewAs
+                ? t("home.viewOnly")
+                : t("home.locked")}
         </span>
       </div>
 
@@ -266,7 +277,7 @@ function Page() {
         />
       </div>
 
-      {limits.writable && (
+      {actions.length > 0 && (limits.writable || partlyOpen) && (
         <section className="space-y-2">
           <h2 className="text-base font-bold">{t("home.quick")}</h2>
           <div className="grid grid-cols-3 gap-3">

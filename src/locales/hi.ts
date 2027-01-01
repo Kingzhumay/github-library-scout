@@ -3290,4 +3290,7 @@ export const hi: Translation = {
     saved: "सेवाएँ सेव हो गईं",
     needsSql: "डेटाबेस अपडेट ज़रूरी: इसके लिए Step 8.8a का SQL चलाएँ।",
   },
+  x88b: {
+    partlyOpen: "कुछ सेवाएँ चालू",
+  },
 };

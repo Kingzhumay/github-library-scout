@@ -282,13 +282,22 @@ export type LibraryState = "live" | "suspended" | "expired";
 /**
  * Same rule as SQL `org_writable()` (suspended, or no / past plan_expiry = locked).
  * Suspended wins over expired (it is the clearer message). `today` = IST yyyy-mm-dd.
+ * 8.8b: a suspended library where Super Admin kept "Student app" on (`suspend_keep_on`
+ * has `student_app`) stays live for students, but only while its plan is active.
  */
 export function libraryState(
-  org: { suspended?: boolean | null; plan_expiry?: string | null } | null | undefined,
+  org:
+    | { suspended?: boolean | null; plan_expiry?: string | null; suspend_keep_on?: unknown }
+    | null
+    | undefined,
   today: string,
 ): LibraryState {
-  if (!org || org.suspended) return "suspended";
-  if (!org.plan_expiry || org.plan_expiry < today) return "expired";
+  if (!org) return "suspended";
+  const planOk = !!org.plan_expiry && org.plan_expiry >= today;
+  const appKeptOn =
+    Array.isArray(org.suspend_keep_on) && org.suspend_keep_on.includes("student_app");
+  if (org.suspended && !(planOk && appKeptOn)) return "suspended";
+  if (!planOk) return "expired";
   return "live";
 }
 

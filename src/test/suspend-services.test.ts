@@ -1,5 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { SUSPEND_SERVICES, normalizeKeepOn, sameServices, serviceOn } from "@/lib/suspend-services";
+import {
+  ALL_OFF,
+  SUSPEND_SERVICES,
+  normalizeKeepOn,
+  sameServices,
+  serviceMap,
+  serviceOn,
+} from "@/lib/suspend-services";
+import { libraryState } from "@/lib/student-login-helpers";
 import { en } from "@/locales/en";
 import { hi } from "@/locales/hi";
 import { hinglish } from "@/locales/hinglish";
@@ -58,5 +66,40 @@ describe("Step 8.8a suspend services", () => {
       }
       expect(loc.x88.title).toContain("{{name}}");
     }
+  });
+});
+
+describe("Step 8.8b suspend services in the apps", () => {
+  it("serviceMap gives every service at once (owner / staff screens)", () => {
+    const org = { ...live, suspended: true, suspend_keep_on: ["students", "fees"] };
+    expect(serviceMap(org, today)).toEqual({
+      students: true,
+      fees: true,
+      setup: false,
+      expenses: false,
+      announcements: false,
+      student_app: false,
+    });
+    expect(serviceMap({ ...live, plan_expiry: "2026-12-01" }, today)).toEqual(ALL_OFF);
+    expect(Object.values(serviceMap(live, today)).every(Boolean)).toBe(true);
+  });
+
+  it("student app stays live when Super Admin kept Student app on", () => {
+    const sus = { suspended: true, plan_expiry: "2027-01-10" };
+    expect(libraryState(sus, today)).toBe("suspended");
+    expect(libraryState({ ...sus, suspend_keep_on: ["fees"] }, today)).toBe("suspended");
+    expect(libraryState({ ...sus, suspend_keep_on: ["student_app"] }, today)).toBe("live");
+    // Plan over → closed whatever is kept on.
+    expect(
+      libraryState({ ...sus, plan_expiry: "2026-12-31", suspend_keep_on: ["student_app"] }, today),
+    ).toBe("suspended");
+    expect(
+      libraryState(
+        { suspended: false, plan_expiry: "2026-12-31", suspend_keep_on: ["student_app"] },
+        today,
+      ),
+    ).toBe("expired");
+    // Column missing (8.8a SQL not run) = old behaviour.
+    expect(libraryState({ ...sus, suspend_keep_on: undefined }, today)).toBe("suspended");
   });
 });

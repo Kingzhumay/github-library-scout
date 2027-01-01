@@ -53,7 +53,7 @@ function Page() {
   const [adding, setAdding] = useState(false);
   const [selected, setSelected] = useState<SeatRow | null>(null);
   const today = todayIST();
-  const canEdit = isOwner && limits.writable;
+  const canEdit = isOwner && limits.on.setup;
   const soonDays = branch?.reminder_days ?? 5;
 
   const shiftList = shifts.data ?? [];
@@ -179,7 +179,7 @@ function Page() {
         )}
       </div>
 
-      {isOwner && !limits.writable && (
+      {isOwner && !limits.on.setup && (
         <p className="bg-muted rounded-xl px-4 py-3 text-sm">
           {viewAs ? t("setup.viewOnly") : t("setup.locked")}
         </p>

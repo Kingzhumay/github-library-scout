@@ -9,6 +9,13 @@ import { getViewAs } from "@/lib/view-as";
 import { planActive, useTodayIST } from "@/lib/expiry-timer";
 import { isMissingDeletedAt } from "@/lib/library-delete";
 import { isMissingColumn } from "@/lib/db-errors";
+import {
+  ALL_OFF,
+  normalizeKeepOn,
+  serviceMap,
+  type ServiceMap,
+  type SuspendService,
+} from "@/lib/suspend-services";
 import { NO_PERMS, effectivePerms, planAllowsStaff, type StaffPerms } from "@/lib/staff-helpers";
 
 export type BranchRow = {
@@ -44,6 +51,16 @@ export type OrgLimits = {
   waitlist: boolean;
   /** Super Admin moved this library to the recycle bin (Step 13C-3). */
   deleted: boolean;
+  /** Super Admin paused the library (writable is false then). */
+  suspended: boolean;
+  /** Step 8.8a: services Super Admin kept ON during suspend (organizations.suspend_keep_on). */
+  keepOn: SuspendService[];
+  /**
+   * Step 8.8b: may this login change things in this service today? Live library = all true;
+   * suspended = only the kept-on ones; plan over / deleted / Super Admin view-as = all false.
+   * Same rule as SQL org_service_on(). Use this (not `writable`) for service screens.
+   */
+  on: ServiceMap;
 };
 
 type BranchCtx = {
@@ -76,6 +93,9 @@ const NO_LIMITS: OrgLimits = {
   staff: false,
   waitlist: false,
   deleted: false,
+  suspended: false,
+  keepOn: [],
+  on: ALL_OFF,
 };
 const noop = () => {};
 const Ctx = createContext<BranchCtx>({
@@ -152,9 +172,16 @@ export function BranchProvider({ children }: { children: ReactNode }) {
       const cols = "suspended, plan_expiry, plan:plans(max_seats, max_shifts, features)";
       let res = await supabase
         .from("organizations")
-        .select(`${cols}, deleted_at`)
+        .select(`${cols}, deleted_at, suspend_keep_on`)
         .eq("id", orgId!)
         .maybeSingle();
+      // Before the 8.8a migration there is no suspend_keep_on column (= suspend turns all off).
+      if (res.error && isMissingColumn(res.error, "suspend_keep_on"))
+        res = await supabase
+          .from("organizations")
+          .select(`${cols}, deleted_at`)
+          .eq("id", orgId!)
+          .maybeSingle();
       // Before the 13C-3 migration there is no deleted_at column.
       if (res.error && isMissingDeletedAt(res.error))
         res = await supabase.from("organizations").select(cols).eq("id", orgId!).maybeSingle();
@@ -162,6 +189,7 @@ export function BranchProvider({ children }: { children: ReactNode }) {
       if (error) throw error;
       const row = data as unknown as {
         deleted_at?: string | null;
+        suspend_keep_on?: unknown;
         suspended: boolean;
         plan_expiry: string | null;
         plan: {
@@ -187,6 +215,10 @@ export function BranchProvider({ children }: { children: ReactNode }) {
         staff: !!row && planAllowsStaff(row.plan?.features),
         waitlist: !!row && row.plan?.features?.["waitlist"] !== false,
         deleted: !!row?.deleted_at,
+        suspended: !!row?.suspended,
+        keepOn: normalizeKeepOn(row?.suspend_keep_on),
+        // Filled per render below (expiry can pass while the app is open).
+        on: ALL_OFF,
       };
     },
   });
@@ -226,7 +258,21 @@ export function BranchProvider({ children }: { children: ReactNode }) {
       branches: list,
       branch,
       limits: org.data
-        ? { ...org.data, writable: org.data.writable && planActive(org.data.plan_expiry, today) }
+        ? {
+            ...org.data,
+            writable: org.data.writable && planActive(org.data.plan_expiry, today),
+            on: viewOrg
+              ? ALL_OFF
+              : serviceMap(
+                  {
+                    suspended: org.data.suspended,
+                    plan_expiry: org.data.plan_expiry,
+                    deleted_at: org.data.deleted ? "deleted" : null,
+                    suspend_keep_on: org.data.keepOn,
+                  },
+                  today,
+                ),
+          }
         : NO_LIMITS,
       limitsReady: !!org.data,
       isLoading: branches.isLoading || me.isLoading || (isStaff && myPerms.isLoading),

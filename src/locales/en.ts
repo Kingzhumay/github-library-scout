@@ -3321,6 +3321,9 @@ export const en = {
     saved: "Services saved",
     needsSql: "Database update needed: run the Step 8.8a SQL to use this.",
   },
+  x88b: {
+    partlyOpen: "Partly open",
+  },
 };
 
 export type Translation = typeof en;

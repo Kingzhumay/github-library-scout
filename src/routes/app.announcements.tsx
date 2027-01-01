@@ -84,7 +84,7 @@ function Page() {
   const [sending, setSending] = useState<string | null>(null);
   const sendFn = useServerFn(sendLibraryAnnouncement);
   const nextFn = useServerFn(continueLibraryAnnouncement);
-  const canEdit = isOwner && limits.writable && !viewAs;
+  const canEdit = isOwner && limits.on.announcements && !viewAs;
   /** Announcement whose remaining phones are going out now (one request at a time). */
   const [pumping, setPumping] = useState<string | null>(null);
   const [live, setLive] = useState<{ id: string; sent: number; total: number } | null>(null);

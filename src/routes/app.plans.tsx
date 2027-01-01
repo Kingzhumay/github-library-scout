@@ -54,7 +54,7 @@ function Page() {
   const [editing, setEditing] = useState<FeePlan | "new" | null>(null);
   const [deleting, setDeleting] = useState<string | null>(null);
   const qc = useQueryClient();
-  const canEdit = isOwner && limits.writable;
+  const canEdit = isOwner && limits.on.setup;
 
   if (isLoading) {
     return (

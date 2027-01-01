@@ -280,7 +280,7 @@ export function BookingDialog({
 
   const onSubmit = async (e: FormEvent) => {
     e.preventDefault();
-    if (!limits.writable) return setError(t("fees.err.LOCKED"));
+    if (!limits.on.students) return setError(t("fees.err.LOCKED"));
     if (!student) return setError(t("fees.invalid.student"));
     if (mask === 0) return setError(t("fees.invalid.shift"));
     if (isFullDay && !seat) return setError(t("admit.fullDaySeat"));
@@ -291,6 +291,8 @@ export function BookingDialog({
     if (dups.length > 0 && !confirmDup) return setError(t("fees.dup.confirmFirst"));
     if (paid + creditUsed + trialUsed > total)
       return setError(t(creditUsed + trialUsed > 0 ? "fees.credit.tooMuch" : "fees.invalid.token"));
+    // 8.8b: money taken now also writes a fee entry.
+    if (paid > 0 && !limits.on.fees) return setError(t("fees.err.LOCKED"));
     const supabase = getSupabase();
     if (!supabase) return setError(t("fees.err.FAILED"));
     setBusy(true);
@@ -697,7 +699,7 @@ export function BookingDialog({
                 <QuickShiftSetup
                   branchId={branch.id}
                   isOwner={isOwner}
-                  writable={limits.writable}
+                  writable={limits.on.setup}
                 />
               )}
               {isFullDay && !seat && (

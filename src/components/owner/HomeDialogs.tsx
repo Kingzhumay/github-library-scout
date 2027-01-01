@@ -136,7 +136,7 @@ export function ExpenseDialog({
 
   const onSubmit = async (e: FormEvent) => {
     e.preventDefault();
-    if (!limits.writable) return setError(t("fees.err.LOCKED"));
+    if (!limits.on.expenses) return setError(t("fees.err.LOCKED"));
     if (!category) return setError(t("expenses.invalid.category"));
     const value = toAmount(amount);
     if (value <= 0) return setError(t("expenses.invalid.amount"));

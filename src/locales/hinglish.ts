@@ -3328,4 +3328,7 @@ export const hinglish: Translation = {
     saved: "Services save ho gayi",
     needsSql: "Database update needed: iske liye Step 8.8a ka SQL chalao.",
   },
+  x88b: {
+    partlyOpen: "Kuch services chalu",
+  },
 };
