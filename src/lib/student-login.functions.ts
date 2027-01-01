@@ -25,6 +25,8 @@ import {
   sessionStillValid,
   studentActionInput,
   studentSessionTag,
+  libraryState,
+  type LibraryState,
   type LoginCandidate,
 } from "@/lib/student-login-helpers";
 
@@ -183,6 +185,8 @@ export type StudentLoginResult =
       moved: boolean;
       /** 8.5a: send back with every student action (proves this login's session_version). */
       sessionTag: string;
+      /** 8.7b: library suspended / plan expired → the app shows a message, actions off. */
+      libraryState: LibraryState;
     }
   | { kind: "choose"; options: { studentId: string; name: string; library: string }[] }
   | { kind: "locked"; until: string }
@@ -203,14 +207,23 @@ export const studentLogin = createServerFn({ method: "POST" })
     const e = await env();
     const { data: studs } = await e.admin
       .from("students")
-      .select("id, name, branch:branches(org:organizations(name, deleted_at))")
+      .select(
+        "id, name, branch:branches(org:organizations(name, deleted_at, suspended, plan_expiry))",
+      )
       .eq("phone", data.phone)
       .is("deleted_at", null)
       .limit(10);
     const list = (studs ?? []) as unknown as {
       id: string;
       name: string;
-      branch: { org: { name: string; deleted_at: string | null } | null } | null;
+      branch: {
+        org: {
+          name: string;
+          deleted_at: string | null;
+          suspended?: boolean | null;
+          plan_expiry?: string | null;
+        } | null;
+      } | null;
     }[];
     const live = list.filter((s) => s.branch?.org && !s.branch.org.deleted_at);
     if (live.length === 0) throw new Error("LP_BAD_LOGIN");
@@ -341,6 +354,10 @@ export const studentLogin = createServerFn({ method: "POST" })
       studentId: decision.studentId,
       name: me?.name ?? "",
       library: me?.library ?? "",
+      libraryState: libraryState(
+        live.find((x) => x.id === decision.studentId)?.branch?.org,
+        todayIST(),
+      ),
       sessionTag: await studentSessionTag(e.checkKey, decision.studentId, version),
       session: {
         access_token: signed.session.access_token,
@@ -427,14 +444,23 @@ export async function assertStudentSession(
   const studentId = lr.student_id as string;
   const { data: st } = await e.admin
     .from("students")
-    .select("id, name, branch_id, deleted_at, branch:branches(org:organizations(name, deleted_at))")
+    .select(
+      "id, name, branch_id, deleted_at, branch:branches(org:organizations(name, deleted_at, suspended, plan_expiry))",
+    )
     .eq("id", studentId)
     .maybeSingle();
   const row = st as unknown as {
     name: string;
     branch_id: string;
     deleted_at: string | null;
-    branch: { org: { name: string; deleted_at: string | null } | null } | null;
+    branch: {
+      org: {
+        name: string;
+        deleted_at: string | null;
+        suspended?: boolean | null;
+        plan_expiry?: string | null;
+      } | null;
+    } | null;
   } | null;
   const tag = await studentSessionTag(e.checkKey, studentId, lr.session_version);
   const ok = sessionStillValid({
@@ -450,11 +476,13 @@ export async function assertStudentSession(
     branchId: row.branch_id,
     name: row.name,
     library: row.branch!.org!.name,
+    /** 8.7b — Step 9–11 actions: `assertLibraryLive(s.libraryState)` right after this. */
+    libraryState: libraryState(row.branch!.org, todayIST()),
   };
 }
 
 export type StudentSessionResult =
-  { kind: "ok"; name: string; library: string } | { kind: "ended" };
+  { kind: "ok"; name: string; library: string; libraryState: LibraryState } | { kind: "ended" };
 
 /** 8.5a — the student screen asks on open / when it comes back: is my login still valid? */
 export const studentSession = createServerFn({ method: "POST" })
@@ -463,7 +491,7 @@ export const studentSession = createServerFn({ method: "POST" })
     const e = await env();
     try {
       const s = await assertStudentSession(e, data);
-      return { kind: "ok", name: s.name, library: s.library };
+      return { kind: "ok", name: s.name, library: s.library, libraryState: s.libraryState };
     } catch (err) {
       if (err instanceof Error && err.message === "LP_SESSION_ENDED") return { kind: "ended" };
       throw err;

@@ -273,6 +273,35 @@ export function sessionStillValid(r: SessionRow): boolean {
 }
 
 /* ------------------------------------------------------------------ */
+/* Step 8.7b — library suspended / plan expired: what the student app shows. */
+/* ------------------------------------------------------------------ */
+
+/** live = normal; suspended = Super Admin stopped the library; expired = library plan ran out. */
+export type LibraryState = "live" | "suspended" | "expired";
+
+/**
+ * Same rule as SQL `org_writable()` (suspended, or no / past plan_expiry = locked).
+ * Suspended wins over expired (it is the clearer message). `today` = IST yyyy-mm-dd.
+ */
+export function libraryState(
+  org: { suspended?: boolean | null; plan_expiry?: string | null } | null | undefined,
+  today: string,
+): LibraryState {
+  if (!org || org.suspended) return "suspended";
+  if (!org.plan_expiry || org.plan_expiry < today) return "expired";
+  return "live";
+}
+
+/**
+ * Step 9–11 student actions (booking, check-in / out, leave, "I was present") call this
+ * after assertStudentSession: a closed library takes no new student actions.
+ * Reading their own attendance stays allowed (spec: "at any time").
+ */
+export function assertLibraryLive(state: LibraryState) {
+  if (state !== "live") throw new Error("LP_LIBRARY_CLOSED");
+}
+
+/* ------------------------------------------------------------------ */
 /* Step 8.5b — "PIN at every check-in" (library setting, default on).  */
 /* ------------------------------------------------------------------ */
 

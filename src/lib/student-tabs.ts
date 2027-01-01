@@ -48,3 +48,18 @@ export function clearStudentTab() {
     /* ignore */
   }
 }
+
+/**
+ * Step 8.7b — library suspended / plan expired: only the student's own attendance stays
+ * open (spec: "see their own attendance record at any time"); every action tab is off.
+ */
+export const TABS_WHEN_CLOSED: readonly StudentTab[] = ["attendance"];
+
+export function tabOpen(tab: StudentTab, closed: boolean): boolean {
+  return !closed || TABS_WHEN_CLOSED.includes(tab);
+}
+
+/** The tab to show: the chosen one if open, else attendance. */
+export function visibleTab(tab: StudentTab, closed: boolean): StudentTab {
+  return tabOpen(tab, closed) ? tab : "attendance";
+}

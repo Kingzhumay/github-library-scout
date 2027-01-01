@@ -18,6 +18,7 @@ import { clearSessionTag, getSessionTag, saveSessionTag } from "@/lib/student-se
 import { getDeviceKey } from "@/lib/student-device";
 import { clearStudentTab } from "@/lib/student-tabs";
 import { StudentShell } from "@/components/student/StudentShell";
+import type { LibraryState } from "@/lib/student-login-helpers";
 import { formatDateTimeIST } from "@/lib/income-helpers";
 import { digitsOnly, studentErrorCode, timeLeft } from "@/lib/student-pin-share";
 
@@ -62,6 +63,7 @@ function StudentLoginPage() {
 
   const checkSession = useServerFn(studentSession);
   const [who, setWho] = useState<{ name: string; library: string } | null>(null);
+  const [libState, setLibState] = useState<LibraryState>("live");
 
   // 8.5a: on open and whenever the app comes back, ask the Worker if this login is still
   // valid (PIN reset / Reset phone / moved to another phone → ended → log out at once).
@@ -83,7 +85,10 @@ function StudentLoginPage() {
             data: { accessToken: token!, sessionTag: tag!, deviceKey },
           });
           if (res.kind === "ok") {
-            if (alive) setWho({ name: res.name, library: res.library });
+            if (alive) {
+              setWho({ name: res.name, library: res.library });
+              setLibState(res.libraryState ?? "live");
+            }
             return;
           }
           ended = true;
@@ -146,6 +151,7 @@ function StudentLoginPage() {
       saveSessionTag(res.sessionTag);
       // Show name · library right after login too (before, only a reopen showed it).
       setWho(res.name ? { name: res.name, library: res.library } : null);
+      setLibState(res.libraryState ?? "live");
       setChoices(null);
       setPin("");
       setMoved(res.moved);
@@ -168,10 +174,12 @@ function StudentLoginPage() {
     clearStudentTab();
     setWho(null);
     setMoved(false);
+    setLibState("live");
     setSignedIn(false);
   };
 
-  if (signedIn) return <StudentShell who={who} moved={moved} onLogout={logout} />;
+  if (signedIn)
+    return <StudentShell who={who} moved={moved} libraryState={libState} onLogout={logout} />;
 
   return (
     <div className="bg-background flex min-h-dvh flex-col px-4 pt-[calc(1rem+env(safe-area-inset-top))] pb-[calc(1.5rem+env(safe-area-inset-bottom))]">

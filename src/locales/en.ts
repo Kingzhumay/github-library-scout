@@ -3201,6 +3201,8 @@ export const en = {
       LP_BAD_PIN: "Wrong PIN. Try again.",
       LP_PIN_NEEDED: "Enter your 6-digit PIN.",
       LP_RATE_LIMITED: "Too many tries. Wait 1 minute and try again.",
+      LP_LIBRARY_CLOSED:
+        "This library is closed right now, so this can't be done. Talk to the library owner.",
       LP_NOT_CONFIGURED: "Student login is not set up yet. Tell the library owner.",
       LP_UNAUTHORIZED: "Please log in again.",
       LP_FORBIDDEN: "You don't have permission for this.",
@@ -3267,6 +3269,12 @@ export const en = {
     student: "Student",
     nav: "Student app",
     soon: "Coming soon",
+    closed: {
+      suspended: "This library is paused right now",
+      expired: "This library's plan has ended",
+      body: 'Seat booking, check-in, leave and "I was present" are off for now. You can still see your attendance. Please talk to the library owner.',
+      off: "Off while the library is closed",
+    },
     tab: {
       seat: "Seat",
       checkin: "Check-in",

@@ -3209,6 +3209,8 @@ export const hinglish: Translation = {
       LP_BAD_PIN: "Galat PIN. Dobara try karo.",
       LP_PIN_NEEDED: "Apna 6 digit PIN daalo.",
       LP_RATE_LIMITED: "Bahut baar try hua. 1 minute ruk ke dobara try karo.",
+      LP_LIBRARY_CLOSED:
+        "Library abhi band hai, isliye ye nahi ho sakta. Library owner se baat karo.",
       LP_NOT_CONFIGURED: "Student login abhi set nahi hai. Library owner ko batao.",
       LP_UNAUTHORIZED: "Dobara login karo.",
       LP_FORBIDDEN: "Aapko iski permission nahi hai.",
@@ -3274,6 +3276,12 @@ export const hinglish: Translation = {
     student: "Student",
     nav: "Student app",
     soon: "Jaldi aa raha hai",
+    closed: {
+      suspended: "Ye library abhi ruki hui hai",
+      expired: "Is library ka plan khatam ho gaya hai",
+      body: 'Seat booking, check-in, chhutti aur "Main aaya tha" abhi band hain. Apni attendance abhi bhi dekh sakte ho. Library owner se baat karo.',
+      off: "Library band hone tak band",
+    },
     tab: {
       seat: "Seat",
       checkin: "Check-in",

@@ -1,5 +1,6 @@
 import { useState } from "react";
 import {
+  AlertTriangle,
   Armchair,
   CalendarCheck,
   CalendarX,
@@ -10,7 +11,15 @@ import {
 } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { LanguageToggle } from "@/components/layout/LanguageToggle";
-import { STUDENT_TABS, loadStudentTab, saveStudentTab, type StudentTab } from "@/lib/student-tabs";
+import type { LibraryState } from "@/lib/student-login-helpers";
+import {
+  STUDENT_TABS,
+  loadStudentTab,
+  saveStudentTab,
+  tabOpen,
+  visibleTab,
+  type StudentTab,
+} from "@/lib/student-tabs";
 
 const ICONS: Record<StudentTab, LucideIcon> = {
   seat: Armchair,
@@ -23,6 +32,8 @@ const ICONS: Record<StudentTab, LucideIcon> = {
 type Props = {
   who: { name: string; library: string } | null;
   moved: boolean;
+  /** 8.7b: suspended / expired → message on top, only Attendance stays open. */
+  libraryState?: LibraryState;
   onLogout: () => void | Promise<void>;
 };
 
@@ -31,13 +42,16 @@ type Props = {
  * allowed screens as bottom tabs. Each screen is a "coming soon" card until its step
  * (9 seat / booking, 10 check-in, 11 attendance / leave / "I was present").
  */
-export function StudentShell({ who, moved, onLogout }: Props) {
+export function StudentShell({ who, moved, libraryState = "live", onLogout }: Props) {
   const { t } = useTranslation();
-  const [tab, setTab] = useState<StudentTab>(() => loadStudentTab());
+  const [chosen, setTab] = useState<StudentTab>(() => loadStudentTab());
+  const closed = libraryState !== "live";
+  const tab = visibleTab(chosen, closed);
   const [busy, setBusy] = useState(false);
   const Icon = ICONS[tab];
 
   const choose = (next: StudentTab) => {
+    if (!tabOpen(next, closed)) return;
     setTab(next);
     saveStudentTab(next);
   };
@@ -79,6 +93,22 @@ export function StudentShell({ who, moved, onLogout }: Props) {
         {moved && (
           <p className="bg-muted mb-3 rounded-lg px-4 py-3 text-sm font-medium">{t("x84.moved")}</p>
         )}
+        {closed && (
+          <div
+            role="alert"
+            className="border-destructive/40 bg-destructive/10 mb-3 flex gap-3 rounded-lg border px-4 py-3 text-left"
+          >
+            <AlertTriangle
+              className="text-destructive mt-0.5 size-5 shrink-0"
+              strokeWidth={1.75}
+              aria-hidden
+            />
+            <div className="grid gap-1">
+              <p className="font-semibold">{t(`x87.closed.${libraryState}`)}</p>
+              <p className="text-muted-foreground text-sm">{t("x87.closed.body")}</p>
+            </div>
+          </div>
+        )}
         <section
           role="tabpanel"
           aria-label={t(`x87.tab.${tab}`)}
@@ -102,13 +132,16 @@ export function StudentShell({ who, moved, onLogout }: Props) {
           {STUDENT_TABS.map((id) => {
             const TabIcon = ICONS[id];
             const active = id === tab;
+            const open = tabOpen(id, closed);
             return (
               <button
                 key={id}
                 type="button"
                 role="tab"
                 aria-selected={active}
-                className={`flex min-h-14 flex-col items-center justify-center gap-0.5 px-1 text-[11px] leading-tight ${
+                disabled={!open}
+                title={open ? undefined : t("x87.closed.off")}
+                className={`flex min-h-14 flex-col items-center justify-center gap-0.5 px-1 text-[11px] leading-tight disabled:opacity-40 ${
                   active ? "text-primary font-semibold" : "text-muted-foreground"
                 }`}
                 onClick={() => choose(id)}
