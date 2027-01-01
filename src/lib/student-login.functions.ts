@@ -2,6 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { serverEnv } from "@/lib/server-env";
 import { isMissingColumn } from "@/lib/db-errors";
+import { assertAllowed, checkRateLimits, requestIp, studentLoginChecks } from "@/lib/rate-limit";
 import {
   afterWrongPin,
   decideCheckinPin,
@@ -173,6 +174,9 @@ export type StudentLoginResult =
   | {
       kind: "ok";
       studentId: string;
+      /** Shown on the "Logged in" card right after login (no extra call). */
+      name: string;
+      library: string;
       session: { access_token: string; refresh_token: string; expires_at: number | null };
       /** 8.4b: moved to this phone just now (old phone logged out). */
       moved: boolean;
@@ -193,6 +197,8 @@ export type StudentLoginResult =
 export const studentLogin = createServerFn({ method: "POST" })
   .validator((input: unknown) => studentLoginInput.parse(input))
   .handler(async ({ data }): Promise<StudentLoginResult> => {
+    // 8.6a: per-IP + per-phone counters first (Cloudflare, free) — a spammer never reaches Supabase.
+    assertAllowed(await checkRateLimits(studentLoginChecks(await requestIp(), data.phone)));
     const e = await env();
     const { data: studs } = await e.admin
       .from("students")
@@ -323,10 +329,13 @@ export const studentLogin = createServerFn({ method: "POST" })
       // Sign out every other session of this student (the old phone), keep this one.
       await e.admin.auth.admin.signOut(signed.session.access_token, "others").catch(() => {});
     }
+    const me = cands.find((c) => c.studentId === decision.studentId);
     return {
       kind: "ok",
       moved: step.kind === "move",
       studentId: decision.studentId,
+      name: me?.name ?? "",
+      library: me?.library ?? "",
       sessionTag: await studentSessionTag(e.checkKey, decision.studentId, version),
       session: {
         access_token: signed.session.access_token,

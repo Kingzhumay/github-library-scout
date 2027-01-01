@@ -3200,6 +3200,7 @@ export const en = {
       LP_SESSION_ENDED: "Your login has ended. Please log in again.",
       LP_BAD_PIN: "Wrong PIN. Try again.",
       LP_PIN_NEEDED: "Enter your 6-digit PIN.",
+      LP_RATE_LIMITED: "Too many tries. Wait 1 minute and try again.",
       LP_NOT_CONFIGURED: "Student login is not set up yet. Tell the library owner.",
       LP_UNAUTHORIZED: "Please log in again.",
       LP_FORBIDDEN: "You don't have permission for this.",

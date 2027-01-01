@@ -137,6 +137,8 @@ function StudentLoginPage() {
       });
       if (sErr) throw new Error("LP_FAILED");
       saveSessionTag(res.sessionTag);
+      // Show name · library right after login too (before, only a reopen showed it).
+      setWho(res.name ? { name: res.name, library: res.library } : null);
       setChoices(null);
       setPin("");
       setMoved(res.moved);

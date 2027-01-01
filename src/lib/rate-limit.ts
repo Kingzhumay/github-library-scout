@@ -108,6 +108,28 @@ export async function checkRateLimits(
   return { ok: true, checked };
 }
 
+/** Caller IP inside a server function (TanStack Start on the Worker); null outside a request. */
+export async function requestIp(): Promise<string | null> {
+  try {
+    const { getRequestHeader } = await import("@tanstack/react-start/server");
+    return getRequestHeader("cf-connecting-ip") ?? null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Step 8.6a — checks for the public student login, before Supabase is touched:
+ * IP first (30 / min, generous: mobile networks share IPs), then the phone number (5 / min).
+ * Keys are hashed; scopes keep login counters apart from booking counters (Step 9).
+ */
+export function studentLoginChecks(ip: string | null, phone: string) {
+  return [
+    { name: "RL_IP" as const, scope: "st-login-ip", value: ip },
+    { name: "RL_PHONE" as const, scope: "st-login-phone", value: normalisePhone(phone) || null },
+  ];
+}
+
 /** Plain endpoints: 429 with Retry-After. */
 export function tooManyRequests(retryAfter: number): Response {
   return new Response(JSON.stringify({ error: "rate_limited", retryAfter }), {

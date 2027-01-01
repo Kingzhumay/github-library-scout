@@ -3171,6 +3171,7 @@ export const hi: Translation = {
       LP_SESSION_ENDED: "आपका लॉगिन बंद हो गया है। कृपया दोबारा लॉगिन करें।",
       LP_BAD_PIN: "गलत PIN. दोबारा कोशिश करें।",
       LP_PIN_NEEDED: "अपना 6 अंकों का PIN डालें।",
+      LP_RATE_LIMITED: "बहुत बार कोशिश हुई। 1 मिनट रुककर फिर कोशिश करें।",
       LP_NOT_CONFIGURED: "स्टूडेंट लॉगिन अभी सेट नहीं है। लाइब्रेरी मालिक को बताएं।",
       LP_UNAUTHORIZED: "फिर से लॉगिन करें।",
       LP_FORBIDDEN: "आपको इसकी अनुमति नहीं है।",

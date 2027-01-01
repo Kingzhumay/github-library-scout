@@ -3208,6 +3208,7 @@ export const hinglish: Translation = {
       LP_SESSION_ENDED: "Aapka login band ho gaya hai. Dobara login karein.",
       LP_BAD_PIN: "Galat PIN. Dobara try karo.",
       LP_PIN_NEEDED: "Apna 6 digit PIN daalo.",
+      LP_RATE_LIMITED: "Bahut baar try hua. 1 minute ruk ke dobara try karo.",
       LP_NOT_CONFIGURED: "Student login abhi set nahi hai. Library owner ko batao.",
       LP_UNAUTHORIZED: "Dobara login karo.",
       LP_FORBIDDEN: "Aapko iski permission nahi hai.",
