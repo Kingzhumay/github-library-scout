@@ -3290,6 +3290,37 @@ export const en = {
       present: 'Came but forgot to check in? Send an "I was present" request to the owner.',
     },
   },
+  x88: {
+    button: "Services",
+    title: "Services during suspend · {{name}}",
+    help: "Tick what keeps working while this library is suspended. Everything not ticked stays off (read only).",
+    loading: "Loading",
+    listLabel: "Services",
+    on: "On",
+    off: "Off",
+    service: {
+      students: "Students & seat allotment",
+      fees: "Fees",
+      setup: "Library setup",
+      expenses: "Expenses",
+      announcements: "Notices to students",
+      student_app: "Student app",
+    },
+    about: {
+      students: "Add / edit students, allot seats, freeze, waitlist.",
+      fees: "Collect fees, edit or delete entries, refunds.",
+      setup: "Library settings, shifts, seats, fee plans.",
+      expenses: "Add / edit expenses.",
+      announcements: "Write and edit notices for students.",
+      student_app:
+        'Students book seats, check in / out, leave, "I was present". Attendance always stays open.',
+    },
+    note: "Plan expiry or delete still locks everything. Activate turns everything on again.",
+    cancel: "Cancel",
+    save: "Save",
+    saved: "Services saved",
+    needsSql: "Database update needed: run the Step 8.8a SQL to use this.",
+  },
 };
 
 export type Translation = typeof en;

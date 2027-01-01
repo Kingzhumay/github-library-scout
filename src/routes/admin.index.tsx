@@ -17,6 +17,7 @@ import {
   TrendingDown,
   Plus,
   Power,
+  SlidersHorizontal,
   RotateCcw,
   Trash2,
 } from "lucide-react";
@@ -52,6 +53,7 @@ import { ReceivingButton } from "@/components/admin/ReceivingButton";
 import { ExpectedRenewalsButton } from "@/components/admin/ExpectedRenewalsButton";
 import { UsageAlertBanner } from "@/components/admin/UsageAlertBanner";
 import { LibraryNoteDialog } from "@/components/admin/LibraryNoteDialog";
+import { SuspendServicesDialog } from "@/components/admin/SuspendServicesDialog";
 import {
   INACTIVE_DAYS,
   LIBRARY_FILTERS,
@@ -137,6 +139,8 @@ function Page() {
   const callForever = useServerFn(deleteLibraryForever);
   const [filter, setFilter] = useState<LibraryFilter>("all");
   const [noting, setNoting] = useState<LibraryRow | null>(null);
+  // Step 8.8a: which services stay on while this suspended library is paused.
+  const [servicing, setServicing] = useState<LibraryRow | null>(null);
   const notes = useLibraryNotes();
   const activity = useLibraryActivity();
   const paid = usePaidLibraries();
@@ -793,6 +797,17 @@ function Page() {
                       <KeyRound strokeWidth={1.75} aria-hidden />
                       {t("resetPw.button")}
                     </Button>
+                    {org.suspended && (
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        className="min-h-10 rounded-full"
+                        onClick={() => setServicing(org)}
+                      >
+                        <SlidersHorizontal strokeWidth={1.75} aria-hidden />
+                        {t("x88.button")}
+                      </Button>
+                    )}
                     <Button
                       variant="outline"
                       size="sm"
@@ -870,6 +885,7 @@ function Page() {
         onOpenChange={(o) => !o && setPurging(null)}
         onConfirm={() => removeForever(purging!)}
       />
+      <SuspendServicesDialog library={servicing} onOpenChange={(o) => !o && setServicing(null)} />
       <LibraryNoteDialog
         library={noting}
         note={noting ? notes.data?.get(noting.id) : undefined}
