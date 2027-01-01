@@ -3270,4 +3270,23 @@ export const hinglish: Translation = {
     ended:
       "Ye login band ho gaya hai (PIN ya phone reset hua, ya doosre phone par login hua). Dobara login karein.",
   },
+  x87: {
+    student: "Student",
+    nav: "Student app",
+    soon: "Jaldi aa raha hai",
+    tab: {
+      seat: "Seat",
+      checkin: "Check-in",
+      attendance: "Attendance",
+      leave: "Chhutti",
+      present: "Main aaya tha",
+    },
+    about: {
+      seat: "Khaali seat dekho, seat book karo, payment karo aur plan renew karo.",
+      checkin: "Library ka QR scan karke check-in aur check-out karo.",
+      attendance: "Apni attendance kabhi bhi dekho.",
+      leave: "Jin dino nahi aa sakte, unki chhutti ke liye apply karo.",
+      present: 'Aaye the par check-in bhool gaye? Owner ko "Main aaya tha" request bhejo.',
+    },
+  },
 };

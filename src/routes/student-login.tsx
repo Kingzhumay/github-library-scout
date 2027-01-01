@@ -16,6 +16,8 @@ import {
 } from "@/lib/student-login.functions";
 import { clearSessionTag, getSessionTag, saveSessionTag } from "@/lib/student-session";
 import { getDeviceKey } from "@/lib/student-device";
+import { clearStudentTab } from "@/lib/student-tabs";
+import { StudentShell } from "@/components/student/StudentShell";
 import { formatDateTimeIST } from "@/lib/income-helpers";
 import { digitsOnly, studentErrorCode, timeLeft } from "@/lib/student-pin-share";
 
@@ -41,7 +43,10 @@ const btnClass =
 
 type Choice = Extract<StudentLoginResult, { kind: "choose" }>["options"];
 
-/** Step 8.2b — phone + PIN → Worker (`studentLogin`) → session saved in this browser. */
+/**
+ * Step 8.2b — phone + PIN → Worker (`studentLogin`) → session saved in this browser.
+ * Step 8.7a — once logged in, the student app shell (header + allowed tabs) replaces the form.
+ */
 function StudentLoginPage() {
   const { t, i18n } = useTranslation();
   const login = useServerFn(studentLogin);
@@ -88,6 +93,8 @@ function StudentLoginPage() {
       }
       if (!ended || !alive) return;
       await signOut();
+      clearSessionTag();
+      clearStudentTab();
       if (!alive) return;
       setSignedIn(false);
       setWho(null);
@@ -155,6 +162,17 @@ function StudentLoginPage() {
     void go();
   };
 
+  const logout = async () => {
+    await signOut();
+    clearSessionTag();
+    clearStudentTab();
+    setWho(null);
+    setMoved(false);
+    setSignedIn(false);
+  };
+
+  if (signedIn) return <StudentShell who={who} moved={moved} onLogout={logout} />;
+
   return (
     <div className="bg-background flex min-h-dvh flex-col px-4 pt-[calc(1rem+env(safe-area-inset-top))] pb-[calc(1.5rem+env(safe-area-inset-bottom))]">
       <div className="mx-auto flex w-full max-w-sm items-center justify-between">
@@ -163,30 +181,7 @@ function StudentLoginPage() {
       </div>
       <main className="mx-auto flex w-full max-w-sm flex-1 flex-col justify-center py-8">
         <div className="bg-card shadow-soft rounded-lg p-6">
-          {signedIn ? (
-            <div className="grid gap-4 text-center">
-              <h1 className="text-2xl font-bold tracking-tight">{t("x82.login.doneTitle")}</h1>
-              {who && (
-                <p className="font-semibold">
-                  {who.name} · <span className="text-muted-foreground">{who.library}</span>
-                </p>
-              )}
-              <p className="text-muted-foreground text-sm">{t("x82.login.doneBody")}</p>
-              {moved && <p className="text-sm font-medium">{t("x84.moved")}</p>}
-              <button
-                type="button"
-                className="bg-muted min-h-12 rounded-full font-medium"
-                onClick={async () => {
-                  await signOut();
-                  clearSessionTag();
-                  setWho(null);
-                  setSignedIn(false);
-                }}
-              >
-                {t("x82.login.logout")}
-              </button>
-            </div>
-          ) : choices ? (
+          {choices ? (
             <div className="grid gap-3">
               <h1 className="text-2xl font-bold tracking-tight">{t("x82.login.whoTitle")}</h1>
               {choices.map((c) => (

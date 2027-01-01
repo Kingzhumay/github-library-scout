@@ -3263,6 +3263,25 @@ export const en = {
     ended:
       "This login has ended (PIN or phone was reset, or you logged in on another phone). Please log in again.",
   },
+  x87: {
+    student: "Student",
+    nav: "Student app",
+    soon: "Coming soon",
+    tab: {
+      seat: "Seat",
+      checkin: "Check-in",
+      attendance: "Attendance",
+      leave: "Leave",
+      present: "I was present",
+    },
+    about: {
+      seat: "See free seats, book a seat, pay and renew your plan.",
+      checkin: "Scan the library QR to check in and check out.",
+      attendance: "See your own attendance record any time.",
+      leave: "Apply for leave for the days you cannot come.",
+      present: 'Came but forgot to check in? Send an "I was present" request to the owner.',
+    },
+  },
 };
 
 export type Translation = typeof en;
