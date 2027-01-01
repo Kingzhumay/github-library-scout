@@ -1,14 +1,17 @@
 import { createServerFn } from "@tanstack/react-start";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { serverEnv } from "@/lib/server-env";
+import { isMissingColumn } from "@/lib/db-errors";
 import {
   afterWrongPin,
+  decideCheckinPin,
   decideLogin,
   decidePhone,
   deviceHash,
   phoneFullCount,
   lockAfterWrong,
   generatePin,
+  isValidPin,
   sameHex,
   setStudentPinInput,
   studentAuthEmail,
@@ -452,3 +455,73 @@ export const studentSession = createServerFn({ method: "POST" })
       throw err;
     }
   });
+
+/**
+ * 8.5b — "PIN at every check-in". Step 10's check-in / check-out calls this right after
+ * assertStudentSession, in the same request (no extra call from the phone).
+ * Setting off (or PIN right) → { kind: "ok" }. Locked, or this wrong PIN started a lock →
+ * { kind: "locked", until }. Wrong PIN → LP_BAD_PIN, no PIN → LP_PIN_NEEDED.
+ * Wrong PINs share the login screen's count / lock (student_logins.pin_fail_count, 8.3).
+ * Before the 8.5b SQL is run the column is missing → treated as on (safer default).
+ */
+export async function assertStudentPin(
+  e: Awaited<ReturnType<typeof env>>,
+  studentId: string,
+  pin: string | null | undefined,
+  branchId: string,
+): Promise<{ kind: "ok" } | { kind: "locked"; until: string }> {
+  const { data: br, error: brErr } = await e.admin
+    .from("branches")
+    .select("pin_every_checkin")
+    .eq("id", branchId)
+    .maybeSingle();
+  if (brErr && !isMissingColumn(brErr, "pin_every_checkin")) throw new Error("LP_FAILED");
+  const required = brErr
+    ? true
+    : (br as { pin_every_checkin?: unknown } | null)?.pin_every_checkin !== false;
+  if (!required) return { kind: "ok" };
+
+  const { data: lr } = await e.admin
+    .from("student_logins")
+    .select("pin_check, pin_fail_count, pin_locked_until")
+    .eq("student_id", studentId)
+    .maybeSingle();
+  if (!lr?.pin_check) throw new Error("LP_SESSION_ENDED");
+  const hasPin = typeof pin === "string" && isValidPin(pin);
+  const pinOk =
+    hasPin && sameHex(await studentPinCheck(e.checkKey, studentId, pin), String(lr.pin_check));
+  const now = Date.now();
+  const d = decideCheckinPin(
+    {
+      required,
+      hasPin,
+      pinOk,
+      failCount: Number(lr.pin_fail_count ?? 0),
+      lockedUntil: (lr.pin_locked_until as string | null) ?? null,
+    },
+    now,
+  );
+  switch (d.kind) {
+    case "skip":
+      return { kind: "ok" };
+    case "ok":
+      if (d.clear) {
+        await e.admin
+          .from("student_logins")
+          .update({ pin_fail_count: 0, pin_locked_until: null })
+          .eq("student_id", studentId);
+      }
+      return { kind: "ok" };
+    case "locked":
+      return d;
+    case "needPin":
+      throw new Error("LP_PIN_NEEDED");
+    case "wrong":
+      await e.admin
+        .from("student_logins")
+        .update({ pin_fail_count: d.failCount, pin_locked_until: d.lockedUntil })
+        .eq("student_id", studentId);
+      if (d.lockedUntil) return { kind: "locked", until: d.lockedUntil };
+      throw new Error("LP_BAD_PIN");
+  }
+}

@@ -271,3 +271,43 @@ export type SessionRow = {
 export function sessionStillValid(r: SessionRow): boolean {
   return !r.gone && r.tagOk && !!r.storedHash && sameHex(r.storedHash, r.hash);
 }
+
+/* ------------------------------------------------------------------ */
+/* Step 8.5b — "PIN at every check-in" (library setting, default on).  */
+/* ------------------------------------------------------------------ */
+
+/** PIN sent with a check-in / check-out (only needed when the library setting is on). */
+export const checkinPinInput = z.string().regex(PIN_RE).optional();
+
+export type CheckinPinState = {
+  /** library setting branches.pin_every_checkin (missing column = on) */
+  required: boolean;
+  /** a 6-digit PIN came with the request */
+  hasPin: boolean;
+  /** that PIN matched student_logins.pin_check */
+  pinOk: boolean;
+  failCount: number;
+  lockedUntil: string | null;
+};
+
+export type CheckinPinDecision =
+  | { kind: "skip" }
+  | { kind: "ok"; clear: boolean }
+  | { kind: "needPin" }
+  | { kind: "locked"; until: string }
+  | { kind: "wrong"; failCount: number; lockedUntil: string | null };
+
+/**
+ * Check-in PIN rule. Setting off → skip. Locked → locked (the PIN is not even tried, nothing
+ * counted). No PIN → needPin (not counted). Right PIN → ok (clear the count if any). Wrong PIN →
+ * the same 5-try count and 5 → 15 → 30 → 60 min lock as the login screen (8.3).
+ */
+export function decideCheckinPin(s: CheckinPinState, now: number): CheckinPinDecision {
+  if (!s.required) return { kind: "skip" };
+  if (s.lockedUntil && Date.parse(s.lockedUntil) > now) {
+    return { kind: "locked", until: s.lockedUntil };
+  }
+  if (!s.hasPin) return { kind: "needPin" };
+  if (s.pinOk) return { kind: "ok", clear: s.failCount > 0 || !!s.lockedUntil };
+  return { kind: "wrong", ...afterWrongPin(s.failCount, now) };
+}

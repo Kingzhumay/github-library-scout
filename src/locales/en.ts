@@ -3198,6 +3198,8 @@ export const en = {
     err: {
       LP_BAD_LOGIN: "Wrong phone number or PIN.",
       LP_SESSION_ENDED: "Your login has ended. Please log in again.",
+      LP_BAD_PIN: "Wrong PIN. Try again.",
+      LP_PIN_NEEDED: "Enter your 6-digit PIN.",
       LP_NOT_CONFIGURED: "Student login is not set up yet. Tell the library owner.",
       LP_UNAUTHORIZED: "Please log in again.",
       LP_FORBIDDEN: "You don't have permission for this.",
@@ -3222,6 +3224,13 @@ export const en = {
     needOwner:
       'You already moved to a new phone in the last 30 days. Ask the library owner to tap "Reset phone", or try again after {{date}}.',
     moved: "This is now your login phone. Your old phone has been logged out.",
+  },
+  x85b: {
+    title: "PIN at every check-in",
+    help: "Students enter their 6-digit PIN at every check-in and check-out, so nobody else can check in with their phone. Their login stays saved.",
+    on: "On",
+    off: "Off",
+    needsSql: "Database update needed: run the Step 8.5b SQL to use this setting.",
   },
   x84c: {
     shared: "Shared phone",

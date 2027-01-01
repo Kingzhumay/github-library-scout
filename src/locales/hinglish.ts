@@ -3206,6 +3206,8 @@ export const hinglish: Translation = {
     err: {
       LP_BAD_LOGIN: "Phone number ya PIN galat hai.",
       LP_SESSION_ENDED: "Aapka login band ho gaya hai. Dobara login karein.",
+      LP_BAD_PIN: "Galat PIN. Dobara try karo.",
+      LP_PIN_NEEDED: "Apna 6 digit PIN daalo.",
       LP_NOT_CONFIGURED: "Student login abhi set nahi hai. Library owner ko batao.",
       LP_UNAUTHORIZED: "Dobara login karo.",
       LP_FORBIDDEN: "Aapko iski permission nahi hai.",
@@ -3230,6 +3232,13 @@ export const hinglish: Translation = {
     needOwner:
       'Aap pichhle 30 din mein pehle hi naye phone par ja chuke ho. Library owner se "Reset phone" karwao, ya {{date}} ke baad dobara try karo.',
     moved: "Ab yahi aapka login phone hai. Purana phone logout ho gaya.",
+  },
+  x85b: {
+    title: "Har check-in par PIN",
+    help: "Student har check-in aur check-out par apna 6 digit PIN daalega, taaki uske phone se koi aur check-in na kar sake. Login save rehta hai.",
+    on: "On",
+    off: "Off",
+    needsSql: "Database update needed: ye setting use karne ke liye Step 8.5b ka SQL chalao.",
   },
   x84c: {
     shared: "Shared phone",
