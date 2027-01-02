@@ -50,6 +50,12 @@ export interface EstimateAssumptions {
   photoKB: number;
   responseKB: number;
   photoViewsPerActiveUserPerDay: number;
+  /** 9.1b public seat map: opens per student per day (entrance QR page + Seat tab). */
+  seatMapViewsPerStudentPerDay: number;
+  /** 9.1b: Supabase reads per library per day (cache miss ≤ 1 / min while busy). */
+  seatMapMissesPerLibraryPerDay: number;
+  /** 9.1b: KB sent by Supabase per seat map read (~100 seats). */
+  seatMapKB: number;
 }
 
 export interface EstimateInputs {
@@ -98,6 +104,9 @@ export const DEFAULT_ASSUMPTIONS: EstimateAssumptions = {
   photoKB: 150,
   responseKB: 5,
   photoViewsPerActiveUserPerDay: 40,
+  seatMapViewsPerStudentPerDay: 2,
+  seatMapMissesPerLibraryPerDay: 60,
+  seatMapKB: 6,
 };
 
 export const INPUT_RANGES = {
@@ -158,6 +167,9 @@ export function normalizeInputs(raw: unknown, fallback: EstimateInputs): Estimat
       photoKB: assumption("photoKB"),
       responseKB: assumption("responseKB"),
       photoViewsPerActiveUserPerDay: assumption("photoViewsPerActiveUserPerDay"),
+      seatMapViewsPerStudentPerDay: assumption("seatMapViewsPerStudentPerDay"),
+      seatMapMissesPerLibraryPerDay: assumption("seatMapMissesPerLibraryPerDay"),
+      seatMapKB: assumption("seatMapKB"),
     },
   };
 }
@@ -228,8 +240,11 @@ export function calculateEstimate(
   const a = inputs.assumptions;
   const databaseMB =
     a.dbBaseMB + formulaDatabaseMB(inputs.libraries, totalStudents, inputs.months, a);
-  const bandwidthGB = (activeUsersPerDay * requestsPerUser * a.responseKB * 30) / MIB;
-  const workerRequestsPerDay = activeUsersPerDay * requestsPerUser;
+  // 9.1b public seat map: every open = 1 Worker request; only cache misses reach Supabase.
+  const seatMapGB = (inputs.libraries * a.seatMapMissesPerLibraryPerDay * a.seatMapKB * 30) / MIB;
+  const bandwidthGB = (activeUsersPerDay * requestsPerUser * a.responseKB * 30) / MIB + seatMapGB;
+  const workerRequestsPerDay =
+    activeUsersPerDay * requestsPerUser + totalStudents * a.seatMapViewsPerStudentPerDay;
   const r2StorageGB = (totalStudents * (inputs.photoShare / 100) * a.photoKB) / MIB;
   const r2UploadsPerMonth = totalStudents * (inputs.growth / 100) * (inputs.photoShare / 100) * 2;
   const r2ViewsPerMonth = activeUsersPerDay * a.photoViewsPerActiveUserPerDay * 30;

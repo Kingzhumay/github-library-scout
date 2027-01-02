@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { LanguageToggle } from "@/components/layout/LanguageToggle";
+import { StudentSeatTab } from "@/components/student/StudentSeatTab";
 import type { LibraryState } from "@/lib/student-login-helpers";
 import {
   STUDENT_TABS,
@@ -34,6 +35,8 @@ type Props = {
   moved: boolean;
   /** 8.7b: suspended / expired → message on top, only Attendance stays open. */
   libraryState?: LibraryState;
+  /** 9.1b: the student's branch → Seat tab shows its public seat map. */
+  branchId?: string | null;
   onLogout: () => void | Promise<void>;
 };
 
@@ -42,7 +45,13 @@ type Props = {
  * allowed screens as bottom tabs. Each screen is a "coming soon" card until its step
  * (9 seat / booking, 10 check-in, 11 attendance / leave / "I was present").
  */
-export function StudentShell({ who, moved, libraryState = "live", onLogout }: Props) {
+export function StudentShell({
+  who,
+  moved,
+  libraryState = "live",
+  branchId = null,
+  onLogout,
+}: Props) {
   const { t } = useTranslation();
   const [chosen, setTab] = useState<StudentTab>(() => loadStudentTab());
   const closed = libraryState !== "live";
@@ -109,18 +118,28 @@ export function StudentShell({ who, moved, libraryState = "live", onLogout }: Pr
             </div>
           </div>
         )}
-        <section
-          role="tabpanel"
-          aria-label={t(`x87.tab.${tab}`)}
-          className="bg-card shadow-soft grid justify-items-center gap-3 rounded-lg p-6 text-center"
-        >
-          <span className="bg-muted flex size-14 items-center justify-center rounded-full">
-            <Icon className="size-7" strokeWidth={1.75} aria-hidden />
-          </span>
-          <h1 className="text-xl font-bold tracking-tight">{t(`x87.tab.${tab}`)}</h1>
-          <p className="text-muted-foreground text-sm">{t(`x87.about.${tab}`)}</p>
-          <p className="bg-muted rounded-full px-3 py-1 text-xs font-medium">{t("x87.soon")}</p>
-        </section>
+        {tab === "seat" && branchId ? (
+          <section
+            role="tabpanel"
+            aria-label={t("x87.tab.seat")}
+            className="bg-card shadow-soft rounded-lg p-4"
+          >
+            <StudentSeatTab branchId={branchId} />
+          </section>
+        ) : (
+          <section
+            role="tabpanel"
+            aria-label={t(`x87.tab.${tab}`)}
+            className="bg-card shadow-soft grid justify-items-center gap-3 rounded-lg p-6 text-center"
+          >
+            <span className="bg-muted flex size-14 items-center justify-center rounded-full">
+              <Icon className="size-7" strokeWidth={1.75} aria-hidden />
+            </span>
+            <h1 className="text-xl font-bold tracking-tight">{t(`x87.tab.${tab}`)}</h1>
+            <p className="text-muted-foreground text-sm">{t(`x87.about.${tab}`)}</p>
+            <p className="bg-muted rounded-full px-3 py-1 text-xs font-medium">{t("x87.soon")}</p>
+          </section>
+        )}
       </main>
 
       <nav

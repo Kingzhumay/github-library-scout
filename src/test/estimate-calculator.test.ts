@@ -74,6 +74,8 @@ describe("estimate calculator", () => {
       staffPerLibrary: 0,
       activeShare: 100,
       activity: "peak" as const,
+      // 9.1b: public seat map opens are counted separately (students, not logins).
+      assumptions: { ...baseInputs().assumptions, seatMapViewsPerStudentPerDay: 0 },
     };
     const requests = calculateEstimate(inputs).meters.find((m) => m.id === "workerRequests");
     expect(requests?.value).toBe(30_000);
