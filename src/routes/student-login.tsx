@@ -64,6 +64,7 @@ function StudentLoginPage() {
   const checkSession = useServerFn(studentSession);
   const [who, setWho] = useState<{ name: string; library: string } | null>(null);
   const [libState, setLibState] = useState<LibraryState>("live");
+  const [branchId, setBranchId] = useState<string | null>(null);
 
   // 8.5a: on open and whenever the app comes back, ask the Worker if this login is still
   // valid (PIN reset / Reset phone / moved to another phone → ended → log out at once).
@@ -87,6 +88,7 @@ function StudentLoginPage() {
           if (res.kind === "ok") {
             if (alive) {
               setWho({ name: res.name, library: res.library });
+              setBranchId(res.branchId || null);
               setLibState(res.libraryState ?? "live");
             }
             return;
@@ -103,6 +105,7 @@ function StudentLoginPage() {
       if (!alive) return;
       setSignedIn(false);
       setWho(null);
+      setBranchId(null);
       setError(t("x85.ended"));
     };
     void verify();
@@ -151,6 +154,7 @@ function StudentLoginPage() {
       saveSessionTag(res.sessionTag);
       // Show name · library right after login too (before, only a reopen showed it).
       setWho(res.name ? { name: res.name, library: res.library } : null);
+      setBranchId(res.branchId || null);
       setLibState(res.libraryState ?? "live");
       setChoices(null);
       setPin("");
@@ -173,13 +177,22 @@ function StudentLoginPage() {
     clearSessionTag();
     clearStudentTab();
     setWho(null);
+    setBranchId(null);
     setMoved(false);
     setLibState("live");
     setSignedIn(false);
   };
 
   if (signedIn)
-    return <StudentShell who={who} moved={moved} libraryState={libState} onLogout={logout} />;
+    return (
+      <StudentShell
+        who={who}
+        moved={moved}
+        libraryState={libState}
+        branchId={branchId}
+        onLogout={logout}
+      />
+    );
 
   return (
     <div className="bg-background flex min-h-dvh flex-col px-4 pt-[calc(1rem+env(safe-area-inset-top))] pb-[calc(1.5rem+env(safe-area-inset-bottom))]">

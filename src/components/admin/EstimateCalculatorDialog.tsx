@@ -793,6 +793,9 @@ export function EstimateCalculatorDialog({
                       ["photoKB", "photoSize", "unitKb", "photoSizeHelp"],
                       ["responseKB", "responseSize", "unitKb", null],
                       ["photoViewsPerActiveUserPerDay", "photoViews", null, null],
+                      ["seatMapViewsPerStudentPerDay", "seatMapViews", null, "seatMapViewsHelp"],
+                      ["seatMapMissesPerLibraryPerDay", "seatMapMisses", null, "seatMapMissesHelp"],
+                      ["seatMapKB", "seatMapSize", "unitKb", null],
                     ] as const
                   ).map(([key, label, unit, help]) => (
                     <div key={key} className="flex items-center justify-between gap-3">

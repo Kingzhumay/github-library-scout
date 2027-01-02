@@ -203,6 +203,8 @@ export type StudentLoginResult =
       /** Shown on the "Logged in" card right after login (no extra call). */
       name: string;
       library: string;
+      /** 9.1b: the student's branch → the Seat tab shows its public seat map. */
+      branchId: string;
       session: { access_token: string; refresh_token: string; expires_at: number | null };
       /** 8.4b: moved to this phone just now (old phone logged out). */
       moved: boolean;
@@ -231,7 +233,7 @@ export const studentLogin = createServerFn({ method: "POST" })
     const { data: studs } = await withKeepOnFallback((org) =>
       e.admin
         .from("students")
-        .select(`id, name, branch:branches(org:organizations(${org}))`)
+        .select(`id, name, branch_id, branch:branches(org:organizations(${org}))`)
         .eq("phone", data.phone)
         .is("deleted_at", null)
         .limit(10),
@@ -239,6 +241,7 @@ export const studentLogin = createServerFn({ method: "POST" })
     const list = (studs ?? []) as unknown as {
       id: string;
       name: string;
+      branch_id: string;
       branch: {
         org: {
           name: string;
@@ -378,6 +381,7 @@ export const studentLogin = createServerFn({ method: "POST" })
       studentId: decision.studentId,
       name: me?.name ?? "",
       library: me?.library ?? "",
+      branchId: live.find((x) => x.id === decision.studentId)?.branch_id ?? "",
       libraryState: libraryState(
         live.find((x) => x.id === decision.studentId)?.branch?.org,
         todayIST(),
@@ -507,7 +511,8 @@ export async function assertStudentSession(
 }
 
 export type StudentSessionResult =
-  { kind: "ok"; name: string; library: string; libraryState: LibraryState } | { kind: "ended" };
+  | { kind: "ok"; name: string; library: string; branchId: string; libraryState: LibraryState }
+  | { kind: "ended" };
 
 /** 8.5a — the student screen asks on open / when it comes back: is my login still valid? */
 export const studentSession = createServerFn({ method: "POST" })
@@ -516,7 +521,13 @@ export const studentSession = createServerFn({ method: "POST" })
     const e = await env();
     try {
       const s = await assertStudentSession(e, data);
-      return { kind: "ok", name: s.name, library: s.library, libraryState: s.libraryState };
+      return {
+        kind: "ok",
+        name: s.name,
+        library: s.library,
+        branchId: s.branchId,
+        libraryState: s.libraryState,
+      };
     } catch (err) {
       if (err instanceof Error && err.message === "LP_SESSION_ENDED") return { kind: "ended" };
       throw err;
